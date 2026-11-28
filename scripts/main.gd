@@ -14178,6 +14178,7 @@ func draw_action_dock(parent: Control, disconnected: bool = false, pending_claim
 		dock.z_index = ROUND_SUMMARY_PANEL_Z_INDEX
 	dock.set_meta("guofeng_surface_key", dock_key)
 	parent.add_child(dock)
+	attach_guofeng_elevation_shadow(dock, "ActionDockElevationShadow", Vector4(14.0, 8.0, 16.0, 18.0), 0.56)
 	# Action buttons have a small press/focus lift. Keep the dock as a visual host
 	# so its edge cannot crop the first or last focus ring.
 	dock.clip_contents = false
@@ -15940,7 +15941,7 @@ func draw_center(parent: Control) -> void:
 		compass_inlay.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		compass_inlay.stretch_mode = TextureRect.STRETCH_SCALE
 		compass_inlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		compass_inlay.self_modulate = Color(1.0, 1.0, 1.0, 0.92)
+		compass_inlay.self_modulate = Color(1.0, 1.0, 1.0, 0.98)
 		apply_rect(compass_inlay, rect_full(0.0, 0.0, 1.0, 1.0))
 		center.add_child(compass_inlay)
 		configure_guofeng_button_slice(compass_inlay, true, 72, 0.22, compass_inlay_tex, false)
@@ -15993,6 +15994,14 @@ func draw_center(parent: Control) -> void:
 		wall_text.add_theme_font_size_override("font_size", 15 if large_text_enabled else 16)
 	var wall_num_color := Color(1.0, 0.45, 0.32) if center_wall_low else Color(0.99, 0.94, 0.80)
 	wall_text.add_theme_color_override("font_color", wall_num_color)
+	wall_text.add_theme_color_override("font_shadow_color", Color(0.01, 0.03, 0.02, 0.92))
+	wall_text.add_theme_constant_override("shadow_offset_x", 0)
+	wall_text.add_theme_constant_override("shadow_offset_y", 2)
+	var wall_lantern_halo := add_optional_gpt_illustration_texture(wall_text, "ui_soft_flash", rect_full(-0.35, -0.25, 1.35, 1.25), 0.14, false)
+	if wall_lantern_halo != null:
+		wall_lantern_halo.name = "CenterWallCountHalo"
+		wall_lantern_halo.show_behind_parent = true
+		wall_lantern_halo.modulate = Color(1.0, 0.62, 0.36, 0.20) if center_wall_low else Color(1.0, 0.90, 0.56, 0.15)
 	set_ui_full_text(wall_text, "牌墙剩余 %d/%d 张" % [center_wall_count, center_wall_total], "牌墙剩余数量")
 	wall_text.name = "CenterWallCount"
 	wall_text.set_meta("layout_role", "center_wall_count")
@@ -16137,11 +16146,11 @@ func draw_center(parent: Control) -> void:
 		wind.add_theme_constant_override("outline_size", 2 if is_active_wind else 1)
 		apply_rect(wind, CENTER_WIND_RECTS[i])
 		if is_active_wind:
-			var wind_glow := add_optional_gpt_illustration_texture(wind, "ui_soft_flash", rect_full(-0.22, -0.18, 1.22, 1.18), 0.26, false)
+			var wind_glow := add_optional_gpt_illustration_texture(wind, "ui_soft_flash", rect_full(-0.26, -0.22, 1.26, 1.22), 0.34, false)
 			if wind_glow != null:
 				wind_glow.name = "CenterActiveWindGlow_%s" % str(CENTER_WIND_LABELS[i])
 				wind_glow.show_behind_parent = true
-				wind_glow.modulate = Color(1.0, 0.86, 0.40, 0.26)
+				wind_glow.modulate = Color(1.0, 0.88, 0.44, 0.34)
 			var wind_ring_tex := optional_gpt_illustration_texture("focus_ring_gold_gpt")
 			if wind_ring_tex != null:
 				var wind_ring := NinePatchRect.new()
@@ -26011,20 +26020,24 @@ func draw_game_top_hud(parent: Control) -> void:
 	hud.self_modulate = Color.WHITE
 	hud.set_meta("guofeng_surface_key", "battle_hud_jiangnan_gpt")
 	parent.add_child(hud)
-	var hud_shadow_tex := optional_gpt_illustration_texture("ui_dark_scrim")
-	if hud_shadow_tex != null:
-		var hud_shadow := TextureRect.new()
-		hud_shadow.name = "TopHudBottomSoftShadow"
-		hud_shadow.texture = hud_shadow_tex
-		hud_shadow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		hud_shadow.stretch_mode = TextureRect.STRETCH_SCALE
-		hud_shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		hud_shadow.show_behind_parent = true
-		hud_shadow.modulate = Color(0.01, 0.03, 0.02, 0.22)
-		apply_rect(hud_shadow, rect_full(0.0, 1.0, 1.0, 1.0))
-		hud_shadow.offset_top = -1.0
-		hud_shadow.offset_bottom = 6.0
-		hud.add_child(hud_shadow)
+	var hud_elev_tex := guofeng_soft_elevation_shadow_texture()
+	if hud_elev_tex != null:
+		attach_guofeng_elevation_shadow(hud, "TopHudBottomSoftShadow", Vector4(6.0, 0.0, 6.0, 16.0), 0.50)
+	else:
+		var hud_shadow_tex := optional_gpt_illustration_texture("ui_dark_scrim")
+		if hud_shadow_tex != null:
+			var hud_shadow := TextureRect.new()
+			hud_shadow.name = "TopHudBottomSoftShadow"
+			hud_shadow.texture = hud_shadow_tex
+			hud_shadow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			hud_shadow.stretch_mode = TextureRect.STRETCH_SCALE
+			hud_shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			hud_shadow.show_behind_parent = true
+			hud_shadow.modulate = Color(0.01, 0.03, 0.02, 0.22)
+			apply_rect(hud_shadow, rect_full(0.0, 1.0, 1.0, 1.0))
+			hud_shadow.offset_top = -1.0
+			hud_shadow.offset_bottom = 6.0
+			hud.add_child(hud_shadow)
 	# Content owns its own clipped labels; the shell must leave the authored
 	# shadow/focus gutter visible at the edge.
 	hud.clip_contents = false
@@ -26299,10 +26312,13 @@ func draw_opponent_hands(parent: Control, render_context: Dictionary) -> void:
 		host.set_meta("bitmap_source", "res://assets/tiles/tile_back.png")
 		parent.add_child(host)
 		var face_size: Vector2 = layout["face_size"]
+		var opp_corner_mat := tile_face_crop_material("_opponent_back")
 		for index in range(int(layout["count"])):
 			var back := TextureRect.new()
 			back.name = "OpponentHandBack_%d_%d" % [seat, index]
 			back.texture = tile_back
+			if opp_corner_mat != null:
+				back.material = opp_corner_mat
 			back.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			back.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			back.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -26382,6 +26398,7 @@ func draw_hand(parent: Control) -> void:
 		apply_rect(wood_deck, rect_full(0.0, deck_top_anchor, deck_right_anchor, deck_bottom_anchor))
 		tray.add_child(wood_deck)
 		configure_guofeng_button_slice(wood_deck, true, 56, 0.25, wood_deck_tex, false)
+		attach_guofeng_elevation_shadow(wood_deck, "HandTrayWoodDeckDropShadow", Vector4(16.0, 8.0, 16.0, 18.0), 0.58)
 		if mode == "online_game" and online_game_disconnected():
 			var wood_edges := wood_deck.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
 			if wood_edges != null:
@@ -26933,21 +26950,40 @@ func draw_last_discard_focus_marker(parent: Control, seat: int, table_size: Vect
 	marker.set_meta("latest_discard_page_state", "latest")
 	marker.set_meta("latest_discard_source_index", resolved_discard_count - 1)
 	marker.set_meta("last_discard_focus_marker_signature", marker_signature)
-	# Reuse authored edge bitmaps entirely outside the real tile face. Source
-	# and tile facts already live in the river tooltip and center console.
-	for edge_data in [
-		[rect_full(0.0, 0.0, 1.0, 0.0), Rect2(-4.0, -4.0, 4.0, -1.0), "top"],
-		[rect_full(0.0, 1.0, 1.0, 1.0), Rect2(-4.0, 1.0, 4.0, 4.0), "bottom"],
-		[rect_full(0.0, 0.0, 0.0, 1.0), Rect2(-4.0, -1.0, -1.0, 1.0), "left"],
-		[rect_full(1.0, 0.0, 1.0, 1.0), Rect2(1.0, -1.0, 4.0, 1.0), "right"],
-	]:
-		var edge = make_gpt_plate_rect(edge_data[0], Color.WHITE, "quiet_gold_accent")
-		edge.name = "LastDiscardStaticFrame_%s" % str(edge_data[2])
-		edge.offset_left = edge_data[1].position.x
-		edge.offset_top = edge_data[1].position.y
-		edge.offset_right = edge_data[1].size.x
-		edge.offset_bottom = edge_data[1].size.y
-		marker.add_child(edge)
+	# Reuse authored hollow focus ring strictly outside the real tile face so the
+	# latest discard shines cleanly while assets/tiles pixels stay 100% untinted.
+	var latest_gold_ring_tex := optional_gpt_illustration_texture("focus_ring_gold_gpt")
+	if latest_gold_ring_tex != null:
+		var ring := NinePatchRect.new()
+		ring.name = "LastDiscardGoldFocusRing"
+		ring.texture = latest_gold_ring_tex
+		ring.draw_center = false
+		ring.patch_margin_left = 8
+		ring.patch_margin_right = 8
+		ring.patch_margin_top = 8
+		ring.patch_margin_bottom = 8
+		ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ring.self_modulate = Color(1.0, 0.90, 0.46, 0.98)
+		apply_rect(ring, rect_full(0.0, 0.0, 1.0, 1.0))
+		ring.offset_left = -4.5
+		ring.offset_top = -4.5
+		ring.offset_right = 4.5
+		ring.offset_bottom = 4.5
+		marker.add_child(ring)
+	else:
+		for edge_data in [
+			[rect_full(0.0, 0.0, 1.0, 0.0), Rect2(-4.0, -4.0, 4.0, -1.0), "top"],
+			[rect_full(0.0, 1.0, 1.0, 1.0), Rect2(-4.0, 1.0, 4.0, 4.0), "bottom"],
+			[rect_full(0.0, 0.0, 0.0, 1.0), Rect2(-4.0, -1.0, -1.0, 1.0), "left"],
+			[rect_full(1.0, 0.0, 1.0, 1.0), Rect2(1.0, -1.0, 4.0, 1.0), "right"],
+		]:
+			var edge = make_gpt_plate_rect(edge_data[0], Color.WHITE, "quiet_gold_accent")
+			edge.name = "LastDiscardStaticFrame_%s" % str(edge_data[2])
+			edge.offset_left = edge_data[1].position.x
+			edge.offset_top = edge_data[1].position.y
+			edge.offset_right = edge_data[1].size.x
+			edge.offset_bottom = edge_data[1].size.y
+			marker.add_child(edge)
 	marker.set_meta("latest_visual_owner", "CenterLastDiscardTile")
 	marker.set_meta("marker_role", "latest_discard_frame")
 	marker.set_meta("outer_edge_px", 3.0)
@@ -28110,6 +28146,7 @@ func draw_menu_quick_action_rail(parent: Control) -> Control:
 		if rail_backing != null:
 			rail_backing.name = "MenuQuickActionNavBackdrop"
 			configure_guofeng_button_slice(rail_backing, true, 32, 0.25)
+			attach_guofeng_elevation_shadow(rail_backing, "MenuQuickActionRailShadow", Vector4(12.0, 6.0, 14.0, 14.0), 0.46)
 	var items := [
 		["rules", "规则", "help-circle", Color(0.24, 0.44, 0.36), Callable(self, "show_rules_screen")],
 		["stats", "战绩", "trophy", Color(0.68, 0.28, 0.20), Callable(self, "show_stats_screen")],
@@ -29557,21 +29594,39 @@ func draw_round_summary(parent: Control) -> void:
 	modal_backdrop_scrim.set_meta("modal_backdrop_owner", "RoundSummaryPanel")
 	modal_backdrop_scrim.set_meta("backdrop_layer_count", 1)
 	modal_input_shield.add_child(modal_backdrop_scrim)
-	var summary_shadow_tex := optional_gpt_illustration_texture("table_tile_back_celadon_gpt")
-	if summary_shadow_tex != null:
-		var summary_shadow := TextureRect.new()
+	var summary_elev_tex := guofeng_soft_elevation_shadow_texture()
+	if summary_elev_tex != null:
+		var summary_shadow := NinePatchRect.new()
 		summary_shadow.name = "RoundSummaryPanelDropShadow"
-		summary_shadow.texture = summary_shadow_tex
-		summary_shadow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		summary_shadow.stretch_mode = TextureRect.STRETCH_SCALE
+		summary_shadow.texture = summary_elev_tex
+		summary_shadow.patch_margin_left = 72
+		summary_shadow.patch_margin_right = 72
+		summary_shadow.patch_margin_top = 72
+		summary_shadow.patch_margin_bottom = 72
 		summary_shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		summary_shadow.modulate = Color(0.01, 0.03, 0.02, 0.56)
+		summary_shadow.modulate = Color(1.0, 1.0, 1.0, 0.68)
 		apply_rect(summary_shadow, rect_full(panel_left, panel_top, panel_right, panel_bottom))
-		summary_shadow.offset_left = 6.0
-		summary_shadow.offset_top = 10.0
-		summary_shadow.offset_right = 12.0
-		summary_shadow.offset_bottom = 16.0
+		summary_shadow.offset_left = -20.0
+		summary_shadow.offset_top = -12.0
+		summary_shadow.offset_right = 24.0
+		summary_shadow.offset_bottom = 28.0
 		modal_input_shield.add_child(summary_shadow)
+	else:
+		var summary_shadow_tex := optional_gpt_illustration_texture("table_tile_back_celadon_gpt")
+		if summary_shadow_tex != null:
+			var summary_shadow := TextureRect.new()
+			summary_shadow.name = "RoundSummaryPanelDropShadow"
+			summary_shadow.texture = summary_shadow_tex
+			summary_shadow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			summary_shadow.stretch_mode = TextureRect.STRETCH_SCALE
+			summary_shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			summary_shadow.modulate = Color(0.01, 0.03, 0.02, 0.56)
+			apply_rect(summary_shadow, rect_full(panel_left, panel_top, panel_right, panel_bottom))
+			summary_shadow.offset_left = 6.0
+			summary_shadow.offset_top = 10.0
+			summary_shadow.offset_right = 12.0
+			summary_shadow.offset_bottom = 16.0
+			modal_input_shield.add_child(summary_shadow)
 	parent.add_child(modal_input_shield)
 	var panel := make_gpt_center_crop_plate_rect(rect_full(panel_left, panel_top, panel_right, panel_bottom), Color.WHITE, "settings_readable_gpt", 1.0)
 	panel.name = "RoundSummaryPanel"
@@ -30561,6 +30616,10 @@ func draw_seat(parent: Control, seat: int, rect: Rect2, side: String, seat_threa
 	var player := get_player_info(seat)
 	var active := int(discard_snapshot.get("current_seat", get_current_seat())) == seat
 	if active:
+		var active_warm_glow := add_optional_gpt_illustration_texture(panel, "ui_soft_flash", rect_full(-0.08, -0.15, 1.08, 0.85), 0.14, false)
+		if active_warm_glow != null:
+			active_warm_glow.name = "SeatActiveWarmGlow_%d" % seat
+			active_warm_glow.modulate = Color(1.0, 0.88, 0.48, 0.14)
 		var seat_gold_tex := optional_gpt_illustration_texture("focus_ring_gold_gpt")
 		if seat_gold_tex != null:
 			var active_frame := NinePatchRect.new()
@@ -30572,7 +30631,7 @@ func draw_seat(parent: Control, seat: int, rect: Rect2, side: String, seat_threa
 			active_frame.patch_margin_top = 8
 			active_frame.patch_margin_bottom = 8
 			active_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			active_frame.modulate = Color(1.0, 0.88, 0.44, 0.92)
+			active_frame.modulate = Color(1.0, 0.88, 0.44, 0.94)
 			apply_rect(active_frame, rect_full(0.0, 0.0, 1.0, 1.0))
 			panel.add_child(active_frame)
 	var last_seat := int(discard_snapshot.get("seat", get_last_discard_seat()))
@@ -30685,7 +30744,13 @@ func draw_seat(parent: Control, seat: int, rect: Rect2, side: String, seat_threa
 		while label.get_minimum_size().y > lane_height and label.get_theme_font_size("font_size") > 9:
 			label.add_theme_font_size_override("font_size", label.get_theme_font_size("font_size") - 1)
 		label.set_meta("seat_reading_lane_px", Vector2(lane_width, lane_height))
-	score.add_theme_color_override("font_color", Color(1.0, 0.88, 0.50))
+	score.add_theme_color_override("font_color", Color(1.0, 0.90, 0.56))
+	score.add_theme_color_override("font_shadow_color", Color(0.01, 0.03, 0.02, 0.92))
+	score.add_theme_constant_override("shadow_offset_x", 0)
+	score.add_theme_constant_override("shadow_offset_y", 1)
+	name.add_theme_color_override("font_shadow_color", Color(0.01, 0.03, 0.02, 0.86))
+	name.add_theme_constant_override("shadow_offset_x", 0)
+	name.add_theme_constant_override("shadow_offset_y", 1)
 	if dealer != null:
 		dealer.add_theme_color_override("font_color", Color(1.0, 0.99, 0.92, 1.0))
 		dealer.add_theme_color_override("font_shadow_color", Color(0.22, 0.02, 0.02, 0.95))
@@ -31228,6 +31293,7 @@ func draw_settings_overlay(parent: Control) -> void:
 	panel.set_meta("opaque_reading_surface", true)
 	panel.set_meta("reading_surface_contract", "settings_copy_and_controls_do_not_show_menu_through")
 	overlay.add_child(panel)
+	attach_guofeng_elevation_shadow(panel, "SettingsPanelDropShadow", Vector4(22.0, 14.0, 26.0, 30.0), 0.64, overlay, true)
 	var settings_frame_tex: Texture2D = optional_gpt_illustration_texture("guofeng_card_frame_gpt")
 	if settings_frame_tex != null:
 		var settings_frame_border := TextureRect.new()
@@ -32711,6 +32777,7 @@ func draw_table_log(parent: Control) -> void:
 	ledger_panel.set_meta("latest_event_policy", "latest_record_is_visible_before_archive_route")
 	ledger_panel.set_meta("table_log_render_signature", log_signature)
 	parent.add_child(ledger_panel)
+	attach_guofeng_elevation_shadow(ledger_panel, "TableLogLedgerDropShadow", Vector4(10.0, 6.0, 12.0, 14.0), 0.48)
 	var ledger_frame_tex := optional_gpt_illustration_texture("guofeng_card_frame_gpt")
 	if ledger_frame_tex != null:
 		var ledger_rim := add_optional_gpt_illustration_texture(ledger_panel, "guofeng_card_frame_gpt", rect_full(0.0, 0.0, 1.0, 1.0), 0.96, false)
@@ -35052,23 +35119,27 @@ func make_menu_card(text: String, color: Color, callback: Callable, icon_name: S
 	button.add_theme_stylebox_override("hover", empty_card)
 	button.add_theme_stylebox_override("pressed", empty_card)
 	button.add_theme_stylebox_override("focus", empty_card)
-	var card_shadow_tex := optional_gpt_illustration_texture("table_tile_back_celadon_gpt")
-	if card_shadow_tex != null:
-		var card_shadow := TextureRect.new()
-		card_shadow.name = "MenuCardDropShadow"
-		card_shadow.texture = card_shadow_tex
-		card_shadow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		card_shadow.stretch_mode = TextureRect.STRETCH_SCALE
-		card_shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		card_shadow.show_behind_parent = true
-		card_shadow.modulate = Color(0.01, 0.04, 0.03, 0.44)
-		apply_rect(card_shadow, rect_full(0.0, 0.0, 1.0, 1.0))
-		card_shadow.offset_left = 4.0
-		card_shadow.offset_top = 6.0
-		card_shadow.offset_right = 7.0
-		card_shadow.offset_bottom = 10.0
-		button.add_child(card_shadow)
-		button.move_child(card_shadow, 0)
+	var card_elev_tex := guofeng_soft_elevation_shadow_texture()
+	if card_elev_tex != null:
+		attach_guofeng_elevation_shadow(button, "MenuCardDropShadow", Vector4(14.0, 8.0, 18.0, 22.0), 0.58)
+	else:
+		var card_shadow_tex := optional_gpt_illustration_texture("table_tile_back_celadon_gpt")
+		if card_shadow_tex != null:
+			var card_shadow := TextureRect.new()
+			card_shadow.name = "MenuCardDropShadow"
+			card_shadow.texture = card_shadow_tex
+			card_shadow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			card_shadow.stretch_mode = TextureRect.STRETCH_SCALE
+			card_shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			card_shadow.show_behind_parent = true
+			card_shadow.modulate = Color(0.01, 0.04, 0.03, 0.44)
+			apply_rect(card_shadow, rect_full(0.0, 0.0, 1.0, 1.0))
+			card_shadow.offset_left = 4.0
+			card_shadow.offset_top = 6.0
+			card_shadow.offset_right = 7.0
+			card_shadow.offset_bottom = 10.0
+			button.add_child(card_shadow)
+			button.move_child(card_shadow, 0)
 	draw_menu_card_entry_art(button, color, icon_name)
 	var entry_focus := button.get_node_or_null("ButtonFocusPlate") as TextureRect
 	if entry_focus != null:
@@ -35725,9 +35796,9 @@ func make_hand_tile_hit_proxy(tile: String, size: Vector2, clickable: bool, call
 
 
 func tile_face_crop_material(tile_key: String) -> ShaderMaterial:
-	# Pure lossless UV framing for authored 200x280 tile PNGs that carry extra
-	# white outer padding (e.g. 7W = 142x227 inside 200x280). Never alters RGB
-	# or swaps out res://assets/tiles/*.png Texture2D identity.
+	# Pure lossless UV framing + rounded-corner alpha silhouette mask for authored
+	# 200x280 tile PNGs (trims dead white outer corner triangles outside the tile
+	# bevel without ever altering tile RGB or swapping res://assets/tiles/*.png).
 	var crop_table: Dictionary = {
 		"7W": Vector4(0.0856, 0.0780, 0.8239, 0.8582),
 		"6W": Vector4(0.0500, 0.0120, 0.8920, 0.9540),
@@ -35745,22 +35816,21 @@ func tile_face_crop_material(tile_key: String) -> ShaderMaterial:
 		"H6": Vector4(0.0391, 0.0369, 0.9318, 0.9440),
 		"P": Vector4(0.0420, 0.0080, 0.9100, 0.9680),
 	}
-	if not crop_table.has(tile_key):
-		return null
+	var cache_key := tile_key if crop_table.has(tile_key) else "_default_rounded"
 	var cache: Dictionary = get_meta("_tile_face_crop_materials") as Dictionary if has_meta("_tile_face_crop_materials") else {}
-	if cache.has(tile_key):
-		var cached_mat := cache[tile_key] as ShaderMaterial
+	if cache.has(cache_key):
+		var cached_mat := cache[cache_key] as ShaderMaterial
 		if cached_mat != null:
 			return cached_mat
 	var shader: Shader = get_meta("_tile_face_crop_shader") as Shader if has_meta("_tile_face_crop_shader") else null
 	if shader == null:
 		shader = Shader.new()
-		shader.code = "shader_type canvas_item;\nuniform vec4 crop_uv = vec4(0.0, 0.0, 1.0, 1.0);\nvarying vec4 v_modulate;\nvoid vertex() {\n\tv_modulate = COLOR;\n}\nvoid fragment() {\n\tvec2 src_uv = crop_uv.xy + UV * crop_uv.zw;\n\tvec4 col = texture(TEXTURE, src_uv);\n\tfloat mask_a = texture(TEXTURE, UV).a;\n\tCOLOR = vec4(col.rgb, col.a * mask_a) * v_modulate;\n}\n"
+		shader.code = "shader_type canvas_item;\nuniform vec4 crop_uv = vec4(0.0, 0.0, 1.0, 1.0);\nvarying vec4 v_modulate;\nvoid vertex() {\n\tv_modulate = COLOR;\n}\nvoid fragment() {\n\tvec2 src_uv = crop_uv.xy + UV * crop_uv.zw;\n\tvec4 col = texture(TEXTURE, src_uv);\n\tfloat mask_a = texture(TEXTURE, UV).a;\n\tvec2 p = abs(UV - vec2(0.5)) * vec2(0.7143, 1.0);\n\tvec2 half_ext = vec2(0.334, 0.494);\n\tfloat r = 0.082;\n\tvec2 q = p - (half_ext - vec2(r));\n\tfloat sdf = length(max(q, vec2(0.0))) + min(max(q.x, q.y), 0.0) - r;\n\tfloat corner_a = 1.0 - smoothstep(-0.007, 0.005, sdf);\n\tCOLOR = vec4(col.rgb, col.a * mask_a * corner_a) * v_modulate;\n}\n"
 		set_meta("_tile_face_crop_shader", shader)
 	var mat := ShaderMaterial.new()
 	mat.shader = shader
-	mat.set_shader_parameter("crop_uv", crop_table[tile_key])
-	cache[tile_key] = mat
+	mat.set_shader_parameter("crop_uv", crop_table.get(tile_key, Vector4(0.0, 0.0, 1.0, 1.0)))
+	cache[cache_key] = mat
 	set_meta("_tile_face_crop_materials", cache)
 	return mat
 
@@ -35903,38 +35973,67 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 	if tile_texture != null:
 		tile_body.clip_contents = false
 		var bleed = tile_texture_bleed(size, lightweight_static_tile)
-		var celadon_back := optional_gpt_illustration_texture("table_tile_back_celadon_gpt")
-		if celadon_back != null:
-			var shadow_dx: float = clampf(size.x * 0.045, 1.2, 3.2)
-			var shadow_dy: float = clampf(size.y * 0.068, 2.0, 5.0)
+		var is_standing_hand := clickable or size.y >= 64.0
+		var jade_body := guofeng_tile_jade_body_texture()
+		var soft_shadow := guofeng_tile_soft_shadow_texture()
+		var using_soft_shadow := soft_shadow != null and soft_shadow == optional_gpt_illustration_texture("tile_soft_shadow_gpt")
+		if soft_shadow != null or jade_body != null:
 			var contact_shadow := TextureRect.new()
 			contact_shadow.name = "TileContactShadow"
-			contact_shadow.texture = celadon_back
+			contact_shadow.texture = soft_shadow if soft_shadow != null else jade_body
 			contact_shadow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			contact_shadow.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			contact_shadow.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 			contact_shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			contact_shadow.modulate = Color(0.02, 0.05, 0.04, 0.42 if not lightweight_static_tile else 0.36)
 			contact_shadow.set_anchors_preset(Control.PRESET_FULL_RECT)
-			contact_shadow.offset_left = -bleed.x + shadow_dx * 0.35
-			contact_shadow.offset_top = -bleed.y + shadow_dy * 0.45
-			contact_shadow.offset_right = bleed.x + shadow_dx
-			contact_shadow.offset_bottom = bleed.y + shadow_dy
+			if using_soft_shadow:
+				contact_shadow.modulate = Color(1.0, 1.0, 1.0, 0.72 if is_standing_hand else (0.60 if not lightweight_static_tile else 0.54))
+				if is_standing_hand:
+					var sh_x := clampf(size.x * 0.085, 2.5, 6.5)
+					var sh_y := clampf(size.y * 0.080, 3.0, 7.0)
+					contact_shadow.offset_left = -bleed.x - sh_x * 0.65
+					contact_shadow.offset_top = -bleed.y - sh_y * 0.35
+					contact_shadow.offset_right = bleed.x + sh_x
+					contact_shadow.offset_bottom = bleed.y + sh_y
+				else:
+					var sh_x := clampf(size.x * 0.080, 1.8, 5.2)
+					var sh_y := clampf(size.y * 0.105, 2.6, 6.8)
+					contact_shadow.offset_left = -bleed.x - sh_x * 0.50
+					contact_shadow.offset_top = -bleed.y + sh_y * 0.15
+					contact_shadow.offset_right = bleed.x + sh_x * 0.95
+					contact_shadow.offset_bottom = bleed.y + sh_y * 1.10
+			else:
+				var shadow_dx: float = clampf(size.x * 0.045, 1.2, 3.2)
+				var shadow_dy: float = clampf(size.y * 0.068, 2.0, 5.0)
+				contact_shadow.modulate = Color(0.02, 0.05, 0.04, 0.42 if not lightweight_static_tile else 0.36)
+				contact_shadow.offset_left = -bleed.x + shadow_dx * 0.35
+				contact_shadow.offset_top = -bleed.y + shadow_dy * 0.45
+				contact_shadow.offset_right = bleed.x + shadow_dx
+				contact_shadow.offset_bottom = bleed.y + shadow_dy
 			tile_body.add_child(contact_shadow)
-			var ped_dy: float = clampf(size.y * 0.048, 1.6, 3.4)
+		if jade_body != null:
 			var jade_pedestal := TextureRect.new()
 			jade_pedestal.name = "TileJadePedestal"
-			jade_pedestal.texture = celadon_back
+			jade_pedestal.texture = jade_body
 			jade_pedestal.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			jade_pedestal.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			jade_pedestal.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 			jade_pedestal.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			jade_pedestal.modulate = Color(0.76, 0.91, 0.82, 0.96)
+			jade_pedestal.modulate = Color(0.95, 1.0, 0.97, 0.98) if is_standing_hand else Color(0.90, 0.98, 0.94, 0.98)
 			jade_pedestal.set_anchors_preset(Control.PRESET_FULL_RECT)
-			jade_pedestal.offset_left = -bleed.x - 0.4
-			jade_pedestal.offset_top = -bleed.y + ped_dy * 0.35
-			jade_pedestal.offset_right = bleed.x + 0.4
-			jade_pedestal.offset_bottom = bleed.y + ped_dy
+			if is_standing_hand:
+				var top_crest: float = clampf(size.y * 0.064, 3.0, 5.4)
+				jade_pedestal.offset_left = -bleed.x - 0.5
+				jade_pedestal.offset_top = -bleed.y - top_crest
+				jade_pedestal.offset_right = bleed.x + 0.5
+				jade_pedestal.offset_bottom = bleed.y + 0.8
+			else:
+				var ped_dy: float = clampf(size.y * 0.072, 2.0, 4.4)
+				var ped_dx: float = clampf(size.x * 0.018, 0.3, 1.0)
+				jade_pedestal.offset_left = -bleed.x - 0.25
+				jade_pedestal.offset_top = -bleed.y + ped_dy * 0.22
+				jade_pedestal.offset_right = bleed.x + ped_dx
+				jade_pedestal.offset_bottom = bleed.y + ped_dy
 			tile_body.add_child(jade_pedestal)
 		var texture = TextureRect.new()
 		texture.name = "TileFaceTexture"
@@ -35952,6 +36051,23 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 		texture.offset_right = bleed.x
 		texture.offset_bottom = bleed.y
 		tile_body.add_child(texture)
+		if size.y >= 30.0:
+			var porcelain_rim_tex := guofeng_tile_porcelain_rim_texture()
+			if porcelain_rim_tex != null:
+				var glaze_rim := TextureRect.new()
+				glaze_rim.name = "TilePorcelainGlazeRim"
+				glaze_rim.texture = porcelain_rim_tex
+				glaze_rim.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				glaze_rim.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+				glaze_rim.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+				glaze_rim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				glaze_rim.modulate = Color(1.0, 1.0, 1.0, 0.56 if is_standing_hand else 0.44)
+				glaze_rim.set_anchors_preset(Control.PRESET_FULL_RECT)
+				glaze_rim.offset_left = -bleed.x
+				glaze_rim.offset_top = -bleed.y
+				glaze_rim.offset_right = bleed.x
+				glaze_rim.offset_bottom = bleed.y
+				tile_body.add_child(glaze_rim)
 		if tile_owner != null:
 			tile_owner.set_meta("tile_face_texture", texture)
 			tile_owner.set_meta("tile_face_texture_ready", true)
@@ -38007,6 +38123,7 @@ func make_guofeng_secondary_page(page_name: String, prefix: String, viewport_sna
 	panel.set_meta("viewport_snapshot", viewport_snapshot)
 	panel.set_meta("viewport_snapshot_policy", "one_viewport_snapshot_per_draw")
 	root_layer.add_child(panel)
+	attach_guofeng_elevation_shadow(panel, prefix + "PageElevationShadow", Vector4(20.0, 14.0, 24.0, 28.0), 0.62, root_layer, true)
 	var paper := add_optional_gpt_illustration_texture(panel, "settings_readable_gpt", rect_full(0.0, 0.0, 1.0, 1.0), 1.0, false)
 	if paper != null:
 		paper.name = prefix + "GuofengPaperSurface"
@@ -38670,6 +38787,7 @@ func _show_menu_impl() -> void:
 	else:
 		configure_guofeng_button_slice(footer_back, true, 32, 0.25)
 		footer_back.modulate = Color(1.0, 1.0, 1.0, 0.72)
+		attach_guofeng_elevation_shadow(footer_back, "MenuFooterDropShadow", Vector4(12.0, 6.0, 14.0, 14.0), 0.44)
 	footer_back.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	footer_back.visible = true
 
@@ -41786,6 +41904,7 @@ func _show_shop_screen_impl() -> void:
 	panel.set_meta("content_size_snapshot", shop_content_size)
 	panel.set_meta("content_size_snapshot_policy", "one_content_size_snapshot_per_draw")
 	root_layer.add_child(panel)
+	attach_guofeng_elevation_shadow(panel, "ShopPageElevationShadow", Vector4(20.0, 14.0, 24.0, 28.0), 0.62, root_layer, true)
 	var paper := add_optional_gpt_illustration_texture(panel, "settings_readable_gpt", rect_full(0.0, 0.0, 1.0, 1.0), 1.0, false)
 	if paper != null:
 		paper.name = "ShopGuofengPaperSurface"

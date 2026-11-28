@@ -139,6 +139,7 @@ func make_guofeng_secondary_page(page_name: String, prefix: String, viewport_sna
 	panel.set_meta("viewport_snapshot", viewport_snapshot)
 	panel.set_meta("viewport_snapshot_policy", "one_viewport_snapshot_per_draw")
 	root_layer.add_child(panel)
+	attach_guofeng_elevation_shadow(panel, prefix + "PageElevationShadow", Vector4(20.0, 14.0, 24.0, 28.0), 0.62, root_layer, true)
 	var paper := add_optional_gpt_illustration_texture(panel, "settings_readable_gpt", rect_full(0.0, 0.0, 1.0, 1.0), 1.0, false)
 	if paper != null:
 		paper.name = prefix + "GuofengPaperSurface"
@@ -802,6 +803,7 @@ func _show_menu_impl() -> void:
 	else:
 		configure_guofeng_button_slice(footer_back, true, 32, 0.25)
 		footer_back.modulate = Color(1.0, 1.0, 1.0, 0.72)
+		attach_guofeng_elevation_shadow(footer_back, "MenuFooterDropShadow", Vector4(12.0, 6.0, 14.0, 14.0), 0.44)
 	footer_back.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	footer_back.visible = true
 
@@ -3918,6 +3920,7 @@ func _show_shop_screen_impl() -> void:
 	panel.set_meta("content_size_snapshot", shop_content_size)
 	panel.set_meta("content_size_snapshot_policy", "one_content_size_snapshot_per_draw")
 	root_layer.add_child(panel)
+	attach_guofeng_elevation_shadow(panel, "ShopPageElevationShadow", Vector4(20.0, 14.0, 24.0, 28.0), 0.62, root_layer, true)
 	var paper := add_optional_gpt_illustration_texture(panel, "settings_readable_gpt", rect_full(0.0, 0.0, 1.0, 1.0), 1.0, false)
 	if paper != null:
 		paper.name = "ShopGuofengPaperSurface"
