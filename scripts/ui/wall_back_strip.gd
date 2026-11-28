@@ -118,7 +118,7 @@ func sync_wall_faces() -> void:
 			sh.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 			sh.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			sh.texture = shadow_tex if shadow_tex != null else pedestal_tex
-			sh.modulate = Color(1.0, 1.0, 1.0, 0.58) if using_soft_shadow else Color(0.02, 0.05, 0.04, 0.42)
+			sh.modulate = Color(1.0, 1.0, 1.0, 0.72) if using_soft_shadow else Color(0.02, 0.05, 0.04, 0.46)
 			wall_shadow_host.add_child(sh)
 			wall_shadow_pool.append(sh)
 		while wall_pedestal_pool.size() < visible_count:
@@ -129,7 +129,7 @@ func sync_wall_faces() -> void:
 			ped.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 			ped.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			ped.texture = pedestal_tex
-			ped.modulate = Color(0.95, 1.0, 0.96, 0.98)
+			ped.modulate = Color(0.98, 1.0, 0.96, 1.0)
 			wall_shadow_host.add_child(ped)
 			wall_pedestal_pool.append(ped)
 	while wall_face_pool.size() < visible_count:
@@ -165,8 +165,8 @@ func sync_wall_faces() -> void:
 			wall_shadow_pool[index].position = base_pos + shadow_offset - shadow_pad * 0.5
 			wall_shadow_pool[index].size = tile_size + shadow_pad
 		if index < wall_pedestal_pool.size():
-			wall_pedestal_pool[index].position = base_pos + ped_offset
-			wall_pedestal_pool[index].size = tile_size
+			wall_pedestal_pool[index].position = base_pos + ped_offset - Vector2(1.0, 0.8)
+			wall_pedestal_pool[index].size = tile_size + Vector2(2.0, 1.8)
 	set_meta("wall_bitmap_face_count", visible_count)
 	set_meta("wall_bitmap_source", WALL_BACK_TEXTURE_PATH)
 

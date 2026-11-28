@@ -3962,6 +3962,14 @@ func _show_shop_screen_impl() -> void:
 	var coins_panel := make_layout_host(rect_full(0.42, 0.035, 0.62, 0.090))
 	coins_panel.name = "ShopCurrencyPanel_coins"
 	panel.add_child(coins_panel)
+	attach_guofeng_elevation_shadow(coins_panel, "ShopCurrencyShadow_coins", Vector4(6.0, 3.0, 8.0, 9.0), 0.24, null, false, true)
+	var shop_currency_card_key := "guofeng_card_frame_gpt" if optional_gpt_illustration_texture("guofeng_card_frame_gpt") != null else ""
+	if shop_currency_card_key != "":
+		var coins_plate := add_optional_gpt_illustration_texture(coins_panel, shop_currency_card_key, rect_full(0.0, 0.0, 1.0, 1.0), 0.94, false)
+		if coins_plate != null:
+			coins_plate.name = "ShopCurrencyPlate_coins"
+			coins_plate.self_modulate = Color(0.99, 0.97, 0.92)
+			configure_guofeng_button_slice(coins_plate, true, 104, 0.14)
 	if optional_gpt_illustration_texture("icon_coin_bronze_gpt") != null:
 		var coin_art := add_optional_gpt_illustration_texture(coins_panel, "icon_coin_bronze_gpt", rect_full(0.0, 0.5, 0.0, 0.5), 1.0, true)
 		if coin_art != null:
@@ -3983,6 +3991,14 @@ func _show_shop_screen_impl() -> void:
 	var gems_panel := make_layout_host(rect_full(0.635, 0.035, 0.795, 0.090))
 	gems_panel.name = "ShopCurrencyPanel_gems"
 	panel.add_child(gems_panel)
+	attach_guofeng_elevation_shadow(gems_panel, "ShopCurrencyShadow_gems", Vector4(6.0, 3.0, 8.0, 9.0), 0.24, null, false, true)
+	if shop_currency_card_key != "":
+		var gems_plate := add_optional_gpt_illustration_texture(gems_panel, shop_currency_card_key, rect_full(0.0, 0.0, 1.0, 1.0), 0.94, false)
+		if gems_plate != null:
+			gems_plate.name = "ShopCurrencyPlate_gems"
+			gems_plate.self_modulate = Color(0.99, 0.97, 0.92)
+			configure_guofeng_button_slice(gems_plate, true, 104, 0.14)
+	add_guofeng_header_divider(panel, "ShopHeaderDivider", rect_full(0.04, 0.100, 0.96, 0.124), 0.82)
 	if optional_gpt_illustration_texture("icon_jade_token_gpt") != null:
 		var gem_art := add_optional_gpt_illustration_texture(gems_panel, "icon_jade_token_gpt", rect_full(0.0, 0.5, 0.0, 0.5), 1.0, true)
 		if gem_art != null:
@@ -5101,6 +5117,7 @@ func _show_stats_screen_impl() -> void:
 	style_guofeng_secondary_action(back)
 	panel.add_child(back)
 	apply_rect(back, rect_full(0.845, 0.028, 0.945, 0.092))
+	add_guofeng_header_divider(panel, "StatsHeaderDivider", rect_full(0.055, 0.100, 0.945, 0.126), 0.82)
 	var stats_source := stats_source_for_filter(stats_selected_rule)
 	panel.set_meta("stats_source", stats_source.duplicate(true))
 	var stats_dash := draw_stats_dashboard_art(panel, stats_viewport_size)

@@ -187,6 +187,9 @@ const GPT_ILLUSTRATION_ASSET_PATHS := {
 	"hand_rail_groove_shadow_gpt": "res://assets/illustrations/hand_rail_groove_shadow_gpt.png",
 	"center_table_felt_medallion_gpt": "res://assets/illustrations/center_table_felt_medallion_gpt.png",
 	"modal_header_divider_gold_gpt": "res://assets/illustrations/modal_header_divider_gold_gpt.png",
+	"tile_studio_rim_sheen_gpt": "res://assets/illustrations/tile_studio_rim_sheen_gpt.png",
+	"action_dock_brass_frame_gpt": "res://assets/illustrations/action_dock_brass_frame_gpt.png",
+	"settlement_win_tile_frame_gpt": "res://assets/illustrations/settlement_win_tile_frame_gpt.png",
 	"loading_scene_gpt_backdrop": "res://assets/illustrations/loading_scene_gpt_backdrop.png",
 	"daily_login_gpt_calendar": "res://assets/illustrations/daily_login_gpt_calendar.png",
 	"daily_login_gpt_calendar_warm": "res://assets/illustrations/daily_login_gpt_calendar_warm_v392.png",
@@ -5078,6 +5081,18 @@ func guofeng_center_felt_medallion_texture() -> Texture2D:
 
 func guofeng_modal_header_divider_texture() -> Texture2D:
 	return optional_gpt_illustration_texture("modal_header_divider_gold_gpt")
+
+
+func guofeng_tile_studio_rim_sheen_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("tile_studio_rim_sheen_gpt")
+
+
+func guofeng_action_dock_brass_frame_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("action_dock_brass_frame_gpt")
+
+
+func guofeng_settlement_win_tile_frame_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("settlement_win_tile_frame_gpt")
 
 
 func add_guofeng_header_divider(parent: Control, divider_name: String, rect: Rect2, alpha: float = 0.86) -> TextureRect:

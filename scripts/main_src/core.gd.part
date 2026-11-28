@@ -10809,6 +10809,7 @@ func add_stat_row(parent: VBoxContainer, label_text: String, value_text: String,
 	row.set_meta("metric_label_contract", "short_title_visible_full_title_in_detail")
 	mark_ui_optimization(row, "F-606")
 	parent.add_child(row)
+	attach_guofeng_elevation_shadow(row, "StatsRowShadow_%s" % label_text, Vector4(8.0, 4.0, 10.0, 11.0), 0.24, null, false, true)
 	var plate_key := "guofeng_card_frame_gpt" if optional_gpt_illustration_texture("guofeng_card_frame_gpt") != null else "button_face_jiangnan_gpt"
 	var stats_row_plate := add_optional_gpt_illustration_texture(row, plate_key, rect_full(0.0, 0.0, 1.0, 1.0), 1.0, false)
 	if stats_row_plate != null:

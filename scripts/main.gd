@@ -14200,6 +14200,19 @@ func draw_action_dock(parent: Control, disconnected: bool = false, pending_claim
 	dock.set_meta("guofeng_surface_key", dock_key)
 	parent.add_child(dock)
 	attach_guofeng_elevation_shadow(dock, "ActionDockElevationShadow", Vector4(14.0, 8.0, 16.0, 18.0), 0.56)
+	if use_lacquer_dock and not high_contrast_enabled:
+		var dock_brass_tex := guofeng_action_dock_brass_frame_texture()
+		if dock_brass_tex != null:
+			var dock_brass := TextureRect.new()
+			dock_brass.name = "ActionDockBrassFrame"
+			dock_brass.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			apply_rect(dock_brass, rect_full(0.0, 0.0, 1.0, 1.0))
+			dock.add_child(dock_brass)
+			configure_guofeng_button_slice(dock_brass, true, 56, 0.24, dock_brass_tex, false)
+			var dock_brass_edges := dock_brass.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
+			if dock_brass_edges != null:
+				dock_brass_edges.draw_center = false
+				dock_brass_edges.self_modulate = Color(1.0, 0.96, 0.84, 0.88)
 	# Action buttons have a small press/focus lift. Keep the dock as a visual host
 	# so its edge cannot crop the first or last focus ring.
 	dock.clip_contents = false
@@ -26442,7 +26455,7 @@ func draw_opponent_hands(parent: Control, render_context: Dictionary) -> void:
 					sh.pivot_offset = sh_size * 0.5
 					sh.rotation = opp_rot
 					sh.position = center - sh_size * 0.5 + sh_shift
-					sh.modulate = Color(1.0, 1.0, 1.0, 0.56) if opp_using_soft_shadow else Color(0.02, 0.05, 0.04, 0.36)
+					sh.modulate = Color(1.0, 1.0, 1.0, 0.70) if opp_using_soft_shadow else Color(0.02, 0.05, 0.04, 0.42)
 					depth_host.add_child(sh)
 				if opp_jade_tex != null:
 					var jd := TextureRect.new()
@@ -26452,11 +26465,12 @@ func draw_opponent_hands(parent: Control, render_context: Dictionary) -> void:
 					jd.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 					jd.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 					jd.mouse_filter = Control.MOUSE_FILTER_IGNORE
-					jd.size = face_size
-					jd.pivot_offset = face_size * 0.5
+					var jd_size := face_size + Vector2(1.8, 1.8)
+					jd.size = jd_size
+					jd.pivot_offset = jd_size * 0.5
 					jd.rotation = opp_rot
-					jd.position = center - face_size * 0.5 + jd_shift
-					jd.modulate = Color(0.92, 0.98, 0.94, 0.96)
+					jd.position = center - jd_size * 0.5 + jd_shift
+					jd.modulate = Color(0.96, 1.0, 0.96, 0.98)
 					depth_host.add_child(jd)
 		var opp_corner_mat := tile_face_crop_material("_opponent_back")
 		for index in range(int(layout["count"])):
@@ -30084,6 +30098,7 @@ func draw_round_summary_rank_row(parent: Control, seat: int, rank: int) -> void:
 		if winner_frame != null:
 			winner_frame.name = "RoundSummaryWinnerRowBox_%d" % seat
 			configure_guofeng_button_slice(winner_frame, true, 72 if milestone_tex != null else 104, 0.16 if milestone_tex != null else 0.12)
+		attach_guofeng_elevation_shadow(row, "RoundSummaryWinnerRowShadow_%d" % seat, Vector4(8.0, 4.0, 10.0, 11.0), 0.30, null, false, true)
 	elif rank % 2 == 0:
 		var zebra_bg := add_optional_gpt_illustration_texture(row, "quiet_gold_accent", rect_full(0.0, 0.0, 1.0, 1.0), 0.07, false)
 		if zebra_bg != null:
@@ -32260,6 +32275,7 @@ func make_stats_summary_chip(parent: Control, chip_id: String, caption_text: Str
 	chip.set_meta("viewport_snapshot", chip_viewport)
 	chip.set_meta("viewport_snapshot_policy", "one_viewport_snapshot_per_chip")
 	parent.add_child(chip)
+	attach_guofeng_elevation_shadow(chip, "StatsSummaryChipShadow_%s" % chip_id, Vector4(10.0, 5.0, 12.0, 14.0), 0.30, null, false, true)
 	# Use a clean rectangular Xuan-paper card sheet instead of octagonal button_face_jiangnan_gpt
 	# so KPI summary cards never masquerade as clickable buttons.
 	var card_key := "guofeng_card_frame_gpt" if optional_gpt_illustration_texture("guofeng_card_frame_gpt") != null else "settings_readable_gpt"
@@ -34622,6 +34638,23 @@ func draw_win_detail_showcase(parent: Control, win_tile: String, self_draw: bool
 	var showcase_sz := Vector2(54.0, 76.0) if showcase_viewport.x >= 1600.0 and showcase_viewport.y >= 900.0 else Vector2(42.0, 58.0)
 	place_round_summary_control(showcase, Rect2(Vector2.ZERO, showcase_sz))
 	if win_tile != "":
+		attach_guofeng_elevation_shadow(showcase, "WinDetailShowcaseShadow", Vector4(10.0, 6.0, 12.0, 14.0), 0.38, null, false, true)
+		var win_frame_tex := guofeng_settlement_win_tile_frame_texture()
+		if win_frame_tex != null and not high_contrast_enabled:
+			var reliquary := TextureRect.new()
+			reliquary.name = "WinDetailGoldReliquary"
+			reliquary.texture = win_frame_tex
+			reliquary.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			reliquary.stretch_mode = TextureRect.STRETCH_SCALE
+			reliquary.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			reliquary.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			reliquary.modulate = Color(1.0, 0.98, 0.92, 0.94)
+			reliquary.set_anchors_preset(Control.PRESET_FULL_RECT)
+			reliquary.offset_left = -7.0
+			reliquary.offset_top = -7.0
+			reliquary.offset_right = 7.0
+			reliquary.offset_bottom = 7.0
+			showcase.add_child(reliquary)
 		var tile := make_tile_view(win_tile, showcase_sz, false, Callable(), true)
 		tile.name = "WinDetailTile"
 		var tile_tag := "决胜牌 · %s%s" % [tile_label(win_tile), "（自摸）" if self_draw else "（胡牌）"]
@@ -36303,6 +36336,23 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 				glaze_rim.offset_right = bleed.x
 				glaze_rim.offset_bottom = bleed.y
 				tile_body.add_child(glaze_rim)
+			if is_standing_hand or size.y >= 46.0:
+				var studio_sheen_tex := guofeng_tile_studio_rim_sheen_texture()
+				if studio_sheen_tex != null:
+					var studio_sheen := TextureRect.new()
+					studio_sheen.name = "TileStudioRimSheen"
+					studio_sheen.texture = studio_sheen_tex
+					studio_sheen.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+					studio_sheen.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+					studio_sheen.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+					studio_sheen.mouse_filter = Control.MOUSE_FILTER_IGNORE
+					studio_sheen.modulate = Color(1.0, 1.0, 1.0, 0.56 if is_standing_hand else 0.36)
+					studio_sheen.set_anchors_preset(Control.PRESET_FULL_RECT)
+					studio_sheen.offset_left = -bleed.x
+					studio_sheen.offset_top = -bleed.y
+					studio_sheen.offset_right = bleed.x
+					studio_sheen.offset_bottom = bleed.y
+					tile_body.add_child(studio_sheen)
 		if tile_owner != null:
 			tile_owner.set_meta("tile_face_texture", texture)
 			tile_owner.set_meta("tile_face_texture_ready", true)
@@ -42181,6 +42231,14 @@ func _show_shop_screen_impl() -> void:
 	var coins_panel := make_layout_host(rect_full(0.42, 0.035, 0.62, 0.090))
 	coins_panel.name = "ShopCurrencyPanel_coins"
 	panel.add_child(coins_panel)
+	attach_guofeng_elevation_shadow(coins_panel, "ShopCurrencyShadow_coins", Vector4(6.0, 3.0, 8.0, 9.0), 0.24, null, false, true)
+	var shop_currency_card_key := "guofeng_card_frame_gpt" if optional_gpt_illustration_texture("guofeng_card_frame_gpt") != null else ""
+	if shop_currency_card_key != "":
+		var coins_plate := add_optional_gpt_illustration_texture(coins_panel, shop_currency_card_key, rect_full(0.0, 0.0, 1.0, 1.0), 0.94, false)
+		if coins_plate != null:
+			coins_plate.name = "ShopCurrencyPlate_coins"
+			coins_plate.self_modulate = Color(0.99, 0.97, 0.92)
+			configure_guofeng_button_slice(coins_plate, true, 104, 0.14)
 	if optional_gpt_illustration_texture("icon_coin_bronze_gpt") != null:
 		var coin_art := add_optional_gpt_illustration_texture(coins_panel, "icon_coin_bronze_gpt", rect_full(0.0, 0.5, 0.0, 0.5), 1.0, true)
 		if coin_art != null:
@@ -42202,6 +42260,14 @@ func _show_shop_screen_impl() -> void:
 	var gems_panel := make_layout_host(rect_full(0.635, 0.035, 0.795, 0.090))
 	gems_panel.name = "ShopCurrencyPanel_gems"
 	panel.add_child(gems_panel)
+	attach_guofeng_elevation_shadow(gems_panel, "ShopCurrencyShadow_gems", Vector4(6.0, 3.0, 8.0, 9.0), 0.24, null, false, true)
+	if shop_currency_card_key != "":
+		var gems_plate := add_optional_gpt_illustration_texture(gems_panel, shop_currency_card_key, rect_full(0.0, 0.0, 1.0, 1.0), 0.94, false)
+		if gems_plate != null:
+			gems_plate.name = "ShopCurrencyPlate_gems"
+			gems_plate.self_modulate = Color(0.99, 0.97, 0.92)
+			configure_guofeng_button_slice(gems_plate, true, 104, 0.14)
+	add_guofeng_header_divider(panel, "ShopHeaderDivider", rect_full(0.04, 0.100, 0.96, 0.124), 0.82)
 	if optional_gpt_illustration_texture("icon_jade_token_gpt") != null:
 		var gem_art := add_optional_gpt_illustration_texture(gems_panel, "icon_jade_token_gpt", rect_full(0.0, 0.5, 0.0, 0.5), 1.0, true)
 		if gem_art != null:
@@ -43320,6 +43386,7 @@ func _show_stats_screen_impl() -> void:
 	style_guofeng_secondary_action(back)
 	panel.add_child(back)
 	apply_rect(back, rect_full(0.845, 0.028, 0.945, 0.092))
+	add_guofeng_header_divider(panel, "StatsHeaderDivider", rect_full(0.055, 0.100, 0.945, 0.126), 0.82)
 	var stats_source := stats_source_for_filter(stats_selected_rule)
 	panel.set_meta("stats_source", stats_source.duplicate(true))
 	var stats_dash := draw_stats_dashboard_art(panel, stats_viewport_size)
@@ -61818,6 +61885,7 @@ func add_stat_row(parent: VBoxContainer, label_text: String, value_text: String,
 	row.set_meta("metric_label_contract", "short_title_visible_full_title_in_detail")
 	mark_ui_optimization(row, "F-606")
 	parent.add_child(row)
+	attach_guofeng_elevation_shadow(row, "StatsRowShadow_%s" % label_text, Vector4(8.0, 4.0, 10.0, 11.0), 0.24, null, false, true)
 	var plate_key := "guofeng_card_frame_gpt" if optional_gpt_illustration_texture("guofeng_card_frame_gpt") != null else "button_face_jiangnan_gpt"
 	var stats_row_plate := add_optional_gpt_illustration_texture(row, plate_key, rect_full(0.0, 0.0, 1.0, 1.0), 1.0, false)
 	if stats_row_plate != null:
