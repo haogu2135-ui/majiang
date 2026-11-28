@@ -179,6 +179,10 @@ const GPT_ILLUSTRATION_ASSET_PATHS := {
 	"tile_lying_jade_block_gpt": "res://assets/illustrations/tile_lying_jade_block_gpt.png",
 	"seat_plaque_carved_frame_gpt": "res://assets/illustrations/seat_plaque_carved_frame_gpt.png",
 	"battle_river_inlay_mat_gpt": "res://assets/illustrations/battle_river_inlay_mat_gpt.png",
+	"tile_specular_glaze_gpt": "res://assets/illustrations/tile_specular_glaze_gpt.png",
+	"tile_select_gold_aura_gpt": "res://assets/illustrations/tile_select_gold_aura_gpt.png",
+	"center_compass_dial_ring_gpt": "res://assets/illustrations/center_compass_dial_ring_gpt.png",
+	"top_hud_phase_ribbon_gpt": "res://assets/illustrations/top_hud_phase_ribbon_gpt.png",
 	"loading_scene_gpt_backdrop": "res://assets/illustrations/loading_scene_gpt_backdrop.png",
 	"daily_login_gpt_calendar": "res://assets/illustrations/daily_login_gpt_calendar.png",
 	"daily_login_gpt_calendar_warm": "res://assets/illustrations/daily_login_gpt_calendar_warm_v392.png",
@@ -5028,7 +5032,20 @@ func guofeng_river_inlay_mat_texture() -> Texture2D:
 
 
 func guofeng_tile_porcelain_rim_texture() -> Texture2D:
-	return optional_gpt_illustration_texture("tile_porcelain_glaze_rim_gpt")
+	var tex := optional_gpt_illustration_texture("tile_specular_glaze_gpt")
+	return tex if tex != null else optional_gpt_illustration_texture("tile_porcelain_glaze_rim_gpt")
+
+
+func guofeng_tile_select_gold_aura_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("tile_select_gold_aura_gpt")
+
+
+func guofeng_center_compass_dial_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("center_compass_dial_ring_gpt")
+
+
+func guofeng_top_hud_phase_ribbon_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("top_hud_phase_ribbon_gpt")
 
 
 func guofeng_tile_soft_shadow_texture() -> Texture2D:

@@ -15970,6 +15970,18 @@ func draw_center(parent: Control) -> void:
 		apply_rect(compass_inlay, rect_full(0.0, 0.0, 1.0, 1.0))
 		center.add_child(compass_inlay)
 		configure_guofeng_button_slice(compass_inlay, true, 72, 0.22, compass_inlay_tex, false)
+	var compass_dial_tex := guofeng_center_compass_dial_texture()
+	if compass_dial_tex != null and not high_contrast_enabled:
+		var dial_ring := TextureRect.new()
+		dial_ring.name = "CenterCompassBrassDial"
+		dial_ring.texture = compass_dial_tex
+		dial_ring.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		dial_ring.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		dial_ring.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		dial_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		dial_ring.modulate = Color(1.0, 0.95, 0.78, 0.32)
+		apply_rect(dial_ring, rect_full(0.08, 0.08, 0.92, 0.92))
+		center.add_child(dial_ring)
 
 	# One quiet ink surface owns the live readings. The old painted compass
 	# competed with the native winds and numbers at the smallest table size.
@@ -26204,6 +26216,21 @@ func draw_game_top_hud(parent: Control) -> void:
 	style_guofeng_label(status)
 	status.add_theme_color_override("font_color", Color(0.04, 0.12, 0.08, 1.0))
 	status.set_meta("fit_before_clip", true)
+	if mode == "offline" and not high_contrast_enabled:
+		var ribbon_tex := guofeng_top_hud_phase_ribbon_texture()
+		if ribbon_tex != null:
+			var ribbon := NinePatchRect.new()
+			ribbon.name = "TopHudPhaseSilkRibbon"
+			ribbon.texture = ribbon_tex
+			ribbon.patch_margin_left = 42
+			ribbon.patch_margin_right = 42
+			ribbon.patch_margin_top = 12
+			ribbon.patch_margin_bottom = 12
+			ribbon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			ribbon.show_behind_parent = true
+			ribbon.modulate = Color(1.0, 1.0, 1.0, 0.90)
+			apply_rect(ribbon, rect_full(0.14, -0.06, 0.86, 1.06))
+			status.add_child(ribbon)
 	status.set_meta("compact_lane", "phase_and_connection_before_wall")
 	set_ui_full_text(status, top_hud_status_tooltip_text(), "牌桌状态")
 	status.set_meta("hud_slot_contract", "room_title_phase_status_wall")
@@ -26646,6 +26673,7 @@ func draw_hand(parent: Control) -> void:
 		hint_panel.set_meta("stable_height_px", hint_height)
 		hint_panel.set_meta("tile_hit_rect_unchanged", true)
 		tray.add_child(hint_panel)
+		attach_guofeng_elevation_shadow(hint_panel, "HandTrayTutorialHintShadow", Vector4(12.0, 6.0, 14.0, 16.0), 0.48, null, false, true)
 		hint_panel.z_index = 8
 		hint_panel.clip_contents = false
 		draw_hand_tutorial_hint_art(hint_panel, hint_width, edge_pad_px, icon_px)
@@ -27040,23 +27068,25 @@ func draw_last_discard_focus_marker(parent: Control, seat: int, table_size: Vect
 	marker.set_meta("last_discard_focus_marker_signature", marker_signature)
 	# Reuse authored hollow focus ring strictly outside the real tile face so the
 	# latest discard shines cleanly while assets/tiles pixels stay 100% untinted.
-	var latest_gold_ring_tex := optional_gpt_illustration_texture("focus_ring_gold_gpt")
+	var latest_aura_tex := guofeng_tile_select_gold_aura_texture()
+	var latest_gold_ring_tex := latest_aura_tex if latest_aura_tex != null else optional_gpt_illustration_texture("focus_ring_gold_gpt")
 	if latest_gold_ring_tex != null:
 		var ring := NinePatchRect.new()
 		ring.name = "LastDiscardGoldFocusRing"
 		ring.texture = latest_gold_ring_tex
 		ring.draw_center = false
-		ring.patch_margin_left = 8
-		ring.patch_margin_right = 8
-		ring.patch_margin_top = 8
-		ring.patch_margin_bottom = 8
+		var ring_margin := 18 if latest_aura_tex != null else 8
+		ring.patch_margin_left = ring_margin
+		ring.patch_margin_right = ring_margin
+		ring.patch_margin_top = ring_margin
+		ring.patch_margin_bottom = ring_margin
 		ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		ring.self_modulate = Color(1.0, 0.90, 0.46, 0.98)
+		ring.self_modulate = Color(1.0, 0.95, 0.68, 0.99) if latest_aura_tex != null else Color(1.0, 0.90, 0.46, 0.98)
 		apply_rect(ring, rect_full(0.0, 0.0, 1.0, 1.0))
-		ring.offset_left = -4.5
-		ring.offset_top = -4.5
-		ring.offset_right = 4.5
-		ring.offset_bottom = 4.5
+		ring.offset_left = -4.2
+		ring.offset_top = -4.2
+		ring.offset_right = 4.2
+		ring.offset_bottom = 4.2
 		marker.add_child(ring)
 	else:
 		for edge_data in [
@@ -27656,6 +27686,24 @@ func draw_melds(parent: Control, render_context: Dictionary = {}) -> void:
 		# by group sizing below so the parent remains the stable seat-facing owner.
 		apply_rect(area, meld_rect)
 		parent.add_child(area)
+		var meld_mat_tex := guofeng_river_inlay_mat_texture()
+		if meld_mat_tex != null and lane_art != null and not meld_list.is_empty():
+			var meld_mat := NinePatchRect.new()
+			meld_mat.name = "MeldAreaInlayMat_%d" % seat
+			meld_mat.texture = meld_mat_tex
+			meld_mat.patch_margin_left = 36
+			meld_mat.patch_margin_right = 36
+			meld_mat.patch_margin_top = 30
+			meld_mat.patch_margin_bottom = 30
+			meld_mat.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			meld_mat.modulate = Color(1.0, 1.0, 1.0, 0.36)
+			apply_rect(meld_mat, rect_full(0.0, 0.0, 1.0, 1.0))
+			meld_mat.offset_left = -4.0
+			meld_mat.offset_top = -3.0
+			meld_mat.offset_right = 4.0
+			meld_mat.offset_bottom = 4.0
+			lane_art.add_child(meld_mat)
+			lane_art.move_child(meld_mat, 0)
 		area.set_meta("group_count", meld_list.size())
 		area.set_meta("visible_group_count", visible_melds.size())
 		area.set_meta("window_start", window_start)
@@ -29244,6 +29292,7 @@ func draw_pending_claim_timer_art(parent: Control, root_slot: bool = false) -> C
 	timer.set_meta("response_summary", pending_claim_focus_text())
 	timer.set_meta("timeout_result", "到0秒自动过")
 	parent.add_child(timer)
+	attach_guofeng_elevation_shadow(timer, "PendingClaimTimerShadow", Vector4(10.0, 6.0, 12.0, 14.0), 0.46, null, false, true)
 	var timer_frame_tex := optional_gpt_illustration_texture("focus_ring_gold_gpt")
 	if timer_frame_tex != null:
 		var timer_frame := NinePatchRect.new()
@@ -34562,6 +34611,7 @@ func make_achievement_row(key: String, index: int, viewport_snapshot: Vector2 = 
 		row_plate.name = "AchievementRowGptPlate"
 		row_plate.self_modulate = Color(0.99, 0.95, 0.84) if unlocked else (Color(0.98, 0.96, 0.91) if in_progress else Color(0.92, 0.89, 0.83))
 		configure_guofeng_button_slice(row_plate, true, 104 if card_key == "guofeng_card_frame_gpt" else 96, 0.22 if card_key == "guofeng_card_frame_gpt" else 0.125)
+		attach_guofeng_elevation_shadow(row_plate, "AchievementRowDropShadow", Vector4(8.0, 3.0, 10.0, 10.0), 0.22, null, false, true)
 	if unlocked:
 		var gold_wash := add_optional_gpt_illustration_texture(row, "quiet_gold_accent", rect_full(0.008, 0.06, 0.992, 0.94), 0.24, false)
 		if gold_wash != null:
@@ -35773,6 +35823,23 @@ func draw_tile_external_marker(parent: Control, highlighted: bool, edge_tint: Co
 		marker.offset_top -= vertical_lift
 		marker.offset_bottom -= vertical_lift
 	parent.add_child(marker)
+	var gold_aura_tex := guofeng_tile_select_gold_aura_texture()
+	if gold_aura_tex != null and edge_tint == Color.WHITE:
+		var aura := TextureRect.new()
+		aura.name = "TileGoldRimFrame"
+		aura.texture = gold_aura_tex
+		aura.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		aura.stretch_mode = TextureRect.STRETCH_SCALE
+		aura.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		aura.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		aura.self_modulate = Color(1.0, 0.96, 0.80, 0.98)
+		apply_rect(aura, rect_full(0.0, 0.0, 1.0, 1.0))
+		aura.offset_left = -3.8
+		aura.offset_top = -4.0
+		aura.offset_right = 3.8
+		aura.offset_bottom = 3.6
+		marker.add_child(aura)
+		return marker
 	var gold_frame_tex := optional_gpt_illustration_texture("focus_ring_gold_gpt")
 	if gold_frame_tex != null:
 		var rim := NinePatchRect.new()
@@ -36042,12 +36109,28 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 			if previous_glow != null and is_instance_valid(previous_glow):
 				glow_parent.remove_child(previous_glow)
 				previous_glow.queue_free()
-			var glow_rect = make_fullrect_overlay(Color(GOLD_GLOW.r, GOLD_GLOW.g, GOLD_GLOW.b, 0.0), "ui_soft_flash")
+			var hover_aura_tex := guofeng_tile_select_gold_aura_texture()
+			var glow_rect: TextureRect
+			if hover_aura_tex != null:
+				glow_rect = TextureRect.new()
+				glow_rect.texture = hover_aura_tex
+				glow_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				glow_rect.stretch_mode = TextureRect.STRETCH_SCALE
+				glow_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+				glow_rect.modulate = Color(1.0, 0.95, 0.72, 0.0)
+				glow_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+				glow_rect.offset_left = -3.5
+				glow_rect.offset_top = -3.8
+				glow_rect.offset_right = 3.5
+				glow_rect.offset_bottom = 3.2
+			else:
+				glow_rect = make_fullrect_overlay(Color(GOLD_GLOW.r, GOLD_GLOW.g, GOLD_GLOW.b, 0.0), "ui_soft_flash")
+				glow_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 			glow_rect.name = "TileHoverGlow"
 			glow_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			glow_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 			glow_parent.add_child(glow_rect)
-			glow_parent.move_child(glow_rect, 0)
+			if hover_aura_tex == null:
+				glow_parent.move_child(glow_rect, 0)
 			var old_glow_tween: Tween = null
 			if button.has_meta("tile_hover_tween"):
 				old_glow_tween = button.get_meta("tile_hover_tween") as Tween
@@ -36055,7 +36138,7 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 				old_glow_tween.kill()
 			var g_tw := button.create_tween()
 			button.set_meta("tile_hover_tween", g_tw)
-			g_tw.tween_property(glow_rect, "modulate:a", 0.14, 0.16).from(0.0).set_ease(Tween.EASE_OUT)
+			g_tw.tween_property(glow_rect, "modulate:a", 0.88 if hover_aura_tex != null else 0.14, 0.14).from(0.0).set_ease(Tween.EASE_OUT)
 		)
 		button.mouse_exited.connect(func() -> void:
 			if not is_instance_valid(button):
@@ -36167,7 +36250,7 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 				glaze_rim.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 				glaze_rim.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 				glaze_rim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				glaze_rim.modulate = Color(1.0, 1.0, 1.0, 0.56 if is_standing_hand else 0.44)
+				glaze_rim.modulate = Color(1.0, 1.0, 1.0, 0.44 if is_standing_hand else 0.34)
 				glaze_rim.set_anchors_preset(Control.PRESET_FULL_RECT)
 				glaze_rim.offset_left = -bleed.x
 				glaze_rim.offset_top = -bleed.y
@@ -38726,6 +38809,7 @@ func _show_menu_impl() -> void:
 		if tutorial_frame_tex != null:
 			configure_guofeng_button_slice(tutorial_banner, true, 104, 0.22, tutorial_frame_tex, true)
 		root_layer.add_child(tutorial_banner)
+		attach_guofeng_elevation_shadow(tutorial_banner, "MenuTutorialBannerShadow", Vector4(12.0, 6.0, 14.0, 16.0), 0.48, root_layer, true, true)
 		tutorial_banner.set_meta("message_slot", "menu_tutorial_status_before_cards")
 		tutorial_banner.set_meta("status_owner", "MenuTutorialEntryStatus")
 		tutorial_banner.set_meta("action_owner", "MenuTutorialStartButton")
@@ -38824,6 +38908,18 @@ func _show_menu_impl() -> void:
 			card1_emblem.modulate = Color.WHITE
 			card1_emblem.self_modulate = Color.WHITE
 	row.add_child(card1)
+	var hero_gold_tex := guofeng_menu_hero_frame_texture()
+	if hero_gold_tex != null and not high_contrast_enabled:
+		var hero_gold_rim := TextureRect.new()
+		hero_gold_rim.name = "MenuHeroPrimaryGoldFrame"
+		hero_gold_rim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		apply_rect(hero_gold_rim, rect_full(0.0, 0.0, 1.0, 1.0))
+		card1.add_child(hero_gold_rim)
+		configure_guofeng_button_slice(hero_gold_rim, true, 88, 0.20, hero_gold_tex, false)
+		var hero_gold_edges := hero_gold_rim.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
+		if hero_gold_edges != null:
+			hero_gold_edges.draw_center = false
+			hero_gold_edges.self_modulate = Color(1.0, 0.94, 0.72, 0.88)
 	cards.append(card1)
 
 	var card2 = make_menu_card("联机房间\n本机 / 局域网", Color(0.18, 0.52, 0.50), func() -> void:

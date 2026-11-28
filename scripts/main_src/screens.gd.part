@@ -636,6 +636,7 @@ func _show_menu_impl() -> void:
 		if tutorial_frame_tex != null:
 			configure_guofeng_button_slice(tutorial_banner, true, 104, 0.22, tutorial_frame_tex, true)
 		root_layer.add_child(tutorial_banner)
+		attach_guofeng_elevation_shadow(tutorial_banner, "MenuTutorialBannerShadow", Vector4(12.0, 6.0, 14.0, 16.0), 0.48, root_layer, true, true)
 		tutorial_banner.set_meta("message_slot", "menu_tutorial_status_before_cards")
 		tutorial_banner.set_meta("status_owner", "MenuTutorialEntryStatus")
 		tutorial_banner.set_meta("action_owner", "MenuTutorialStartButton")
@@ -734,6 +735,18 @@ func _show_menu_impl() -> void:
 			card1_emblem.modulate = Color.WHITE
 			card1_emblem.self_modulate = Color.WHITE
 	row.add_child(card1)
+	var hero_gold_tex := guofeng_menu_hero_frame_texture()
+	if hero_gold_tex != null and not high_contrast_enabled:
+		var hero_gold_rim := TextureRect.new()
+		hero_gold_rim.name = "MenuHeroPrimaryGoldFrame"
+		hero_gold_rim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		apply_rect(hero_gold_rim, rect_full(0.0, 0.0, 1.0, 1.0))
+		card1.add_child(hero_gold_rim)
+		configure_guofeng_button_slice(hero_gold_rim, true, 88, 0.20, hero_gold_tex, false)
+		var hero_gold_edges := hero_gold_rim.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
+		if hero_gold_edges != null:
+			hero_gold_edges.draw_center = false
+			hero_gold_edges.self_modulate = Color(1.0, 0.94, 0.72, 0.88)
 	cards.append(card1)
 
 	var card2 = make_menu_card("联机房间\n本机 / 局域网", Color(0.18, 0.52, 0.50), func() -> void:
