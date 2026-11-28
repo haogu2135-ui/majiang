@@ -2033,6 +2033,7 @@ func _show_online_lobby_impl() -> void:
 	empty_state_backplate.name = "OnlineLobbyEmptyStateReadabilityBackplate"
 	empty_state_backplate.visible = not room_snapshot_visible
 	log_panel.add_child(empty_state_backplate)
+	attach_guofeng_elevation_shadow(empty_state_backplate, "OnlineLobbyEmptyCardShadow", Vector4(14.0, 8.0, 16.0, 20.0), 0.34)
 	var empty_frame_key := "guofeng_card_frame_gpt" if optional_gpt_illustration_texture("guofeng_card_frame_gpt") != null else "button_face_jiangnan_gpt"
 	var empty_plate := add_optional_gpt_illustration_texture(empty_state_backplate, empty_frame_key, rect_full(0.0, 0.0, 1.0, 1.0), 1.0, false)
 	if empty_plate == null:
@@ -3354,6 +3355,7 @@ func _attach_compact_rules_goal_hand_showcase(section: Control) -> void:
 	card.offset_bottom = 284.0
 	card.name = "RuleGoalHandShowcase"
 	section.add_child(card)
+	attach_guofeng_elevation_shadow(card, "RuleGoalHandShowcaseShadow", Vector4(12.0, 6.0, 14.0, 16.0), 0.34, null, false, true)
 	var card_key := "guofeng_card_frame_gpt" if optional_gpt_illustration_texture("guofeng_card_frame_gpt") != null else "button_face_jiangnan_gpt"
 	var card_plate := add_optional_gpt_illustration_texture(card, card_key, rect_full(0.0, 0.0, 1.0, 1.0), 1.0, false)
 	if card_plate != null:
@@ -6313,6 +6315,7 @@ func show_chat_panel() -> void:
 	mark_ui_optimization(chat_panel, "F-034")
 	mark_ui_optimization(chat_panel, "F-119")
 	root_layer.add_child(chat_panel)
+	attach_guofeng_elevation_shadow(chat_panel, "ChatPanelDropShadow", Vector4(20.0, 12.0, 22.0, 26.0), 0.62, input_shield, false)
 	var ledger := root_layer.find_child("TableLogLedgerPanel", true, false) as Control
 	if ledger != null and route_name == "upper_meld_safe_drawer":
 		# The compact meld-safe lane shares the ledger's upper-left footprint. Hide
@@ -6701,6 +6704,7 @@ func show_daily_login_panel(login_result: Dictionary) -> void:
 	panel.add_child(back)
 	var daily_back_left := 0.825 if daily_login_viewport_size.x <= 1050.0 else 0.845
 	apply_rect(back, rect_full(daily_back_left, 0.028, 0.945, 0.092))
+	add_guofeng_header_divider(panel, "DailyLoginHeaderDivider", rect_full(0.06, 0.112, 0.94, 0.146), 0.88)
 
 	# 连续签到天数 - 更醒目
 	var days = maxi(0, int(login_result.get("consecutive_days", 1)))
@@ -6805,6 +6809,7 @@ func show_daily_login_panel(login_result: Dictionary) -> void:
 		mark_ui_optimization(indicator, "F-610")
 		mark_ui_optimization(indicator, "F-407")
 		day_indicators_container.add_child(indicator)
+		attach_guofeng_elevation_shadow(indicator, "DailyLoginDayShadow_%d" % day_num, Vector4(8.0, 4.0, 10.0, 12.0), 0.48 if is_current else (0.40 if is_milestone else 0.30), null, false, true)
 		var milestone_frame_tex: Texture2D = optional_gpt_illustration_texture("daily_milestone_gold_frame_gpt")
 		if milestone_frame_tex != null and (is_current or (is_milestone and not is_claimed)):
 			var gold_outline := TextureRect.new()
@@ -7186,6 +7191,7 @@ func show_daily_login_panel(login_result: Dictionary) -> void:
 	forecast_panel.set_meta("body_owner", "DailyLoginForecastBody")
 	forecast_panel.set_meta("tip_policy", "legacy_tip_anchor_hidden")
 	panel.add_child(forecast_panel)
+	attach_guofeng_elevation_shadow(forecast_panel, "DailyLoginForecastShadow", Vector4(12.0, 6.0, 14.0, 16.0), 0.36, null, false, true)
 	var forecast_rail = make_layout_host(rect_full(0.020, 0.180, 0.032, 0.820))
 	forecast_rail.name = "DailyLoginForecastRail"
 	forecast_panel.add_child(forecast_rail)
@@ -7910,6 +7916,8 @@ func show_exit_confirm() -> void:
 	dialog.set_meta("reading_order", ["ExitConfirmTitle", "ExitConfirmMessage", "ExitConfirmSaveStatus", "ExitConfirmContinueButton", "ExitConfirmLeaveButton"])
 	dialog.set_meta("save_guard_policy", "save_must_succeed_before_menu_transition")
 	overlay.add_child(dialog)
+	attach_guofeng_elevation_shadow(dialog, "ExitConfirmDialogShadow", Vector4(22.0, 14.0, 24.0, 28.0), 0.64)
+	add_guofeng_header_divider(dialog, "ExitConfirmHeaderDivider", rect_full(0.10, 0.215, 0.90, 0.258), 0.86)
 	dialog.set_meta("guofeng_surface_key", "settings_readable_gpt")
 	dialog.set_meta("opaque_reading_surface", true)
 

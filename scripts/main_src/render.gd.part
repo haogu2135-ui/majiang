@@ -997,6 +997,7 @@ func draw_action_intent_dock(parent: Control, count: int, force_icon_fallback :=
 	intent.set_meta("layout_rect", intent_rect)
 	intent.set_meta("layout_role", "action_intent")
 	parent.add_child(intent)
+	attach_guofeng_elevation_shadow(intent, "ActionIntentDockDropShadow", Vector4(10.0, 5.0, 12.0, 13.0), 0.44, null, false, true)
 	var ink := Color(0.98, 0.94, 0.82, 1.0) if use_dark_intent else Color(0.11, 0.23, 0.18)
 	var intent_fs := 13 if intent_vp.x >= 1600.0 else (11 if intent_vp.x >= 1150.0 else 10)
 	var icon := null if force_icon_fallback else add_lucide_icon(intent, action_intent_icon_name(), rect_full(0.025, 0.150, 0.100, 0.850), ink)
@@ -2074,6 +2075,7 @@ func draw_advisor_panel(parent: Control, force_visible: bool = false) -> void:
 	mark_ui_optimization(panel, "F-036")
 	mark_ui_optimization(panel, "F-122")
 	parent.add_child(panel)
+	attach_guofeng_elevation_shadow(panel, "AdvisorPanelDropShadow", Vector4(12.0, 6.0, 14.0, 16.0), 0.48, null, false, true)
 	var paper := make_gpt_center_crop_plate_rect(rect_full(0.0, 0.0, 1.0, 1.0), Color.WHITE, "settings_readable_gpt", 1.0)
 	paper.name = "AdvisorPanelPaper"
 	paper.self_modulate = Color.WHITE
@@ -2245,6 +2247,7 @@ func draw_advisor_detail_panel(parent: Control) -> void:
 	panel.clip_contents = true
 	panel.set_meta("guofeng_surface_key", "settings_readable_gpt")
 	parent.add_child(panel)
+	attach_guofeng_elevation_shadow(panel, "AdvisorDetailPanelDropShadow", Vector4(22.0, 14.0, 24.0, 28.0), 0.64, input_shield, false)
 	# Dismiss when clicking the dimmed backdrop outside the modal AND outside
 	# HandTray (clicks over HandTray are absorbed silently without discarding or
 	# closing the read-only inspect view, preserving read-only safety contracts).
@@ -2647,6 +2650,20 @@ func draw_center(parent: Control) -> void:
 	parent.set_meta("center_viewport_snapshot_policy", "one_viewport_snapshot_per_draw")
 	if retained_battle_center != null and is_instance_valid(retained_battle_center) and not retained_battle_center.is_queued_for_deletion() and retained_battle_center_signature == center_identity:
 		parent.add_child(retained_battle_center)
+		if parent.get_node_or_null("CenterTableFeltMedallion") == null and not high_contrast_enabled:
+			var felt_medallion_tex := guofeng_center_felt_medallion_texture()
+			if felt_medallion_tex != null:
+				var medallion := TextureRect.new()
+				medallion.name = "CenterTableFeltMedallion"
+				medallion.texture = felt_medallion_tex
+				medallion.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				medallion.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+				medallion.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+				medallion.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				medallion.modulate = Color(1.0, 0.98, 0.90, 0.36)
+				apply_rect(medallion, rect_full(CENTER_PANEL_RECT.position.x - 0.068, CENTER_PANEL_RECT.position.y - 0.112, CENTER_PANEL_RECT.size.x + 0.068, CENTER_PANEL_RECT.size.y + 0.112))
+				parent.add_child(medallion)
+				parent.move_child(medallion, retained_battle_center.get_index())
 		if parent.get_node_or_null("CenterConsoleDropShadow") == null:
 			attach_guofeng_elevation_shadow(retained_battle_center, "CenterConsoleDropShadow", Vector4(16.0, 12.0, 20.0, 24.0), 0.58, parent, true)
 		retained_battle_center.set_meta("retained_for_battle_render", false)
@@ -2664,6 +2681,20 @@ func draw_center(parent: Control) -> void:
 	center.set_meta("center_identity_signature", center_identity)
 	center.set_meta("overlay_readability_contract", "center wind/wall/latest discard remain readable")
 	parent.add_child(center)
+	if parent.get_node_or_null("CenterTableFeltMedallion") == null and not high_contrast_enabled:
+		var felt_medallion_tex := guofeng_center_felt_medallion_texture()
+		if felt_medallion_tex != null:
+			var medallion := TextureRect.new()
+			medallion.name = "CenterTableFeltMedallion"
+			medallion.texture = felt_medallion_tex
+			medallion.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			medallion.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			medallion.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			medallion.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			medallion.modulate = Color(1.0, 0.98, 0.90, 0.36)
+			apply_rect(medallion, rect_full(CENTER_PANEL_RECT.position.x - 0.068, CENTER_PANEL_RECT.position.y - 0.112, CENTER_PANEL_RECT.size.x + 0.068, CENTER_PANEL_RECT.size.y + 0.112))
+			parent.add_child(medallion)
+			parent.move_child(medallion, center.get_index())
 	if parent.get_node_or_null("CenterConsoleDropShadow") == null:
 		attach_guofeng_elevation_shadow(center, "CenterConsoleDropShadow", Vector4(16.0, 12.0, 20.0, 24.0), 0.58, parent, true)
 	center.clip_contents = true
@@ -13223,6 +13254,20 @@ func draw_hand(parent: Control) -> void:
 		tray.add_child(wood_deck)
 		configure_guofeng_button_slice(wood_deck, true, 56, 0.25, wood_deck_tex, false)
 		attach_guofeng_elevation_shadow(wood_deck, "HandTrayWoodDeckDropShadow", Vector4(16.0, 8.0, 16.0, 18.0), 0.58)
+		var groove_tex := guofeng_hand_rail_groove_texture()
+		if groove_tex != null and not high_contrast_enabled:
+			var rail_groove := TextureRect.new()
+			rail_groove.name = "HandTrayRailGroove"
+			rail_groove.texture = groove_tex
+			rail_groove.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			rail_groove.stretch_mode = TextureRect.STRETCH_SCALE
+			rail_groove.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			rail_groove.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			rail_groove.modulate = Color(1.0, 1.0, 1.0, 0.88)
+			apply_rect(rail_groove, rect_full(0.016, 0.56, 0.984, 0.92))
+			wood_deck.add_child(rail_groove)
+		if not high_contrast_enabled:
+			add_guofeng_header_divider(wood_deck, "HandTrayTopGoldRule", rect_full(0.14, 0.01, 0.86, 0.14), 0.42)
 		if mode == "online_game" and online_game_disconnected():
 			var wood_edges := wood_deck.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
 			if wood_edges != null:
@@ -15893,6 +15938,9 @@ func draw_pending_claim_illustration(parent: Control) -> void:
 	panel.set_meta("viewport_snapshot", viewport_size)
 	panel.set_meta("viewport_snapshot_policy", "one_viewport_snapshot_per_draw")
 	parent.add_child(panel)
+	var claim_shadow := attach_guofeng_elevation_shadow(panel, "PendingClaimIllustrationShadow", Vector4(12.0, 6.0, 14.0, 16.0), 0.52, parent, true, true)
+	if claim_shadow != null:
+		claim_shadow.z_index = 20
 	var claim_frame_tex := optional_gpt_illustration_texture("focus_ring_gold_gpt")
 	if claim_frame_tex != null:
 		var context_frame := NinePatchRect.new()
@@ -22883,7 +22931,7 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 			contact_shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			contact_shadow.set_anchors_preset(Control.PRESET_FULL_RECT)
 			if using_soft_shadow:
-				contact_shadow.modulate = Color(1.0, 1.0, 1.0, 0.78 if is_standing_hand else (0.66 if not lightweight_static_tile else 0.60))
+				contact_shadow.modulate = Color(1.0, 1.0, 1.0, 0.84 if is_standing_hand else (0.68 if not lightweight_static_tile else 0.62))
 				if is_standing_hand:
 					var sh_x := clampf(size.x * 0.095, 2.8, 7.2)
 					var sh_y := clampf(size.y * 0.095, 3.6, 8.2)
@@ -22957,7 +23005,7 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 				glaze_rim.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 				glaze_rim.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 				glaze_rim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				glaze_rim.modulate = Color(1.0, 1.0, 1.0, 0.44 if is_standing_hand else 0.34)
+				glaze_rim.modulate = Color(1.0, 1.0, 1.0, 0.52 if is_standing_hand else 0.40)
 				glaze_rim.set_anchors_preset(Control.PRESET_FULL_RECT)
 				glaze_rim.offset_left = -bleed.x
 				glaze_rim.offset_top = -bleed.y

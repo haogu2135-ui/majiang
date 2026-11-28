@@ -183,6 +183,10 @@ const GPT_ILLUSTRATION_ASSET_PATHS := {
 	"tile_select_gold_aura_gpt": "res://assets/illustrations/tile_select_gold_aura_gpt.png",
 	"center_compass_dial_ring_gpt": "res://assets/illustrations/center_compass_dial_ring_gpt.png",
 	"top_hud_phase_ribbon_gpt": "res://assets/illustrations/top_hud_phase_ribbon_gpt.png",
+	"table_corner_brass_inlay_gpt": "res://assets/illustrations/table_corner_brass_inlay_gpt.png",
+	"hand_rail_groove_shadow_gpt": "res://assets/illustrations/hand_rail_groove_shadow_gpt.png",
+	"center_table_felt_medallion_gpt": "res://assets/illustrations/center_table_felt_medallion_gpt.png",
+	"modal_header_divider_gold_gpt": "res://assets/illustrations/modal_header_divider_gold_gpt.png",
 	"loading_scene_gpt_backdrop": "res://assets/illustrations/loading_scene_gpt_backdrop.png",
 	"daily_login_gpt_calendar": "res://assets/illustrations/daily_login_gpt_calendar.png",
 	"daily_login_gpt_calendar_warm": "res://assets/illustrations/daily_login_gpt_calendar_warm_v392.png",
@@ -2064,6 +2068,18 @@ func add_battle_background(parent: Control) -> void:
 			table_mat.set_shader_parameter("shadow_tint", Vector3(0.015, 0.045, 0.035))
 			table.material = table_mat
 			table.set_meta("cinematic_lighting_shader", true)
+		var brass_tex := guofeng_table_corner_brass_texture()
+		if brass_tex != null and not high_contrast_enabled:
+			var brass_host := TextureRect.new()
+			brass_host.name = "TableCornerBrassMounts"
+			brass_host.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			apply_rect(brass_host, rect_full(0.004, 0.006, 0.996, 0.994))
+			parent.add_child(brass_host)
+			configure_guofeng_button_slice(brass_host, true, 84, 0.62, brass_tex, false)
+			var brass_edges := brass_host.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
+			if brass_edges != null:
+				brass_edges.draw_center = false
+				brass_edges.self_modulate = Color(1.0, 0.96, 0.84, 0.74)
 		return
 	var battle_key := "gpt_jade_felt" if optional_gpt_illustration_texture("gpt_jade_felt") != null else "table_gpt_backdrop"
 	var battle_scene = make_gpt_center_crop_plate_rect(rect_full(0.0, 0.0, 1.0, 1.0), Color(0.62, 0.82, 0.62, 0.84), battle_key, 0.82)
@@ -5046,6 +5062,41 @@ func guofeng_center_compass_dial_texture() -> Texture2D:
 
 func guofeng_top_hud_phase_ribbon_texture() -> Texture2D:
 	return optional_gpt_illustration_texture("top_hud_phase_ribbon_gpt")
+
+
+func guofeng_table_corner_brass_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("table_corner_brass_inlay_gpt")
+
+
+func guofeng_hand_rail_groove_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("hand_rail_groove_shadow_gpt")
+
+
+func guofeng_center_felt_medallion_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("center_table_felt_medallion_gpt")
+
+
+func guofeng_modal_header_divider_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("modal_header_divider_gold_gpt")
+
+
+func add_guofeng_header_divider(parent: Control, divider_name: String, rect: Rect2, alpha: float = 0.86) -> TextureRect:
+	if parent == null:
+		return null
+	var divider_tex := guofeng_modal_header_divider_texture()
+	if divider_tex == null:
+		return null
+	var divider := TextureRect.new()
+	divider.name = divider_name
+	divider.texture = divider_tex
+	divider.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	divider.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	divider.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	divider.modulate = Color(1.0, 1.0, 1.0, alpha)
+	apply_rect(divider, rect)
+	parent.add_child(divider)
+	return divider
 
 
 func guofeng_tile_soft_shadow_texture() -> Texture2D:
