@@ -17388,7 +17388,7 @@ func draw_seat(parent: Control, seat: int, rect: Rect2, side: String, seat_threa
 	if str(retained.get("signature", "")) == identity and retained_panel != null and is_instance_valid(retained_panel) and not retained_panel.is_queued_for_deletion():
 		parent.add_child(retained_panel)
 		if parent.get_node_or_null("SeatPanelDropShadow_%d" % seat) == null:
-			attach_guofeng_elevation_shadow(retained_panel, "SeatPanelDropShadow_%d" % seat, Vector4(10.0, 6.0, 12.0, 14.0), 0.52, parent, true)
+			attach_guofeng_elevation_shadow(retained_panel, "SeatPanelDropShadow_%d" % seat, Vector4(12.0, 8.0, 14.0, 16.0), 0.50, parent, true, side == "top")
 		retained_panel.set_meta("retained_for_battle_render", false)
 		retained_panel.set_meta("ui_page_generation", ui_page_generation)
 		retained_panel.set_meta("seat_viewport_snapshot", viewport_size)
@@ -17413,23 +17413,22 @@ func draw_seat(parent: Control, seat: int, rect: Rect2, side: String, seat_threa
 		configure_guofeng_button_slice(panel as TextureRect, true, 32, 0.25)
 	parent.add_child(panel)
 	if parent.get_node_or_null("SeatPanelDropShadow_%d" % seat) == null:
-		attach_guofeng_elevation_shadow(panel, "SeatPanelDropShadow_%d" % seat, Vector4(10.0, 6.0, 12.0, 14.0), 0.52, parent, true)
+		attach_guofeng_elevation_shadow(panel, "SeatPanelDropShadow_%d" % seat, Vector4(12.0, 8.0, 14.0, 16.0), 0.50, parent, true, side == "top")
 	var player := get_player_info(seat)
 	var active := int(discard_snapshot.get("current_seat", get_current_seat())) == seat
 	var carved_frame_tex := guofeng_seat_carved_frame_texture()
 	if carved_frame_tex != null:
-		var carved_frame := NinePatchRect.new()
+		var carved_frame := TextureRect.new()
 		carved_frame.name = "SeatCarvedGoldFrame_%d" % seat
-		carved_frame.texture = carved_frame_tex
-		carved_frame.draw_center = false
-		carved_frame.patch_margin_left = 26
-		carved_frame.patch_margin_right = 26
-		carved_frame.patch_margin_top = 22
-		carved_frame.patch_margin_bottom = 22
 		carved_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		carved_frame.modulate = Color(1.0, 0.94, 0.78, 0.94 if active else 0.74)
 		apply_rect(carved_frame, rect_full(0.0, 0.0, 1.0, 1.0))
 		panel.add_child(carved_frame)
+		var frame_scale := 0.14 if side == "top" else 0.18
+		configure_guofeng_button_slice(carved_frame, true, 44, frame_scale, carved_frame_tex, false)
+		var carved_edges := carved_frame.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
+		if carved_edges != null:
+			carved_edges.draw_center = false
+			carved_edges.self_modulate = Color(1.0, 0.94, 0.78, 0.92 if active else 0.72)
 	if active:
 		var active_warm_glow := add_optional_gpt_illustration_texture(panel, "ui_soft_flash", rect_full(-0.08, -0.15, 1.08, 0.85), 0.14, false)
 		if active_warm_glow != null:

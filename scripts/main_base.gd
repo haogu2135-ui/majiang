@@ -3676,8 +3676,8 @@ func apply_guofeng_button_face(button: Button, ink_face: bool = false) -> void:
 		if not is_lobby_connect:
 			face.self_modulate = Color.WHITE
 		if button != null and not is_menu_quick and button.get_node_or_null("GuofengButtonDropShadow") == null:
-			var btn_shadow_alpha := 0.24 if button.disabled else (0.40 if (ink_face or filled_danger_visual) else 0.30)
-			attach_guofeng_elevation_shadow(button, "GuofengButtonDropShadow", Vector4(6.0, 3.0, 7.0, 9.0), btn_shadow_alpha)
+			var btn_shadow_alpha := 0.20 if button.disabled else (0.36 if (ink_face or filled_danger_visual) else 0.24)
+			attach_guofeng_elevation_shadow(button, "GuofengButtonDropShadow", Vector4(10.0, 5.0, 11.0, 13.0), btn_shadow_alpha, null, false, true)
 	button.set_meta("guofeng_button_base_modulate", base_face_modulate)
 	button.set_meta("guofeng_button_font_color", text_color)
 	button.set_meta("guofeng_button_face_key", face_key)
@@ -5040,19 +5040,29 @@ func guofeng_soft_elevation_shadow_texture() -> Texture2D:
 	return optional_gpt_illustration_texture("ui_soft_elevation_shadow_gpt")
 
 
-func attach_guofeng_elevation_shadow(target: Control, shadow_name: String, spread_ltrb: Vector4 = Vector4(12.0, 8.0, 14.0, 18.0), alpha: float = 0.54, host_parent: Control = null, insert_before_target: bool = false) -> Control:
+func attach_guofeng_elevation_shadow(target: Control, shadow_name: String, spread_ltrb: Vector4 = Vector4(12.0, 8.0, 14.0, 18.0), alpha: float = 0.54, host_parent: Control = null, insert_before_target: bool = false, compact_stretch: bool = false) -> Control:
 	if target == null:
 		return null
 	var shadow_tex := guofeng_soft_elevation_shadow_texture()
 	if shadow_tex == null:
 		return null
-	var shadow := NinePatchRect.new()
+	var shadow: Control
+	if compact_stretch:
+		var tex_shadow := TextureRect.new()
+		tex_shadow.texture = shadow_tex
+		tex_shadow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tex_shadow.stretch_mode = TextureRect.STRETCH_SCALE
+		tex_shadow.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		shadow = tex_shadow
+	else:
+		var nine_shadow := NinePatchRect.new()
+		nine_shadow.texture = shadow_tex
+		nine_shadow.patch_margin_left = 72
+		nine_shadow.patch_margin_right = 72
+		nine_shadow.patch_margin_top = 72
+		nine_shadow.patch_margin_bottom = 72
+		shadow = nine_shadow
 	shadow.name = shadow_name
-	shadow.texture = shadow_tex
-	shadow.patch_margin_left = 72
-	shadow.patch_margin_right = 72
-	shadow.patch_margin_top = 72
-	shadow.patch_margin_bottom = 72
 	shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	shadow.modulate = Color(1.0, 1.0, 1.0, alpha)
 	if host_parent != null:
