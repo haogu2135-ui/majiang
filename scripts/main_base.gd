@@ -171,6 +171,10 @@ const GPT_ILLUSTRATION_ASSET_PATHS := {
 	"chat_bubble_guofeng_gpt": "res://assets/illustrations/chat_bubble_guofeng_gpt.png",
 	"yaku_chip_plaque_gpt": "res://assets/illustrations/yaku_chip_plaque_gpt.png",
 	"battle_dock_lacquer_gpt": "res://assets/illustrations/battle_dock_lacquer_gpt.png",
+	"tile_jade_body_bevel_gpt": "res://assets/illustrations/tile_jade_body_bevel_gpt.png",
+	"tile_porcelain_glaze_rim_gpt": "res://assets/illustrations/tile_porcelain_glaze_rim_gpt.png",
+	"tile_soft_shadow_gpt": "res://assets/illustrations/tile_soft_shadow_gpt.png",
+	"ui_soft_elevation_shadow_gpt": "res://assets/illustrations/ui_soft_elevation_shadow_gpt.png",
 	"loading_scene_gpt_backdrop": "res://assets/illustrations/loading_scene_gpt_backdrop.png",
 	"daily_login_gpt_calendar": "res://assets/illustrations/daily_login_gpt_calendar.png",
 	"daily_login_gpt_calendar_warm": "res://assets/illustrations/daily_login_gpt_calendar_warm_v392.png",
@@ -2042,14 +2046,14 @@ func add_battle_background(parent: Control) -> void:
 		if TABLE_CINEMATIC_LIGHTING_SHADER != null and not high_contrast_enabled:
 			var table_mat := ShaderMaterial.new()
 			table_mat.shader = TABLE_CINEMATIC_LIGHTING_SHADER
-			table_mat.set_shader_parameter("exposure", 1.03)
-			table_mat.set_shader_parameter("center_lift", 0.11)
-			table_mat.set_shader_parameter("edge_falloff", 0.14)
-			table_mat.set_shader_parameter("key_light_pos", Vector2(0.50, 0.36))
-			table_mat.set_shader_parameter("key_light_radius", 0.56)
+			table_mat.set_shader_parameter("exposure", 1.05)
+			table_mat.set_shader_parameter("center_lift", 0.14)
+			table_mat.set_shader_parameter("edge_falloff", 0.16)
+			table_mat.set_shader_parameter("key_light_pos", Vector2(0.50, 0.40))
+			table_mat.set_shader_parameter("key_light_radius", 0.58)
 			table_mat.set_shader_parameter("key_tint", Vector3(1.0, 0.95, 0.84))
-			table_mat.set_shader_parameter("felt_saturation", 1.05)
-			table_mat.set_shader_parameter("shadow_tint", Vector3(0.02, 0.05, 0.04))
+			table_mat.set_shader_parameter("felt_saturation", 1.07)
+			table_mat.set_shader_parameter("shadow_tint", Vector3(0.015, 0.045, 0.035))
 			table.material = table_mat
 			table.set_meta("cinematic_lighting_shader", true)
 		return
@@ -4991,6 +4995,63 @@ func guofeng_yaku_chip_plaque_texture() -> Texture2D:
 
 func guofeng_battle_dock_lacquer_texture() -> Texture2D:
 	return optional_gpt_illustration_texture("battle_dock_lacquer_gpt")
+
+
+func guofeng_tile_jade_body_texture() -> Texture2D:
+	var tex := optional_gpt_illustration_texture("tile_jade_body_bevel_gpt")
+	return tex if tex != null else optional_gpt_illustration_texture("table_tile_back_celadon_gpt")
+
+
+func guofeng_tile_porcelain_rim_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("tile_porcelain_glaze_rim_gpt")
+
+
+func guofeng_tile_soft_shadow_texture() -> Texture2D:
+	var tex := optional_gpt_illustration_texture("tile_soft_shadow_gpt")
+	return tex if tex != null else optional_gpt_illustration_texture("table_tile_back_celadon_gpt")
+
+
+func guofeng_soft_elevation_shadow_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("ui_soft_elevation_shadow_gpt")
+
+
+func attach_guofeng_elevation_shadow(target: Control, shadow_name: String, spread_ltrb: Vector4 = Vector4(12.0, 8.0, 14.0, 18.0), alpha: float = 0.54, host_parent: Control = null, insert_before_target: bool = false) -> Control:
+	if target == null:
+		return null
+	var shadow_tex := guofeng_soft_elevation_shadow_texture()
+	if shadow_tex == null:
+		return null
+	var shadow := NinePatchRect.new()
+	shadow.name = shadow_name
+	shadow.texture = shadow_tex
+	shadow.patch_margin_left = 72
+	shadow.patch_margin_right = 72
+	shadow.patch_margin_top = 72
+	shadow.patch_margin_bottom = 72
+	shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	shadow.modulate = Color(1.0, 1.0, 1.0, alpha)
+	if host_parent != null:
+		shadow.anchor_left = target.anchor_left
+		shadow.anchor_top = target.anchor_top
+		shadow.anchor_right = target.anchor_right
+		shadow.anchor_bottom = target.anchor_bottom
+		shadow.offset_left = target.offset_left - spread_ltrb.x
+		shadow.offset_top = target.offset_top - spread_ltrb.y
+		shadow.offset_right = target.offset_right + spread_ltrb.z
+		shadow.offset_bottom = target.offset_bottom + spread_ltrb.w
+		host_parent.add_child(shadow)
+		if insert_before_target and target.get_parent() == host_parent:
+			host_parent.move_child(shadow, maxi(0, target.get_index()))
+	else:
+		shadow.show_behind_parent = true
+		shadow.set_anchors_preset(Control.PRESET_FULL_RECT)
+		shadow.offset_left = -spread_ltrb.x
+		shadow.offset_top = -spread_ltrb.y
+		shadow.offset_right = spread_ltrb.z
+		shadow.offset_bottom = spread_ltrb.w
+		target.add_child(shadow)
+		target.move_child(shadow, 0)
+	return shadow
 
 
 func table_tile_back_texture() -> Texture2D:

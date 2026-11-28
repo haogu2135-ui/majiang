@@ -6,7 +6,9 @@ extends Control
 const WALL_STRIP_TEXTURE_PATH := "res://assets/illustrations/wall_strip_landscape_v2.png"
 const WALL_STRIP_FALLBACK_TEXTURE_PATH := "res://assets/illustrations/wall_strip_landscape.png"
 const WALL_BACK_TEXTURE_PATH := "res://assets/tiles/tile_back.png"
-const WALL_STACK_PEDESTAL_PATH := "res://assets/illustrations/table_tile_back_celadon_gpt.png"
+const WALL_STACK_PEDESTAL_PATH := "res://assets/illustrations/tile_jade_body_bevel_gpt.png"
+const WALL_STACK_PEDESTAL_FALLBACK_PATH := "res://assets/illustrations/table_tile_back_celadon_gpt.png"
+const WALL_STACK_SHADOW_PATH := "res://assets/illustrations/tile_soft_shadow_gpt.png"
 const SOFT_FLASH_PATH := "res://assets/illustrations/ui_soft_flash.png"
 const WARNING_PATH := "res://assets/illustrations/center_wall_gpt_warning.png"
 const WARNING_FALLBACK_PATH := "res://assets/illustrations/top_hud_wall_gpt_warning.png"
@@ -34,6 +36,8 @@ var count_mark_color := Color(0.18, 0.12, 0.07, 0.20)
 var wall_strip_texture_cache: Texture2D
 var wall_back_texture_cache: Texture2D
 var wall_stack_pedestal_cache: Texture2D
+var wall_stack_shadow_cache: Texture2D
+var wall_back_corner_material_cache: ShaderMaterial
 var wall_shadow_host: Control
 var wall_shadow_pool: Array[TextureRect] = []
 var wall_pedestal_pool: Array[TextureRect] = []
@@ -94,6 +98,9 @@ func sync_wall_faces() -> void:
 	# every direct WallTileBack_* child stays a clean untinted tile_back face.
 	var back := get_wall_back_texture()
 	var pedestal_tex := get_wall_stack_pedestal_texture()
+	var shadow_tex := get_wall_stack_shadow_texture()
+	var using_soft_shadow := shadow_tex != null and shadow_tex != pedestal_tex
+	var corner_mat := get_wall_back_corner_material()
 	var visible_count := tile_count if back != null and capacity_count > 0 else 0
 	if pedestal_tex != null:
 		if wall_shadow_host == null or not is_instance_valid(wall_shadow_host):
@@ -110,8 +117,8 @@ func sync_wall_faces() -> void:
 			sh.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			sh.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 			sh.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			sh.texture = pedestal_tex
-			sh.modulate = Color(0.02, 0.05, 0.04, 0.42)
+			sh.texture = shadow_tex if shadow_tex != null else pedestal_tex
+			sh.modulate = Color(1.0, 1.0, 1.0, 0.58) if using_soft_shadow else Color(0.02, 0.05, 0.04, 0.42)
 			wall_shadow_host.add_child(sh)
 			wall_shadow_pool.append(sh)
 		while wall_pedestal_pool.size() < visible_count:
@@ -122,7 +129,7 @@ func sync_wall_faces() -> void:
 			ped.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 			ped.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			ped.texture = pedestal_tex
-			ped.modulate = Color(0.60, 0.78, 0.68, 0.94)
+			ped.modulate = Color(0.82, 0.94, 0.88, 0.96)
 			wall_shadow_host.add_child(ped)
 			wall_pedestal_pool.append(ped)
 	while wall_face_pool.size() < visible_count:
@@ -133,10 +140,13 @@ func sync_wall_faces() -> void:
 		face.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		face.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		face.texture = back
+		if corner_mat != null:
+			face.material = corner_mat
 		add_child(face)
 		wall_face_pool.append(face)
-	var ped_offset := Vector2(clampf(tile_size.x * 0.04, 0.6, 1.4), clampf(tile_size.y * 0.08, 1.4, 2.4))
-	var shadow_offset := Vector2(clampf(tile_size.x * 0.11, 1.4, 2.8), clampf(tile_size.y * 0.15, 2.4, 4.2))
+	var ped_offset := Vector2(clampf(tile_size.x * 0.045, 0.7, 1.8), clampf(tile_size.y * 0.115, 2.0, 3.8))
+	var shadow_offset := Vector2(clampf(tile_size.x * 0.08, 1.2, 2.6), clampf(tile_size.y * 0.16, 2.8, 5.0))
+	var shadow_pad := Vector2(tile_size.x * 0.14, tile_size.y * 0.14) if using_soft_shadow else Vector2.ZERO
 	for index in range(wall_face_pool.size()):
 		var face := wall_face_pool[index]
 		face.visible = index < visible_count
@@ -152,8 +162,8 @@ func sync_wall_faces() -> void:
 		face.position = base_pos
 		face.size = tile_size
 		if index < wall_shadow_pool.size():
-			wall_shadow_pool[index].position = base_pos + shadow_offset
-			wall_shadow_pool[index].size = tile_size
+			wall_shadow_pool[index].position = base_pos + shadow_offset - shadow_pad * 0.5
+			wall_shadow_pool[index].size = tile_size + shadow_pad
 		if index < wall_pedestal_pool.size():
 			wall_pedestal_pool[index].position = base_pos + ped_offset
 			wall_pedestal_pool[index].size = tile_size
@@ -165,7 +175,29 @@ func get_wall_stack_pedestal_texture() -> Texture2D:
 	if wall_stack_pedestal_cache != null:
 		return wall_stack_pedestal_cache
 	wall_stack_pedestal_cache = load_wall_texture(WALL_STACK_PEDESTAL_PATH)
+	if wall_stack_pedestal_cache == null:
+		wall_stack_pedestal_cache = load_wall_texture(WALL_STACK_PEDESTAL_FALLBACK_PATH)
 	return wall_stack_pedestal_cache
+
+
+func get_wall_stack_shadow_texture() -> Texture2D:
+	if wall_stack_shadow_cache != null:
+		return wall_stack_shadow_cache
+	wall_stack_shadow_cache = load_wall_texture(WALL_STACK_SHADOW_PATH)
+	if wall_stack_shadow_cache == null:
+		wall_stack_shadow_cache = get_wall_stack_pedestal_texture()
+	return wall_stack_shadow_cache
+
+
+func get_wall_back_corner_material() -> ShaderMaterial:
+	if wall_back_corner_material_cache != null:
+		return wall_back_corner_material_cache
+	var shader := Shader.new()
+	shader.code = "shader_type canvas_item;\nvarying vec4 v_modulate;\nvoid vertex() {\n\tv_modulate = COLOR;\n}\nvoid fragment() {\n\tvec4 col = texture(TEXTURE, UV);\n\tvec2 p = abs(UV - vec2(0.5)) * vec2(0.7143, 1.0);\n\tvec2 half_ext = vec2(0.334, 0.494);\n\tfloat r = 0.082;\n\tvec2 q = p - (half_ext - vec2(r));\n\tfloat sdf = length(max(q, vec2(0.0))) + min(max(q.x, q.y), 0.0) - r;\n\tfloat corner_a = 1.0 - smoothstep(-0.008, 0.006, sdf);\n\tCOLOR = vec4(col.rgb, col.a * corner_a) * v_modulate;\n}\n"
+	var mat := ShaderMaterial.new()
+	mat.shader = shader
+	wall_back_corner_material_cache = mat
+	return mat
 
 
 func get_wall_back_texture() -> Texture2D:
