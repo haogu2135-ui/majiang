@@ -24325,6 +24325,9 @@ func draw_danger_discard_confirmation_art(parent: Control, tile: String, report:
 	panel.set_meta("layout_role", "danger_warning_above_action_dock")
 	panel.set_meta("modal_input_shield", true)
 	parent.add_child(panel)
+	var danger_shadow := attach_guofeng_elevation_shadow(panel, "DangerDiscardDropShadow", Vector4(12.0, 6.0, 14.0, 16.0), 0.54, parent, true, true)
+	if danger_shadow != null:
+		danger_shadow.z_index = 20
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	panel.gui_input.connect(func(event: InputEvent) -> void:
 		var pressed := false
@@ -26123,6 +26126,24 @@ func draw_game_top_hud(parent: Control) -> void:
 	var hud_elev_tex := guofeng_soft_elevation_shadow_texture()
 	if hud_elev_tex != null:
 		attach_guofeng_elevation_shadow(hud, "TopHudBottomSoftShadow", Vector4(6.0, 0.0, 6.0, 16.0), 0.50)
+	if not high_contrast_enabled:
+		var hud_brass_tex := guofeng_top_hud_brass_trim_texture()
+		if hud_brass_tex != null:
+			var hud_cornice := TextureRect.new()
+			hud_cornice.name = "TopHudBrassCornice"
+			hud_cornice.texture = hud_brass_tex
+			hud_cornice.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			hud_cornice.stretch_mode = TextureRect.STRETCH_SCALE
+			hud_cornice.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			hud_cornice.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			hud_cornice.modulate = Color(1.0, 0.96, 0.86, 0.88)
+			hud_cornice.anchor_left = 0.006
+			hud_cornice.anchor_right = 0.994
+			hud_cornice.anchor_top = 1.0
+			hud_cornice.anchor_bottom = 1.0
+			hud_cornice.offset_top = -3.0
+			hud_cornice.offset_bottom = 5.0
+			hud.add_child(hud_cornice)
 	else:
 		var hud_shadow_tex := optional_gpt_illustration_texture("ui_dark_scrim")
 		if hud_shadow_tex != null:
@@ -28340,6 +28361,18 @@ func draw_menu_quick_action_rail(parent: Control) -> Control:
 			rail_backing.name = "MenuQuickActionNavBackdrop"
 			configure_guofeng_button_slice(rail_backing, true, 32, 0.25)
 			attach_guofeng_elevation_shadow(rail_backing, "MenuQuickActionRailShadow", Vector4(12.0, 6.0, 14.0, 14.0), 0.46)
+			var nav_brass_tex := guofeng_action_dock_brass_frame_texture()
+			if nav_brass_tex != null:
+				var nav_brass := TextureRect.new()
+				nav_brass.name = "MenuQuickActionBrassFrame"
+				nav_brass.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				apply_rect(nav_brass, rect_full(0.0, 0.0, 1.0, 1.0))
+				rail_backing.add_child(nav_brass)
+				configure_guofeng_button_slice(nav_brass, true, 56, 0.20, nav_brass_tex, false)
+				var nav_brass_edges := nav_brass.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
+				if nav_brass_edges != null:
+					nav_brass_edges.draw_center = false
+					nav_brass_edges.self_modulate = Color(1.0, 0.96, 0.84, 0.82)
 	var items := [
 		["rules", "规则", "help-circle", Color(0.24, 0.44, 0.36), Callable(self, "show_rules_screen")],
 		["stats", "战绩", "trophy", Color(0.68, 0.28, 0.20), Callable(self, "show_stats_screen")],
@@ -35683,6 +35716,7 @@ func make_setting_row(parent: Control, title: String, status: String, button: Bu
 	if consequence_row and large_text_settings:
 		mark_ui_optimization(row, "F-223")
 	parent.add_child(row)
+	attach_guofeng_elevation_shadow(row, "SettingsRowShadow_%s" % title, Vector4(8.0, 4.0, 10.0, 11.0), 0.26, null, false, true)
 	var row_frame_tex := optional_gpt_illustration_texture("guofeng_card_frame_gpt")
 	if row_frame_tex != null:
 		var row_frame := add_optional_gpt_illustration_texture(row, "guofeng_card_frame_gpt", rect_full(0.0, 0.0, 1.0, 1.0), 1.0 if high_contrast_enabled else 0.94, false)
@@ -36296,10 +36330,10 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 				jade_pedestal.offset_right = bleed.x + 1.2
 				jade_pedestal.offset_bottom = bleed.y + 1.4
 			else:
-				var ped_dy: float = clampf(size.y * 0.102, 2.8, 6.0)
-				var ped_dx: float = clampf(size.x * 0.022, 0.4, 1.2)
-				jade_pedestal.offset_left = -bleed.x - 0.35
-				jade_pedestal.offset_top = -bleed.y + ped_dy * 0.20
+				var ped_dy: float = clampf(size.y * 0.118, 3.2, 6.8)
+				var ped_dx: float = clampf(size.x * 0.036, 0.8, 1.8)
+				jade_pedestal.offset_left = -bleed.x - 0.50
+				jade_pedestal.offset_top = -bleed.y + ped_dy * 0.18
 				jade_pedestal.offset_right = bleed.x + ped_dx
 				jade_pedestal.offset_bottom = bleed.y + ped_dy
 			tile_body.add_child(jade_pedestal)
@@ -36320,7 +36354,7 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 		texture.offset_bottom = bleed.y
 		tile_body.add_child(texture)
 		if size.y >= 30.0:
-			var porcelain_rim_tex := guofeng_tile_porcelain_rim_texture()
+			var porcelain_rim_tex := guofeng_tile_porcelain_rim_texture() if is_standing_hand else (guofeng_tile_lying_bevel_glaze_texture() if guofeng_tile_lying_bevel_glaze_texture() != null else guofeng_tile_porcelain_rim_texture())
 			if porcelain_rim_tex != null:
 				var glaze_rim := TextureRect.new()
 				glaze_rim.name = "TilePorcelainGlazeRim"
@@ -36329,7 +36363,7 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 				glaze_rim.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 				glaze_rim.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 				glaze_rim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				glaze_rim.modulate = Color(1.0, 1.0, 1.0, 0.52 if is_standing_hand else 0.40)
+				glaze_rim.modulate = Color(1.0, 1.0, 1.0, 0.52 if is_standing_hand else 0.56)
 				glaze_rim.set_anchors_preset(Control.PRESET_FULL_RECT)
 				glaze_rim.offset_left = -bleed.x
 				glaze_rim.offset_top = -bleed.y
@@ -38829,23 +38863,25 @@ func _show_menu_impl() -> void:
 		title.offset_right = clampf(ceilf(title_text_w) + (72.0 if content_size.x >= 1600.0 else 48.0), 180.0, content_size.x * 0.335)
 	title.offset_top = 8.0
 	title.offset_bottom = title.offset_top + title_height
-	var title_rule_tex := optional_gpt_illustration_texture("yaku_chip_plaque_gpt")
+	var title_orn_tex := guofeng_menu_title_ornament_rule_texture()
+	var title_rule_tex := title_orn_tex if title_orn_tex != null else optional_gpt_illustration_texture("yaku_chip_plaque_gpt")
 	if title_rule_tex != null:
 		var title_gold_rule := TextureRect.new()
 		title_gold_rule.name = "MenuTitleGoldRule"
 		title_gold_rule.texture = title_rule_tex
 		title_gold_rule.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		title_gold_rule.stretch_mode = TextureRect.STRETCH_SCALE
+		title_gold_rule.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED if title_orn_tex != null else TextureRect.STRETCH_SCALE
+		title_gold_rule.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		title_gold_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		title_gold_rule.modulate = Color(1.0, 0.92, 0.64, 0.86)
+		title_gold_rule.modulate = Color(1.0, 0.96, 0.84, 0.96) if title_orn_tex != null else Color(1.0, 0.92, 0.64, 0.86)
 		title_gold_rule.anchor_left = 0.0
 		title_gold_rule.anchor_right = 0.0
 		title_gold_rule.anchor_top = 0.0
 		title_gold_rule.anchor_bottom = 0.0
-		title_gold_rule.offset_left = 2.0
-		title_gold_rule.offset_right = 116.0 if compact_home else 148.0
-		title_gold_rule.offset_top = title.offset_bottom + 2.0
-		title_gold_rule.offset_bottom = title.offset_bottom + 5.0
+		title_gold_rule.offset_left = 0.0 if title_orn_tex != null else 2.0
+		title_gold_rule.offset_right = (148.0 if compact_home else 192.0) if title_orn_tex != null else (116.0 if compact_home else 148.0)
+		title_gold_rule.offset_top = title.offset_bottom - 4.0 if title_orn_tex != null else title.offset_bottom + 2.0
+		title_gold_rule.offset_bottom = title.offset_bottom + 10.0 if title_orn_tex != null else title.offset_bottom + 5.0
 		header.add_child(title_gold_rule)
 		if fx_enabled_effective() and not high_contrast_enabled and DisplayServer.get_name().to_lower() != "headless":
 			apply_gold_foil_shader(title_gold_rule, 0.45, 0.25)
@@ -39086,6 +39122,18 @@ func _show_menu_impl() -> void:
 		configure_guofeng_button_slice(footer_back, true, 32, 0.25)
 		footer_back.modulate = Color(1.0, 1.0, 1.0, 0.72)
 		attach_guofeng_elevation_shadow(footer_back, "MenuFooterDropShadow", Vector4(12.0, 6.0, 14.0, 14.0), 0.44)
+		var footer_brass_tex := guofeng_action_dock_brass_frame_texture()
+		if footer_brass_tex != null:
+			var footer_brass := TextureRect.new()
+			footer_brass.name = "MenuFooterBrassFrame"
+			footer_brass.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			apply_rect(footer_brass, rect_full(0.0, 0.0, 1.0, 1.0))
+			footer_back.add_child(footer_brass)
+			configure_guofeng_button_slice(footer_brass, true, 56, 0.18, footer_brass_tex, false)
+			var footer_brass_edges := footer_brass.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
+			if footer_brass_edges != null:
+				footer_brass_edges.draw_center = false
+				footer_brass_edges.self_modulate = Color(1.0, 0.96, 0.84, 0.78)
 	footer_back.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	footer_back.visible = true
 
@@ -39992,6 +40040,7 @@ func _show_online_lobby_impl() -> void:
 	configure_clipped_label(subtitle)
 	set_ui_full_text(subtitle, subtitle.text, "联机大厅说明")
 	mark_ui_optimization(subtitle, "F-537")
+	add_guofeng_header_divider(panel, "OnlineLobbyHeaderDivider", rect_full(0.04, 0.158, 0.96, 0.182), 0.80)
 
 	# 服务器和状态徽章 - 避开顶部金边 (>=18-26px)，垂直居中对齐且严合右栏内边缘
 	var compact_lobby_hdr := online_lobby_viewport_size.y <= 560.0

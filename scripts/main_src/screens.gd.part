@@ -560,23 +560,25 @@ func _show_menu_impl() -> void:
 		title.offset_right = clampf(ceilf(title_text_w) + (72.0 if content_size.x >= 1600.0 else 48.0), 180.0, content_size.x * 0.335)
 	title.offset_top = 8.0
 	title.offset_bottom = title.offset_top + title_height
-	var title_rule_tex := optional_gpt_illustration_texture("yaku_chip_plaque_gpt")
+	var title_orn_tex := guofeng_menu_title_ornament_rule_texture()
+	var title_rule_tex := title_orn_tex if title_orn_tex != null else optional_gpt_illustration_texture("yaku_chip_plaque_gpt")
 	if title_rule_tex != null:
 		var title_gold_rule := TextureRect.new()
 		title_gold_rule.name = "MenuTitleGoldRule"
 		title_gold_rule.texture = title_rule_tex
 		title_gold_rule.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		title_gold_rule.stretch_mode = TextureRect.STRETCH_SCALE
+		title_gold_rule.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED if title_orn_tex != null else TextureRect.STRETCH_SCALE
+		title_gold_rule.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		title_gold_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		title_gold_rule.modulate = Color(1.0, 0.92, 0.64, 0.86)
+		title_gold_rule.modulate = Color(1.0, 0.96, 0.84, 0.96) if title_orn_tex != null else Color(1.0, 0.92, 0.64, 0.86)
 		title_gold_rule.anchor_left = 0.0
 		title_gold_rule.anchor_right = 0.0
 		title_gold_rule.anchor_top = 0.0
 		title_gold_rule.anchor_bottom = 0.0
-		title_gold_rule.offset_left = 2.0
-		title_gold_rule.offset_right = 116.0 if compact_home else 148.0
-		title_gold_rule.offset_top = title.offset_bottom + 2.0
-		title_gold_rule.offset_bottom = title.offset_bottom + 5.0
+		title_gold_rule.offset_left = 0.0 if title_orn_tex != null else 2.0
+		title_gold_rule.offset_right = (148.0 if compact_home else 192.0) if title_orn_tex != null else (116.0 if compact_home else 148.0)
+		title_gold_rule.offset_top = title.offset_bottom - 4.0 if title_orn_tex != null else title.offset_bottom + 2.0
+		title_gold_rule.offset_bottom = title.offset_bottom + 10.0 if title_orn_tex != null else title.offset_bottom + 5.0
 		header.add_child(title_gold_rule)
 		if fx_enabled_effective() and not high_contrast_enabled and DisplayServer.get_name().to_lower() != "headless":
 			apply_gold_foil_shader(title_gold_rule, 0.45, 0.25)
@@ -817,6 +819,18 @@ func _show_menu_impl() -> void:
 		configure_guofeng_button_slice(footer_back, true, 32, 0.25)
 		footer_back.modulate = Color(1.0, 1.0, 1.0, 0.72)
 		attach_guofeng_elevation_shadow(footer_back, "MenuFooterDropShadow", Vector4(12.0, 6.0, 14.0, 14.0), 0.44)
+		var footer_brass_tex := guofeng_action_dock_brass_frame_texture()
+		if footer_brass_tex != null:
+			var footer_brass := TextureRect.new()
+			footer_brass.name = "MenuFooterBrassFrame"
+			footer_brass.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			apply_rect(footer_brass, rect_full(0.0, 0.0, 1.0, 1.0))
+			footer_back.add_child(footer_brass)
+			configure_guofeng_button_slice(footer_brass, true, 56, 0.18, footer_brass_tex, false)
+			var footer_brass_edges := footer_brass.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
+			if footer_brass_edges != null:
+				footer_brass_edges.draw_center = false
+				footer_brass_edges.self_modulate = Color(1.0, 0.96, 0.84, 0.78)
 	footer_back.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	footer_back.visible = true
 
@@ -1723,6 +1737,7 @@ func _show_online_lobby_impl() -> void:
 	configure_clipped_label(subtitle)
 	set_ui_full_text(subtitle, subtitle.text, "联机大厅说明")
 	mark_ui_optimization(subtitle, "F-537")
+	add_guofeng_header_divider(panel, "OnlineLobbyHeaderDivider", rect_full(0.04, 0.158, 0.96, 0.182), 0.80)
 
 	# 服务器和状态徽章 - 避开顶部金边 (>=18-26px)，垂直居中对齐且严合右栏内边缘
 	var compact_lobby_hdr := online_lobby_viewport_size.y <= 560.0

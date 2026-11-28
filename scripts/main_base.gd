@@ -190,6 +190,9 @@ const GPT_ILLUSTRATION_ASSET_PATHS := {
 	"tile_studio_rim_sheen_gpt": "res://assets/illustrations/tile_studio_rim_sheen_gpt.png",
 	"action_dock_brass_frame_gpt": "res://assets/illustrations/action_dock_brass_frame_gpt.png",
 	"settlement_win_tile_frame_gpt": "res://assets/illustrations/settlement_win_tile_frame_gpt.png",
+	"tile_lying_bevel_glaze_gpt": "res://assets/illustrations/tile_lying_bevel_glaze_gpt.png",
+	"top_hud_brass_trim_gpt": "res://assets/illustrations/top_hud_brass_trim_gpt.png",
+	"menu_title_ornament_rule_gpt": "res://assets/illustrations/menu_title_ornament_rule_gpt.png",
 	"loading_scene_gpt_backdrop": "res://assets/illustrations/loading_scene_gpt_backdrop.png",
 	"daily_login_gpt_calendar": "res://assets/illustrations/daily_login_gpt_calendar.png",
 	"daily_login_gpt_calendar_warm": "res://assets/illustrations/daily_login_gpt_calendar_warm_v392.png",
@@ -5093,6 +5096,18 @@ func guofeng_action_dock_brass_frame_texture() -> Texture2D:
 
 func guofeng_settlement_win_tile_frame_texture() -> Texture2D:
 	return optional_gpt_illustration_texture("settlement_win_tile_frame_gpt")
+
+
+func guofeng_tile_lying_bevel_glaze_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("tile_lying_bevel_glaze_gpt")
+
+
+func guofeng_top_hud_brass_trim_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("top_hud_brass_trim_gpt")
+
+
+func guofeng_menu_title_ornament_rule_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("menu_title_ornament_rule_gpt")
 
 
 func add_guofeng_header_divider(parent: Control, divider_name: String, rect: Rect2, alpha: float = 0.86) -> TextureRect:
