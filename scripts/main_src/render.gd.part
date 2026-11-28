@@ -13777,25 +13777,23 @@ func draw_last_discard_focus_marker(parent: Control, seat: int, table_size: Vect
 	marker.set_meta("last_discard_focus_marker_signature", marker_signature)
 	# Reuse authored hollow focus ring strictly outside the real tile face so the
 	# latest discard shines cleanly while assets/tiles pixels stay 100% untinted.
-	var latest_aura_tex := guofeng_tile_select_gold_aura_texture()
-	var latest_gold_ring_tex := latest_aura_tex if latest_aura_tex != null else optional_gpt_illustration_texture("focus_ring_gold_gpt")
+	var latest_gold_ring_tex := optional_gpt_illustration_texture("focus_ring_gold_gpt")
 	if latest_gold_ring_tex != null:
 		var ring := NinePatchRect.new()
 		ring.name = "LastDiscardGoldFocusRing"
 		ring.texture = latest_gold_ring_tex
 		ring.draw_center = false
-		var ring_margin := 18 if latest_aura_tex != null else 8
-		ring.patch_margin_left = ring_margin
-		ring.patch_margin_right = ring_margin
-		ring.patch_margin_top = ring_margin
-		ring.patch_margin_bottom = ring_margin
+		ring.patch_margin_left = 8
+		ring.patch_margin_right = 8
+		ring.patch_margin_top = 8
+		ring.patch_margin_bottom = 8
 		ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		ring.self_modulate = Color(1.0, 0.95, 0.68, 0.99) if latest_aura_tex != null else Color(1.0, 0.90, 0.46, 0.98)
+		ring.self_modulate = Color(1.0, 0.92, 0.50, 0.99)
 		apply_rect(ring, rect_full(0.0, 0.0, 1.0, 1.0))
-		ring.offset_left = -4.2
-		ring.offset_top = -4.2
-		ring.offset_right = 4.2
-		ring.offset_bottom = 4.2
+		ring.offset_left = -4.5
+		ring.offset_top = -4.5
+		ring.offset_right = 4.5
+		ring.offset_bottom = 4.5
 		marker.add_child(ring)
 	else:
 		for edge_data in [
