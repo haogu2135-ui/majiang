@@ -46119,16 +46119,21 @@ func show_exit_confirm() -> void:
 	var dialog_width := minf(content_size.x * 0.88, target_w)
 	var dialog_height := minf(content_size.y * 0.86, target_h)
 	var dialog_rect := rect_full(0.5 - dialog_width / content_size.x * 0.5, 0.5 - dialog_height / content_size.y * 0.5, 0.5 + dialog_width / content_size.x * 0.5, 0.5 + dialog_height / content_size.y * 0.5)
-	var dialog = make_gpt_center_crop_plate_rect(dialog_rect, Color.WHITE, "settings_readable_gpt", 1.0)
+	var dialog = make_gpt_center_crop_plate_rect(dialog_rect, Color.WHITE, "settings_readable_gpt", 0.86)
 	dialog.name = "ExitConfirmDialog"
 	dialog.self_modulate = Color.WHITE
 	var exit_frame_tex: Texture2D = optional_gpt_illustration_texture("guofeng_card_frame_gpt")
 	if exit_frame_tex != null:
-		configure_guofeng_button_slice(dialog, true, 104, 0.16 if compact_exit else (0.24 if wide_exit else 0.21), exit_frame_tex, true)
-		var exit_edges: NinePatchRect = dialog.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
+		var exit_frame_host := TextureRect.new()
+		exit_frame_host.name = "ExitConfirmFrameBorder"
+		exit_frame_host.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		exit_frame_host.set_anchors_preset(Control.PRESET_FULL_RECT)
+		dialog.add_child(exit_frame_host)
+		configure_guofeng_button_slice(exit_frame_host, true, 104, 0.16 if compact_exit else (0.24 if wide_exit else 0.21), exit_frame_tex, false)
+		var exit_edges: NinePatchRect = exit_frame_host.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
 		if exit_edges != null:
 			exit_edges.draw_center = false
-			exit_edges.self_modulate = Color(0.96, 0.91, 0.78, 1.0) if high_contrast_enabled else Color(0.95, 0.90, 0.80, 0.92)
+			exit_edges.self_modulate = Color(0.96, 0.91, 0.78, 1.0) if high_contrast_enabled else Color(0.95, 0.90, 0.80, 0.94)
 	dialog.set_meta("viewport_snapshot", exit_viewport)
 	dialog.set_meta("viewport_snapshot_policy", "one_viewport_snapshot_per_draw")
 	dialog.set_meta("compact_layout", compact_exit)
@@ -46136,7 +46141,6 @@ func show_exit_confirm() -> void:
 	dialog.set_meta("save_guard_policy", "save_must_succeed_before_menu_transition")
 	overlay.add_child(dialog)
 	attach_guofeng_elevation_shadow(dialog, "ExitConfirmDialogShadow", Vector4(22.0, 14.0, 24.0, 28.0), 0.64)
-	add_guofeng_header_divider(dialog, "ExitConfirmHeaderDivider", rect_full(0.10, 0.215, 0.90, 0.258), 0.86)
 	dialog.set_meta("guofeng_surface_key", "settings_readable_gpt")
 	dialog.set_meta("opaque_reading_surface", true)
 
