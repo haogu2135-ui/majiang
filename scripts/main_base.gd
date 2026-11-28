@@ -193,6 +193,9 @@ const GPT_ILLUSTRATION_ASSET_PATHS := {
 	"tile_lying_bevel_glaze_gpt": "res://assets/illustrations/tile_lying_bevel_glaze_gpt.png",
 	"top_hud_brass_trim_gpt": "res://assets/illustrations/top_hud_brass_trim_gpt.png",
 	"menu_title_ornament_rule_gpt": "res://assets/illustrations/menu_title_ornament_rule_gpt.png",
+	"tile_lifted_cast_shadow_gpt": "res://assets/illustrations/tile_lifted_cast_shadow_gpt.png",
+	"seat_active_gold_crest_gpt": "res://assets/illustrations/seat_active_gold_crest_gpt.png",
+	"center_wind_active_seal_gpt": "res://assets/illustrations/center_wind_active_seal_gpt.png",
 	"loading_scene_gpt_backdrop": "res://assets/illustrations/loading_scene_gpt_backdrop.png",
 	"daily_login_gpt_calendar": "res://assets/illustrations/daily_login_gpt_calendar.png",
 	"daily_login_gpt_calendar_warm": "res://assets/illustrations/daily_login_gpt_calendar_warm_v392.png",
@@ -5108,6 +5111,18 @@ func guofeng_top_hud_brass_trim_texture() -> Texture2D:
 
 func guofeng_menu_title_ornament_rule_texture() -> Texture2D:
 	return optional_gpt_illustration_texture("menu_title_ornament_rule_gpt")
+
+
+func guofeng_tile_lifted_cast_shadow_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("tile_lifted_cast_shadow_gpt")
+
+
+func guofeng_seat_active_gold_crest_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("seat_active_gold_crest_gpt")
+
+
+func guofeng_center_wind_active_seal_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("center_wind_active_seal_gpt")
 
 
 func add_guofeng_header_divider(parent: Control, divider_name: String, rect: Rect2, alpha: float = 0.86) -> TextureRect:

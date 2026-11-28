@@ -14302,6 +14302,19 @@ func draw_action_intent_dock(parent: Control, count: int, force_icon_fallback :=
 	intent.set_meta("layout_role", "action_intent")
 	parent.add_child(intent)
 	attach_guofeng_elevation_shadow(intent, "ActionIntentDockDropShadow", Vector4(10.0, 5.0, 12.0, 13.0), 0.44, null, false, true)
+	if use_dark_intent and not high_contrast_enabled:
+		var intent_brass_tex := guofeng_action_dock_brass_frame_texture()
+		if intent_brass_tex != null:
+			var intent_brass := TextureRect.new()
+			intent_brass.name = "ActionIntentBrassFrame"
+			intent_brass.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			apply_rect(intent_brass, rect_full(0.0, 0.0, 1.0, 1.0))
+			intent.add_child(intent_brass)
+			configure_guofeng_button_slice(intent_brass, true, 56, 0.14, intent_brass_tex, false)
+			var intent_brass_edges := intent_brass.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
+			if intent_brass_edges != null:
+				intent_brass_edges.draw_center = false
+				intent_brass_edges.self_modulate = Color(1.0, 0.96, 0.84, 0.78)
 	var ink := Color(0.98, 0.94, 0.82, 1.0) if use_dark_intent else Color(0.11, 0.23, 0.18)
 	var intent_fs := 13 if intent_vp.x >= 1600.0 else (11 if intent_vp.x >= 1150.0 else 10)
 	var icon := null if force_icon_fallback else add_lucide_icon(intent, action_intent_icon_name(), rect_full(0.025, 0.150, 0.100, 0.850), ink)
@@ -16232,21 +16245,35 @@ func draw_center(parent: Control) -> void:
 				wind_glow.name = "CenterActiveWindGlow_%s" % str(CENTER_WIND_LABELS[i])
 				wind_glow.show_behind_parent = true
 				wind_glow.modulate = Color(1.0, 0.88, 0.44, 0.34)
-			var wind_ring_tex := optional_gpt_illustration_texture("focus_ring_gold_gpt")
-			if wind_ring_tex != null:
-				var wind_ring := NinePatchRect.new()
+			var wind_seal_tex := guofeng_center_wind_active_seal_texture()
+			if wind_seal_tex != null and not high_contrast_enabled:
+				var wind_ring := TextureRect.new()
 				wind_ring.name = "CenterActiveWindRing_%s" % str(CENTER_WIND_LABELS[i])
-				wind_ring.texture = wind_ring_tex
-				wind_ring.draw_center = false
-				wind_ring.patch_margin_left = 10
-				wind_ring.patch_margin_right = 10
-				wind_ring.patch_margin_top = 10
-				wind_ring.patch_margin_bottom = 10
+				wind_ring.texture = wind_seal_tex
+				wind_ring.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				wind_ring.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+				wind_ring.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 				wind_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				wind_ring.show_behind_parent = true
-				wind_ring.modulate = Color(1.0, 0.88, 0.44, 0.72)
-				apply_rect(wind_ring, rect_full(-0.08, -0.04, 1.08, 1.04))
+				wind_ring.modulate = Color(1.0, 0.96, 0.84, 0.94)
+				apply_rect(wind_ring, rect_full(-0.18, -0.14, 1.18, 1.14))
 				wind.add_child(wind_ring)
+			else:
+				var wind_ring_tex := optional_gpt_illustration_texture("focus_ring_gold_gpt")
+				if wind_ring_tex != null:
+					var wind_ring := NinePatchRect.new()
+					wind_ring.name = "CenterActiveWindRing_%s" % str(CENTER_WIND_LABELS[i])
+					wind_ring.texture = wind_ring_tex
+					wind_ring.draw_center = false
+					wind_ring.patch_margin_left = 10
+					wind_ring.patch_margin_right = 10
+					wind_ring.patch_margin_top = 10
+					wind_ring.patch_margin_bottom = 10
+					wind_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+					wind_ring.show_behind_parent = true
+					wind_ring.modulate = Color(1.0, 0.88, 0.44, 0.72)
+					apply_rect(wind_ring, rect_full(-0.08, -0.04, 1.08, 1.04))
+					wind.add_child(wind_ring)
 		if compact_center and CENTER_WIND_RECTS[i].position.y <= 0.05:
 			wind.offset_top = 3.0
 			wind.offset_bottom = 3.0
@@ -30868,20 +30895,33 @@ func draw_seat(parent: Control, seat: int, rect: Rect2, side: String, seat_threa
 		if active_warm_glow != null:
 			active_warm_glow.name = "SeatActiveWarmGlow_%d" % seat
 			active_warm_glow.modulate = Color(1.0, 0.88, 0.48, 0.14)
-		var seat_gold_tex := optional_gpt_illustration_texture("focus_ring_gold_gpt")
-		if seat_gold_tex != null:
-			var active_frame := NinePatchRect.new()
+		var active_crest_tex := guofeng_seat_active_gold_crest_texture()
+		if active_crest_tex != null and not high_contrast_enabled:
+			var active_frame := TextureRect.new()
 			active_frame.name = "SeatActiveGoldFrame_%d" % seat
-			active_frame.texture = seat_gold_tex
-			active_frame.draw_center = false
-			active_frame.patch_margin_left = 8
-			active_frame.patch_margin_right = 8
-			active_frame.patch_margin_top = 8
-			active_frame.patch_margin_bottom = 8
 			active_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			active_frame.modulate = Color(1.0, 0.88, 0.44, 0.94)
 			apply_rect(active_frame, rect_full(0.0, 0.0, 1.0, 1.0))
 			panel.add_child(active_frame)
+			configure_guofeng_button_slice(active_frame, true, 48, 0.14 if side == "top" else 0.20, active_crest_tex, false)
+			var active_edges := active_frame.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
+			if active_edges != null:
+				active_edges.draw_center = false
+				active_edges.self_modulate = Color(1.0, 0.96, 0.82, 0.96)
+		else:
+			var seat_gold_tex := optional_gpt_illustration_texture("focus_ring_gold_gpt")
+			if seat_gold_tex != null:
+				var active_frame := NinePatchRect.new()
+				active_frame.name = "SeatActiveGoldFrame_%d" % seat
+				active_frame.texture = seat_gold_tex
+				active_frame.draw_center = false
+				active_frame.patch_margin_left = 8
+				active_frame.patch_margin_right = 8
+				active_frame.patch_margin_top = 8
+				active_frame.patch_margin_bottom = 8
+				active_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				active_frame.modulate = Color(1.0, 0.88, 0.44, 0.94)
+				apply_rect(active_frame, rect_full(0.0, 0.0, 1.0, 1.0))
+				panel.add_child(active_frame)
 	var last_seat := int(discard_snapshot.get("seat", get_last_discard_seat()))
 	var last_tile := str(discard_snapshot.get("tile", get_last_discard()))
 	var is_source := last_seat == seat and last_tile != ""
@@ -36277,8 +36317,9 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 		var bleed = tile_texture_bleed(size, lightweight_static_tile)
 		var is_standing_hand := clickable or size.y >= 64.0
 		var jade_body := guofeng_tile_standing_shell_texture() if is_standing_hand else guofeng_tile_lying_block_texture()
-		var soft_shadow := guofeng_tile_soft_shadow_texture()
-		var using_soft_shadow := soft_shadow != null and soft_shadow == optional_gpt_illustration_texture("tile_soft_shadow_gpt")
+		var lifted_shadow := guofeng_tile_lifted_cast_shadow_texture() if (is_standing_hand and highlighted) else null
+		var soft_shadow := lifted_shadow if lifted_shadow != null else guofeng_tile_soft_shadow_texture()
+		var using_soft_shadow := soft_shadow != null and (soft_shadow == lifted_shadow or soft_shadow == optional_gpt_illustration_texture("tile_soft_shadow_gpt"))
 		if soft_shadow != null or jade_body != null:
 			var contact_shadow := TextureRect.new()
 			contact_shadow.name = "TileContactShadow"
@@ -36289,8 +36330,15 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 			contact_shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			contact_shadow.set_anchors_preset(Control.PRESET_FULL_RECT)
 			if using_soft_shadow:
-				contact_shadow.modulate = Color(1.0, 1.0, 1.0, 0.84 if is_standing_hand else (0.68 if not lightweight_static_tile else 0.62))
-				if is_standing_hand:
+				contact_shadow.modulate = Color(1.0, 1.0, 1.0, 0.92 if lifted_shadow != null else (0.84 if is_standing_hand else (0.68 if not lightweight_static_tile else 0.62)))
+				if lifted_shadow != null:
+					var sh_x := clampf(size.x * 0.145, 4.0, 10.2)
+					var sh_y := clampf(size.y * 0.165, 6.0, 14.5)
+					contact_shadow.offset_left = -bleed.x - sh_x * 0.62
+					contact_shadow.offset_top = -bleed.y - sh_y * 0.25
+					contact_shadow.offset_right = bleed.x + sh_x * 1.15
+					contact_shadow.offset_bottom = bleed.y + sh_y * 1.45
+				elif is_standing_hand:
 					var sh_x := clampf(size.x * 0.095, 2.8, 7.2)
 					var sh_y := clampf(size.y * 0.095, 3.6, 8.2)
 					contact_shadow.offset_left = -bleed.x - sh_x * 0.68
@@ -38533,6 +38581,16 @@ func _show_achievements_screen_impl() -> void:
 		achievements_scroll_gutter.add_child(achievements_scroll_thumb)
 	achievements_scroll_thumb.name = "AchievementsScrollThumb"
 	achievements_scroll_thumb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var ach_thumb_art: Texture2D = optional_gpt_illustration_texture("ui_scrollbar_guofeng_thumb_gpt")
+	if ach_thumb_art != null:
+		configure_guofeng_button_slice(achievements_scroll_thumb, true, 10, 0.35, ach_thumb_art, true)
+		var at_edges := achievements_scroll_thumb.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
+		if at_edges != null:
+			at_edges.patch_margin_left = 10
+			at_edges.patch_margin_right = 10
+			at_edges.patch_margin_top = 24
+			at_edges.patch_margin_bottom = 24
+			at_edges.self_modulate = Color.WHITE
 	achievements_scroll_thumb.custom_minimum_size = Vector2(8.0, 16.0)
 	achievements_scroll_thumb.set_meta("track_left", 0.140)
 	achievements_scroll_thumb.set_meta("track_right", 0.860)
@@ -46753,6 +46811,7 @@ func _show_replay_import_screen_impl() -> void:
 	style_guofeng_secondary_action(back)
 	apply_rect(back, rect_full(0.845, 0.026, 0.945, 0.084 if wide_replay else 0.092))
 	panel.add_child(back)
+	add_guofeng_header_divider(panel, "ReplayHeaderDivider", rect_full(0.055, 0.096, 0.945, 0.118), 0.80)
 	var input_label := make_label(panel, "回放码", commercial_ui_font_size(13, 3), Color(0.11, 0.23, 0.18), true)
 	input_label.name = "ReplayImportInputLabel"
 	input_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -46910,6 +46969,7 @@ func _show_replay_import_screen_impl() -> void:
 	# an isolated, input-ignoring texture.
 	archive_pane.mouse_filter = Control.MOUSE_FILTER_PASS
 	panel.add_child(archive_pane)
+	attach_guofeng_elevation_shadow(archive_pane, "ReplayArchivePaneShadow", Vector4(12.0, 6.0, 14.0, 18.0), 0.34)
 	var archive_pane_plate := add_optional_gpt_illustration_texture(archive_pane, pane_frame_key, rect_full(0.0, 0.0, 1.0, 1.0), 1.0, false)
 	if archive_pane_plate != null:
 		archive_pane_plate.name = "ReplaySavedListFrame"
@@ -47048,6 +47108,7 @@ func _show_replay_import_screen_impl() -> void:
 	timeline.set_meta("copy_action_clearance_px", 8.0)
 	timeline.set_meta("compact_width_policy", "minimum_event_text_lane_before_archive_width" if compact_replay_layout else "balanced_archive_timeline_columns")
 	panel.add_child(timeline)
+	attach_guofeng_elevation_shadow(timeline, "ReplayTimelinePaneShadow", Vector4(12.0, 6.0, 14.0, 18.0), 0.34)
 	var timeline_pane_plate := add_optional_gpt_illustration_texture(timeline, pane_frame_key, rect_full(0.0, 0.0, 1.0, 1.0), 1.0, false)
 	if timeline_pane_plate != null:
 		timeline_pane_plate.name = "ReplayImportTimelineFrame"

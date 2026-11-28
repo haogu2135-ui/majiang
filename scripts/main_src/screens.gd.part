@@ -230,6 +230,16 @@ func _show_achievements_screen_impl() -> void:
 		achievements_scroll_gutter.add_child(achievements_scroll_thumb)
 	achievements_scroll_thumb.name = "AchievementsScrollThumb"
 	achievements_scroll_thumb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var ach_thumb_art: Texture2D = optional_gpt_illustration_texture("ui_scrollbar_guofeng_thumb_gpt")
+	if ach_thumb_art != null:
+		configure_guofeng_button_slice(achievements_scroll_thumb, true, 10, 0.35, ach_thumb_art, true)
+		var at_edges := achievements_scroll_thumb.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
+		if at_edges != null:
+			at_edges.patch_margin_left = 10
+			at_edges.patch_margin_right = 10
+			at_edges.patch_margin_top = 24
+			at_edges.patch_margin_bottom = 24
+			at_edges.self_modulate = Color.WHITE
 	achievements_scroll_thumb.custom_minimum_size = Vector2(8.0, 16.0)
 	achievements_scroll_thumb.set_meta("track_left", 0.140)
 	achievements_scroll_thumb.set_meta("track_right", 0.860)
@@ -8450,6 +8460,7 @@ func _show_replay_import_screen_impl() -> void:
 	style_guofeng_secondary_action(back)
 	apply_rect(back, rect_full(0.845, 0.026, 0.945, 0.084 if wide_replay else 0.092))
 	panel.add_child(back)
+	add_guofeng_header_divider(panel, "ReplayHeaderDivider", rect_full(0.055, 0.096, 0.945, 0.118), 0.80)
 	var input_label := make_label(panel, "回放码", commercial_ui_font_size(13, 3), Color(0.11, 0.23, 0.18), true)
 	input_label.name = "ReplayImportInputLabel"
 	input_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -8607,6 +8618,7 @@ func _show_replay_import_screen_impl() -> void:
 	# an isolated, input-ignoring texture.
 	archive_pane.mouse_filter = Control.MOUSE_FILTER_PASS
 	panel.add_child(archive_pane)
+	attach_guofeng_elevation_shadow(archive_pane, "ReplayArchivePaneShadow", Vector4(12.0, 6.0, 14.0, 18.0), 0.34)
 	var archive_pane_plate := add_optional_gpt_illustration_texture(archive_pane, pane_frame_key, rect_full(0.0, 0.0, 1.0, 1.0), 1.0, false)
 	if archive_pane_plate != null:
 		archive_pane_plate.name = "ReplaySavedListFrame"
@@ -8745,6 +8757,7 @@ func _show_replay_import_screen_impl() -> void:
 	timeline.set_meta("copy_action_clearance_px", 8.0)
 	timeline.set_meta("compact_width_policy", "minimum_event_text_lane_before_archive_width" if compact_replay_layout else "balanced_archive_timeline_columns")
 	panel.add_child(timeline)
+	attach_guofeng_elevation_shadow(timeline, "ReplayTimelinePaneShadow", Vector4(12.0, 6.0, 14.0, 18.0), 0.34)
 	var timeline_pane_plate := add_optional_gpt_illustration_texture(timeline, pane_frame_key, rect_full(0.0, 0.0, 1.0, 1.0), 1.0, false)
 	if timeline_pane_plate != null:
 		timeline_pane_plate.name = "ReplayImportTimelineFrame"
