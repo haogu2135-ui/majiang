@@ -175,6 +175,10 @@ const GPT_ILLUSTRATION_ASSET_PATHS := {
 	"tile_porcelain_glaze_rim_gpt": "res://assets/illustrations/tile_porcelain_glaze_rim_gpt.png",
 	"tile_soft_shadow_gpt": "res://assets/illustrations/tile_soft_shadow_gpt.png",
 	"ui_soft_elevation_shadow_gpt": "res://assets/illustrations/ui_soft_elevation_shadow_gpt.png",
+	"tile_standing_jade_shell_gpt": "res://assets/illustrations/tile_standing_jade_shell_gpt.png",
+	"tile_lying_jade_block_gpt": "res://assets/illustrations/tile_lying_jade_block_gpt.png",
+	"seat_plaque_carved_frame_gpt": "res://assets/illustrations/seat_plaque_carved_frame_gpt.png",
+	"battle_river_inlay_mat_gpt": "res://assets/illustrations/battle_river_inlay_mat_gpt.png",
 	"loading_scene_gpt_backdrop": "res://assets/illustrations/loading_scene_gpt_backdrop.png",
 	"daily_login_gpt_calendar": "res://assets/illustrations/daily_login_gpt_calendar.png",
 	"daily_login_gpt_calendar_warm": "res://assets/illustrations/daily_login_gpt_calendar_warm_v392.png",
@@ -3671,6 +3675,9 @@ func apply_guofeng_button_face(button: Button, ink_face: bool = false) -> void:
 		face.modulate = base_face_modulate
 		if not is_lobby_connect:
 			face.self_modulate = Color.WHITE
+		if button != null and not is_menu_quick and button.get_node_or_null("GuofengButtonDropShadow") == null:
+			var btn_shadow_alpha := 0.24 if button.disabled else (0.40 if (ink_face or filled_danger_visual) else 0.30)
+			attach_guofeng_elevation_shadow(button, "GuofengButtonDropShadow", Vector4(6.0, 3.0, 7.0, 9.0), btn_shadow_alpha)
 	button.set_meta("guofeng_button_base_modulate", base_face_modulate)
 	button.set_meta("guofeng_button_font_color", text_color)
 	button.set_meta("guofeng_button_face_key", face_key)
@@ -5000,6 +5007,24 @@ func guofeng_battle_dock_lacquer_texture() -> Texture2D:
 func guofeng_tile_jade_body_texture() -> Texture2D:
 	var tex := optional_gpt_illustration_texture("tile_jade_body_bevel_gpt")
 	return tex if tex != null else optional_gpt_illustration_texture("table_tile_back_celadon_gpt")
+
+
+func guofeng_tile_standing_shell_texture() -> Texture2D:
+	var tex := optional_gpt_illustration_texture("tile_standing_jade_shell_gpt")
+	return tex if tex != null else guofeng_tile_jade_body_texture()
+
+
+func guofeng_tile_lying_block_texture() -> Texture2D:
+	var tex := optional_gpt_illustration_texture("tile_lying_jade_block_gpt")
+	return tex if tex != null else guofeng_tile_jade_body_texture()
+
+
+func guofeng_seat_carved_frame_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("seat_plaque_carved_frame_gpt")
+
+
+func guofeng_river_inlay_mat_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("battle_river_inlay_mat_gpt")
 
 
 func guofeng_tile_porcelain_rim_texture() -> Texture2D:

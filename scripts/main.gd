@@ -13914,6 +13914,27 @@ func sync_action_button_focus_art(button: Button, focused: bool) -> void:
 			focus_edges.self_modulate = cta_gold if is_champagne_cta else Color.WHITE
 		focus_plate.self_modulate = cta_gold if (is_champagne_cta and focus_edges == null) else Color.WHITE
 		focus_plate.modulate = Color(1.0, 1.0, 1.0, 1.0 if focused else 0.0)
+	var gold_ring_tex := optional_gpt_illustration_texture("focus_ring_gold_gpt")
+	if gold_ring_tex != null:
+		var focus_ring := button.get_node_or_null("ActionButtonGoldFocusRing") as NinePatchRect
+		if focus_ring == null:
+			focus_ring = NinePatchRect.new()
+			focus_ring.name = "ActionButtonGoldFocusRing"
+			focus_ring.texture = gold_ring_tex
+			focus_ring.draw_center = false
+			focus_ring.patch_margin_left = 8
+			focus_ring.patch_margin_right = 8
+			focus_ring.patch_margin_top = 8
+			focus_ring.patch_margin_bottom = 8
+			focus_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			focus_ring.modulate = Color(1.0, 0.90, 0.48, 0.96)
+			apply_rect(focus_ring, rect_full(0.0, 0.0, 1.0, 1.0))
+			focus_ring.offset_left = -2.5
+			focus_ring.offset_top = -2.5
+			focus_ring.offset_right = 2.5
+			focus_ring.offset_bottom = 2.5
+			button.add_child(focus_ring)
+		focus_ring.visible = focused
 	var focus_marker := button.find_child("ActionButtonFocusMarker", true, false) as Label
 	if focus_marker != null:
 		var suppress_settlement_dot := button.name == "NextHandPrimaryButton" or role == "next"
@@ -15917,6 +15938,8 @@ func draw_center(parent: Control) -> void:
 	parent.set_meta("center_viewport_snapshot_policy", "one_viewport_snapshot_per_draw")
 	if retained_battle_center != null and is_instance_valid(retained_battle_center) and not retained_battle_center.is_queued_for_deletion() and retained_battle_center_signature == center_identity:
 		parent.add_child(retained_battle_center)
+		if parent.get_node_or_null("CenterConsoleDropShadow") == null:
+			attach_guofeng_elevation_shadow(retained_battle_center, "CenterConsoleDropShadow", Vector4(16.0, 12.0, 20.0, 24.0), 0.58, parent, true)
 		retained_battle_center.set_meta("retained_for_battle_render", false)
 		retained_battle_center.set_meta("ui_page_generation", ui_page_generation)
 		retained_battle_center.set_meta("center_viewport_snapshot", center_viewport_snapshot)
@@ -15932,6 +15955,8 @@ func draw_center(parent: Control) -> void:
 	center.set_meta("center_identity_signature", center_identity)
 	center.set_meta("overlay_readability_contract", "center wind/wall/latest discard remain readable")
 	parent.add_child(center)
+	if parent.get_node_or_null("CenterConsoleDropShadow") == null:
+		attach_guofeng_elevation_shadow(center, "CenterConsoleDropShadow", Vector4(16.0, 12.0, 20.0, 24.0), 0.58, parent, true)
 	center.clip_contents = true
 	var compass_inlay_tex := guofeng_compass_plate_texture()
 	if compass_inlay_tex != null:
@@ -25239,20 +25264,39 @@ func draw_discard_river_art(parent: Control, seat: int, zone_rect: Rect2, discar
 		soft.name = "DiscardRiverWarmWash_%d" % seat
 		soft.modulate = Color(1.12, 1.02, 0.88, soft.modulate.a)
 	var is_last_source = seat == current_latest_seat and discard_count > 0
-	var river_frame_tex := optional_gpt_illustration_texture("focus_ring_gold_gpt")
-	if river_frame_tex != null:
-		var river_frame := NinePatchRect.new()
-		river_frame.name = "DiscardRiverInlayFrame_%d" % seat
-		river_frame.texture = river_frame_tex
-		river_frame.draw_center = false
-		river_frame.patch_margin_left = 8
-		river_frame.patch_margin_right = 8
-		river_frame.patch_margin_top = 8
-		river_frame.patch_margin_bottom = 8
-		river_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		river_frame.modulate = Color(0.94, 0.84, 0.56, 0.20 if is_last_source else 0.09)
-		apply_rect(river_frame, rect_full(0.0, 0.0, 1.0, 1.0))
-		art.add_child(river_frame)
+	var river_inlay_tex := guofeng_river_inlay_mat_texture()
+	if river_inlay_tex != null:
+		var river_mat := NinePatchRect.new()
+		river_mat.name = "DiscardRiverInlayFrame_%d" % seat
+		river_mat.texture = river_inlay_tex
+		river_mat.draw_center = true
+		river_mat.patch_margin_left = 40
+		river_mat.patch_margin_right = 40
+		river_mat.patch_margin_top = 34
+		river_mat.patch_margin_bottom = 34
+		river_mat.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		river_mat.modulate = Color(1.0, 1.0, 1.0, 0.68 if is_last_source else (0.50 if discard_count > 0 else 0.30))
+		apply_rect(river_mat, rect_full(0.0, 0.0, 1.0, 1.0))
+		river_mat.offset_left = -4.0
+		river_mat.offset_top = -3.0
+		river_mat.offset_right = 4.0
+		river_mat.offset_bottom = 4.0
+		art.add_child(river_mat)
+	else:
+		var river_frame_tex := optional_gpt_illustration_texture("focus_ring_gold_gpt")
+		if river_frame_tex != null:
+			var river_frame := NinePatchRect.new()
+			river_frame.name = "DiscardRiverInlayFrame_%d" % seat
+			river_frame.texture = river_frame_tex
+			river_frame.draw_center = false
+			river_frame.patch_margin_left = 8
+			river_frame.patch_margin_right = 8
+			river_frame.patch_margin_top = 8
+			river_frame.patch_margin_bottom = 8
+			river_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			river_frame.modulate = Color(0.94, 0.84, 0.56, 0.20 if is_last_source else 0.09)
+			apply_rect(river_frame, rect_full(0.0, 0.0, 1.0, 1.0))
+			art.add_child(river_frame)
 	if is_last_source:
 		var last_edge = make_gpt_plate_rect(rect_full(0.020, 0.040, 0.980, 0.085), Color(0.96, 0.80, 0.38, 0.22), "ui_soft_flash")
 		last_edge.name = "DiscardRiverLastSourceEdge_%d" % seat
@@ -26312,6 +26356,50 @@ func draw_opponent_hands(parent: Control, render_context: Dictionary) -> void:
 		host.set_meta("bitmap_source", "res://assets/tiles/tile_back.png")
 		parent.add_child(host)
 		var face_size: Vector2 = layout["face_size"]
+		var opp_shadow_tex := guofeng_tile_soft_shadow_texture()
+		var opp_jade_tex := guofeng_tile_lying_block_texture()
+		var opp_using_soft_shadow := opp_shadow_tex != null and opp_shadow_tex == optional_gpt_illustration_texture("tile_soft_shadow_gpt")
+		if opp_shadow_tex != null or opp_jade_tex != null:
+			var depth_host := make_layout_host(layout["rect"])
+			depth_host.name = "OpponentHandDepth_%d" % seat
+			depth_host.z_index = 5
+			depth_host.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			parent.add_child(depth_host)
+			parent.move_child(depth_host, maxi(0, host.get_index()))
+			var opp_rot := float(layout["rotation"])
+			var sh_shift := Vector2(1.4, 3.0) if seat == 2 else (Vector2(-2.2, 2.2) if seat == 1 else Vector2(2.2, 2.2))
+			var jd_shift := Vector2(0.6, 2.4) if seat == 2 else (Vector2(-1.4, 1.8) if seat == 1 else Vector2(1.4, 1.8))
+			for index in range(int(layout["count"])):
+				var center := Vector2(float(index) * float(layout["pitch"]) + face_size.x * 0.5, face_size.y * 0.5) if seat == 2 else Vector2(face_size.y * 0.5, float(index) * float(layout["pitch"]) + face_size.x * 0.5)
+				if opp_shadow_tex != null:
+					var sh := TextureRect.new()
+					sh.name = "OpponentHandShadow_%d_%d" % [seat, index]
+					sh.texture = opp_shadow_tex
+					sh.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+					sh.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+					sh.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+					sh.mouse_filter = Control.MOUSE_FILTER_IGNORE
+					var sh_size := face_size * (1.16 if opp_using_soft_shadow else 1.0)
+					sh.size = sh_size
+					sh.pivot_offset = sh_size * 0.5
+					sh.rotation = opp_rot
+					sh.position = center - sh_size * 0.5 + sh_shift
+					sh.modulate = Color(1.0, 1.0, 1.0, 0.56) if opp_using_soft_shadow else Color(0.02, 0.05, 0.04, 0.36)
+					depth_host.add_child(sh)
+				if opp_jade_tex != null:
+					var jd := TextureRect.new()
+					jd.name = "OpponentHandJade_%d_%d" % [seat, index]
+					jd.texture = opp_jade_tex
+					jd.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+					jd.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+					jd.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+					jd.mouse_filter = Control.MOUSE_FILTER_IGNORE
+					jd.size = face_size
+					jd.pivot_offset = face_size * 0.5
+					jd.rotation = opp_rot
+					jd.position = center - face_size * 0.5 + jd_shift
+					jd.modulate = Color(0.92, 0.98, 0.94, 0.96)
+					depth_host.add_child(jd)
 		var opp_corner_mat := tile_face_crop_material("_opponent_back")
 		for index in range(int(layout["count"])):
 			var back := TextureRect.new()
@@ -30590,6 +30678,8 @@ func draw_seat(parent: Control, seat: int, rect: Rect2, side: String, seat_threa
 	var retained_panel := retained.get("panel", null) as Control
 	if str(retained.get("signature", "")) == identity and retained_panel != null and is_instance_valid(retained_panel) and not retained_panel.is_queued_for_deletion():
 		parent.add_child(retained_panel)
+		if parent.get_node_or_null("SeatPanelDropShadow_%d" % seat) == null:
+			attach_guofeng_elevation_shadow(retained_panel, "SeatPanelDropShadow_%d" % seat, Vector4(10.0, 6.0, 12.0, 14.0), 0.52, parent, true)
 		retained_panel.set_meta("retained_for_battle_render", false)
 		retained_panel.set_meta("ui_page_generation", ui_page_generation)
 		retained_panel.set_meta("seat_viewport_snapshot", viewport_size)
@@ -30613,8 +30703,24 @@ func draw_seat(parent: Control, seat: int, rect: Rect2, side: String, seat_threa
 		(panel as TextureRect).texture = seat_source
 		configure_guofeng_button_slice(panel as TextureRect, true, 32, 0.25)
 	parent.add_child(panel)
+	if parent.get_node_or_null("SeatPanelDropShadow_%d" % seat) == null:
+		attach_guofeng_elevation_shadow(panel, "SeatPanelDropShadow_%d" % seat, Vector4(10.0, 6.0, 12.0, 14.0), 0.52, parent, true)
 	var player := get_player_info(seat)
 	var active := int(discard_snapshot.get("current_seat", get_current_seat())) == seat
+	var carved_frame_tex := guofeng_seat_carved_frame_texture()
+	if carved_frame_tex != null:
+		var carved_frame := NinePatchRect.new()
+		carved_frame.name = "SeatCarvedGoldFrame_%d" % seat
+		carved_frame.texture = carved_frame_tex
+		carved_frame.draw_center = false
+		carved_frame.patch_margin_left = 26
+		carved_frame.patch_margin_right = 26
+		carved_frame.patch_margin_top = 22
+		carved_frame.patch_margin_bottom = 22
+		carved_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		carved_frame.modulate = Color(1.0, 0.94, 0.78, 0.94 if active else 0.74)
+		apply_rect(carved_frame, rect_full(0.0, 0.0, 1.0, 1.0))
+		panel.add_child(carved_frame)
 	if active:
 		var active_warm_glow := add_optional_gpt_illustration_texture(panel, "ui_soft_flash", rect_full(-0.08, -0.15, 1.08, 0.85), 0.14, false)
 		if active_warm_glow != null:
@@ -31897,6 +32003,7 @@ func draw_shop_item_row_art(row: Control, _item_color: Color, count: int, item_i
 			configure_guofeng_button_slice(paper, true, 104, 0.22, shop_frame_tex, true)
 			paper.self_modulate = Color.WHITE
 		row.move_child(paper, 0)
+		attach_guofeng_elevation_shadow(paper, "ShopItemCardDropShadow", Vector4(8.0, 4.0, 10.0, 12.0), 0.26)
 	var charm_key := shop_charm_gpt_key(item_id)
 	var display_card := row.has_meta("shop_display_card") and bool(row.get_meta("shop_display_card"))
 	var wide_shop_row := effective_viewport_size().x >= 1600.0 and effective_viewport_size().y >= 900.0
@@ -35974,7 +36081,7 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 		tile_body.clip_contents = false
 		var bleed = tile_texture_bleed(size, lightweight_static_tile)
 		var is_standing_hand := clickable or size.y >= 64.0
-		var jade_body := guofeng_tile_jade_body_texture()
+		var jade_body := guofeng_tile_standing_shell_texture() if is_standing_hand else guofeng_tile_lying_block_texture()
 		var soft_shadow := guofeng_tile_soft_shadow_texture()
 		var using_soft_shadow := soft_shadow != null and soft_shadow == optional_gpt_illustration_texture("tile_soft_shadow_gpt")
 		if soft_shadow != null or jade_body != null:
@@ -35987,21 +36094,21 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 			contact_shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			contact_shadow.set_anchors_preset(Control.PRESET_FULL_RECT)
 			if using_soft_shadow:
-				contact_shadow.modulate = Color(1.0, 1.0, 1.0, 0.72 if is_standing_hand else (0.60 if not lightweight_static_tile else 0.54))
+				contact_shadow.modulate = Color(1.0, 1.0, 1.0, 0.78 if is_standing_hand else (0.66 if not lightweight_static_tile else 0.60))
 				if is_standing_hand:
-					var sh_x := clampf(size.x * 0.085, 2.5, 6.5)
-					var sh_y := clampf(size.y * 0.080, 3.0, 7.0)
-					contact_shadow.offset_left = -bleed.x - sh_x * 0.65
-					contact_shadow.offset_top = -bleed.y - sh_y * 0.35
-					contact_shadow.offset_right = bleed.x + sh_x
+					var sh_x := clampf(size.x * 0.095, 2.8, 7.2)
+					var sh_y := clampf(size.y * 0.095, 3.6, 8.2)
+					contact_shadow.offset_left = -bleed.x - sh_x * 0.68
+					contact_shadow.offset_top = -bleed.y - sh_y * 0.55
+					contact_shadow.offset_right = bleed.x + sh_x * 1.05
 					contact_shadow.offset_bottom = bleed.y + sh_y
 				else:
-					var sh_x := clampf(size.x * 0.080, 1.8, 5.2)
-					var sh_y := clampf(size.y * 0.105, 2.6, 6.8)
-					contact_shadow.offset_left = -bleed.x - sh_x * 0.50
-					contact_shadow.offset_top = -bleed.y + sh_y * 0.15
-					contact_shadow.offset_right = bleed.x + sh_x * 0.95
-					contact_shadow.offset_bottom = bleed.y + sh_y * 1.10
+					var sh_x := clampf(size.x * 0.090, 2.0, 5.8)
+					var sh_y := clampf(size.y * 0.125, 3.2, 8.0)
+					contact_shadow.offset_left = -bleed.x - sh_x * 0.52
+					contact_shadow.offset_top = -bleed.y + sh_y * 0.18
+					contact_shadow.offset_right = bleed.x + sh_x * 1.02
+					contact_shadow.offset_bottom = bleed.y + sh_y * 1.24
 			else:
 				var shadow_dx: float = clampf(size.x * 0.045, 1.2, 3.2)
 				var shadow_dy: float = clampf(size.y * 0.068, 2.0, 5.0)
@@ -36019,19 +36126,19 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 			jade_pedestal.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			jade_pedestal.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 			jade_pedestal.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			jade_pedestal.modulate = Color(0.95, 1.0, 0.97, 0.98) if is_standing_hand else Color(0.90, 0.98, 0.94, 0.98)
+			jade_pedestal.modulate = Color(1.0, 1.0, 1.0, 0.99) if is_standing_hand else Color(0.96, 1.0, 0.98, 0.99)
 			jade_pedestal.set_anchors_preset(Control.PRESET_FULL_RECT)
 			if is_standing_hand:
-				var top_crest: float = clampf(size.y * 0.064, 3.0, 5.4)
-				jade_pedestal.offset_left = -bleed.x - 0.5
+				var top_crest: float = clampf(size.y * 0.105, 5.2, 9.2)
+				jade_pedestal.offset_left = -bleed.x - 1.2
 				jade_pedestal.offset_top = -bleed.y - top_crest
-				jade_pedestal.offset_right = bleed.x + 0.5
-				jade_pedestal.offset_bottom = bleed.y + 0.8
+				jade_pedestal.offset_right = bleed.x + 1.2
+				jade_pedestal.offset_bottom = bleed.y + 1.4
 			else:
-				var ped_dy: float = clampf(size.y * 0.072, 2.0, 4.4)
-				var ped_dx: float = clampf(size.x * 0.018, 0.3, 1.0)
-				jade_pedestal.offset_left = -bleed.x - 0.25
-				jade_pedestal.offset_top = -bleed.y + ped_dy * 0.22
+				var ped_dy: float = clampf(size.y * 0.102, 2.8, 6.0)
+				var ped_dx: float = clampf(size.x * 0.022, 0.4, 1.2)
+				jade_pedestal.offset_left = -bleed.x - 0.35
+				jade_pedestal.offset_top = -bleed.y + ped_dy * 0.20
 				jade_pedestal.offset_right = bleed.x + ped_dx
 				jade_pedestal.offset_bottom = bleed.y + ped_dy
 			tile_body.add_child(jade_pedestal)

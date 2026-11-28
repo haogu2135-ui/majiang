@@ -6,8 +6,8 @@ extends Control
 const WALL_STRIP_TEXTURE_PATH := "res://assets/illustrations/wall_strip_landscape_v2.png"
 const WALL_STRIP_FALLBACK_TEXTURE_PATH := "res://assets/illustrations/wall_strip_landscape.png"
 const WALL_BACK_TEXTURE_PATH := "res://assets/tiles/tile_back.png"
-const WALL_STACK_PEDESTAL_PATH := "res://assets/illustrations/tile_jade_body_bevel_gpt.png"
-const WALL_STACK_PEDESTAL_FALLBACK_PATH := "res://assets/illustrations/table_tile_back_celadon_gpt.png"
+const WALL_STACK_PEDESTAL_PATH := "res://assets/illustrations/tile_lying_jade_block_gpt.png"
+const WALL_STACK_PEDESTAL_FALLBACK_PATH := "res://assets/illustrations/tile_jade_body_bevel_gpt.png"
 const WALL_STACK_SHADOW_PATH := "res://assets/illustrations/tile_soft_shadow_gpt.png"
 const SOFT_FLASH_PATH := "res://assets/illustrations/ui_soft_flash.png"
 const WARNING_PATH := "res://assets/illustrations/center_wall_gpt_warning.png"
@@ -129,7 +129,7 @@ func sync_wall_faces() -> void:
 			ped.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 			ped.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			ped.texture = pedestal_tex
-			ped.modulate = Color(0.82, 0.94, 0.88, 0.96)
+			ped.modulate = Color(0.95, 1.0, 0.96, 0.98)
 			wall_shadow_host.add_child(ped)
 			wall_pedestal_pool.append(ped)
 	while wall_face_pool.size() < visible_count:
@@ -144,8 +144,8 @@ func sync_wall_faces() -> void:
 			face.material = corner_mat
 		add_child(face)
 		wall_face_pool.append(face)
-	var ped_offset := Vector2(clampf(tile_size.x * 0.045, 0.7, 1.8), clampf(tile_size.y * 0.115, 2.0, 3.8))
-	var shadow_offset := Vector2(clampf(tile_size.x * 0.08, 1.2, 2.6), clampf(tile_size.y * 0.16, 2.8, 5.0))
+	var ped_offset := Vector2(clampf(tile_size.x * 0.05, 0.8, 2.0), clampf(tile_size.y * 0.145, 2.4, 4.6))
+	var shadow_offset := Vector2(clampf(tile_size.x * 0.09, 1.4, 3.0), clampf(tile_size.y * 0.19, 3.2, 5.8))
 	var shadow_pad := Vector2(tile_size.x * 0.14, tile_size.y * 0.14) if using_soft_shadow else Vector2.ZERO
 	for index in range(wall_face_pool.size()):
 		var face := wall_face_pool[index]
