@@ -5351,6 +5351,8 @@ func show_telemetry_data_sheet() -> void:
 	card.set_meta("opaque_reading_surface_alpha", 1.0)
 	card.set_meta("background_showthrough_policy", "opaque_authored_paper_before_privacy_copy")
 	sheet.add_child(card)
+	attach_guofeng_elevation_shadow(card, "TelemetryDataSheetShadow", Vector4(22.0, 14.0, 26.0, 30.0), 0.64, sheet, true)
+	add_guofeng_header_divider(card, "TelemetryHeaderDivider", rect_full(0.055, 0.118, 0.945, 0.142), 0.80)
 	var summary_frame_key: String = "guofeng_card_frame_gpt" if optional_gpt_illustration_texture("guofeng_card_frame_gpt") != null else "button_face_jiangnan_gpt"
 	var summary_frame := add_optional_gpt_illustration_texture(card, summary_frame_key, rect_full(0.055, 0.145, 0.945, 0.565), 1.0, false)
 	if summary_frame != null:
@@ -8165,6 +8167,7 @@ func show_loading_screen(view_state: Dictionary = {}) -> void:
 	center_panel.self_modulate = Color(0.95, 0.92, 0.86)
 	center_panel.set_meta("guofeng_surface_key", "settings_readable_gpt")
 	bg.add_child(center_panel)
+	attach_guofeng_elevation_shadow(center_panel, "LoadingCenterPanelShadow", Vector4(22.0, 14.0, 26.0, 30.0), 0.64, bg, true)
 	var loading_inner_frame := add_optional_gpt_illustration_texture(center_panel, "guofeng_card_frame_gpt", rect_full(0.024, 0.028, 0.976, 0.972), 1.0, false)
 	if loading_inner_frame != null:
 		loading_inner_frame.name = "LoadingCardInnerBorder"
@@ -8189,6 +8192,7 @@ func show_loading_screen(view_state: Dictionary = {}) -> void:
 	style_guofeng_label(title)
 	title.add_theme_color_override("font_color", Color(0.08, 0.16, 0.12))
 	title.set_meta("preserve_semantic_color", true)
+	add_guofeng_header_divider(center_panel, "LoadingTitleDivider", rect_full(0.18, 0.228, 0.82, 0.254), 0.82)
 
 	# 副标题
 	var subtitle = make_label(center_panel, "国风雅韵 · 智慧博弈", 18, Color(0.14, 0.23, 0.19), false)

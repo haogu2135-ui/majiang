@@ -196,6 +196,9 @@ const GPT_ILLUSTRATION_ASSET_PATHS := {
 	"tile_lifted_cast_shadow_gpt": "res://assets/illustrations/tile_lifted_cast_shadow_gpt.png",
 	"seat_active_gold_crest_gpt": "res://assets/illustrations/seat_active_gold_crest_gpt.png",
 	"center_wind_active_seal_gpt": "res://assets/illustrations/center_wind_active_seal_gpt.png",
+	"tile_hand_bottom_occlusion_gpt": "res://assets/illustrations/tile_hand_bottom_occlusion_gpt.png",
+	"river_last_discard_ring_gpt": "res://assets/illustrations/river_last_discard_ring_gpt.png",
+	"loading_emblem_halo_gpt": "res://assets/illustrations/loading_emblem_halo_gpt.png",
 	"loading_scene_gpt_backdrop": "res://assets/illustrations/loading_scene_gpt_backdrop.png",
 	"daily_login_gpt_calendar": "res://assets/illustrations/daily_login_gpt_calendar.png",
 	"daily_login_gpt_calendar_warm": "res://assets/illustrations/daily_login_gpt_calendar_warm_v392.png",
@@ -5123,6 +5126,18 @@ func guofeng_seat_active_gold_crest_texture() -> Texture2D:
 
 func guofeng_center_wind_active_seal_texture() -> Texture2D:
 	return optional_gpt_illustration_texture("center_wind_active_seal_gpt")
+
+
+func guofeng_tile_hand_bottom_occlusion_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("tile_hand_bottom_occlusion_gpt")
+
+
+func guofeng_river_last_discard_ring_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("river_last_discard_ring_gpt")
+
+
+func guofeng_loading_emblem_halo_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("loading_emblem_halo_gpt")
 
 
 func add_guofeng_header_divider(parent: Control, divider_name: String, rect: Rect2, alpha: float = 0.86) -> TextureRect:

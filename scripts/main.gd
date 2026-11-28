@@ -27175,18 +27175,20 @@ func draw_last_discard_focus_marker(parent: Control, seat: int, table_size: Vect
 	marker.set_meta("last_discard_focus_marker_signature", marker_signature)
 	# Reuse authored hollow focus ring strictly outside the real tile face so the
 	# latest discard shines cleanly while assets/tiles pixels stay 100% untinted.
-	var latest_gold_ring_tex := optional_gpt_illustration_texture("focus_ring_gold_gpt")
+	var river_ring_tex := guofeng_river_last_discard_ring_texture()
+	var latest_gold_ring_tex := river_ring_tex if (river_ring_tex != null and not high_contrast_enabled) else optional_gpt_illustration_texture("focus_ring_gold_gpt")
 	if latest_gold_ring_tex != null:
 		var ring := NinePatchRect.new()
 		ring.name = "LastDiscardGoldFocusRing"
 		ring.texture = latest_gold_ring_tex
 		ring.draw_center = false
-		ring.patch_margin_left = 8
-		ring.patch_margin_right = 8
-		ring.patch_margin_top = 8
-		ring.patch_margin_bottom = 8
+		var ring_margin := 7 if latest_gold_ring_tex == river_ring_tex else 8
+		ring.patch_margin_left = ring_margin
+		ring.patch_margin_right = ring_margin
+		ring.patch_margin_top = ring_margin
+		ring.patch_margin_bottom = ring_margin
 		ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		ring.self_modulate = Color(1.0, 0.92, 0.50, 0.99)
+		ring.self_modulate = Color(1.0, 0.96, 0.80, 0.99) if latest_gold_ring_tex == river_ring_tex else Color(1.0, 0.92, 0.50, 0.99)
 		apply_rect(ring, rect_full(0.0, 0.0, 1.0, 1.0))
 		ring.offset_left = -4.5
 		ring.offset_top = -4.5
@@ -27307,6 +27309,18 @@ func draw_loading_shuffle_art(parent: Control) -> Control:
 	var art := make_layout_host(rect_full(0.18, 0.355, 0.82, 0.495))
 	art.name = "LoadingShuffleArt"
 	parent.add_child(art)
+	var silk_mat_tex := guofeng_loading_emblem_halo_texture()
+	if silk_mat_tex != null and not high_contrast_enabled:
+		var silk_mat := TextureRect.new()
+		silk_mat.name = "LoadingShuffleSilkMat"
+		silk_mat.texture = silk_mat_tex
+		silk_mat.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		silk_mat.stretch_mode = TextureRect.STRETCH_SCALE
+		silk_mat.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		silk_mat.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		silk_mat.modulate = Color(1.0, 1.0, 1.0, 0.88)
+		apply_rect(silk_mat, rect_full(-0.04, -0.14, 1.04, 1.16))
+		art.add_child(silk_mat)
 	var loading_tiles := ["E", "S", "N", "R", "Z"]
 	var row := HBoxContainer.new()
 	row.name = "LoadingShuffleTileRow"
@@ -33192,6 +33206,19 @@ func draw_table_log_archive_panel(parent: Control) -> void:
 	if texture != null:
 		texture.name = "TableLogArchiveTexture"
 		panel.move_child(texture, 0)
+	if not high_contrast_enabled:
+		var archive_brass_tex := guofeng_action_dock_brass_frame_texture()
+		if archive_brass_tex != null:
+			var archive_brass := TextureRect.new()
+			archive_brass.name = "TableLogArchiveBrassFrame"
+			archive_brass.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			apply_rect(archive_brass, rect_full(0.0, 0.0, 1.0, 1.0))
+			panel.add_child(archive_brass)
+			configure_guofeng_button_slice(archive_brass, true, 56, 0.22, archive_brass_tex, false)
+			var archive_brass_edges := archive_brass.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
+			if archive_brass_edges != null:
+				archive_brass_edges.draw_center = false
+				archive_brass_edges.self_modulate = Color(1.0, 0.96, 0.84, 0.84)
 	var title = make_label(panel, "牌桌记录·历史", 16, Color(0.97, 0.93, 0.78), true)
 	title.name = "TableLogArchiveTitle"
 	title.add_theme_font_override("font", ui_heading_font())
@@ -36361,6 +36388,19 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 				contact_shadow.offset_right = bleed.x + shadow_dx
 				contact_shadow.offset_bottom = bleed.y + shadow_dy
 			tile_body.add_child(contact_shadow)
+		if is_standing_hand and not highlighted:
+			var base_occ_tex := guofeng_tile_hand_bottom_occlusion_texture()
+			if base_occ_tex != null:
+				var base_occ := TextureRect.new()
+				base_occ.name = "TileHandBaseOcclusion"
+				base_occ.texture = base_occ_tex
+				base_occ.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				base_occ.stretch_mode = TextureRect.STRETCH_SCALE
+				base_occ.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+				base_occ.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				base_occ.modulate = Color(1.0, 1.0, 1.0, 0.78)
+				apply_rect(base_occ, rect_full(-0.08, 0.82, 1.08, 1.18))
+				tile_body.add_child(base_occ)
 		if jade_body != null:
 			var jade_pedestal := TextureRect.new()
 			jade_pedestal.name = "TileJadePedestal"
@@ -43702,6 +43742,8 @@ func show_telemetry_data_sheet() -> void:
 	card.set_meta("opaque_reading_surface_alpha", 1.0)
 	card.set_meta("background_showthrough_policy", "opaque_authored_paper_before_privacy_copy")
 	sheet.add_child(card)
+	attach_guofeng_elevation_shadow(card, "TelemetryDataSheetShadow", Vector4(22.0, 14.0, 26.0, 30.0), 0.64, sheet, true)
+	add_guofeng_header_divider(card, "TelemetryHeaderDivider", rect_full(0.055, 0.118, 0.945, 0.142), 0.80)
 	var summary_frame_key: String = "guofeng_card_frame_gpt" if optional_gpt_illustration_texture("guofeng_card_frame_gpt") != null else "button_face_jiangnan_gpt"
 	var summary_frame := add_optional_gpt_illustration_texture(card, summary_frame_key, rect_full(0.055, 0.145, 0.945, 0.565), 1.0, false)
 	if summary_frame != null:
@@ -46516,6 +46558,7 @@ func show_loading_screen(view_state: Dictionary = {}) -> void:
 	center_panel.self_modulate = Color(0.95, 0.92, 0.86)
 	center_panel.set_meta("guofeng_surface_key", "settings_readable_gpt")
 	bg.add_child(center_panel)
+	attach_guofeng_elevation_shadow(center_panel, "LoadingCenterPanelShadow", Vector4(22.0, 14.0, 26.0, 30.0), 0.64, bg, true)
 	var loading_inner_frame := add_optional_gpt_illustration_texture(center_panel, "guofeng_card_frame_gpt", rect_full(0.024, 0.028, 0.976, 0.972), 1.0, false)
 	if loading_inner_frame != null:
 		loading_inner_frame.name = "LoadingCardInnerBorder"
@@ -46540,6 +46583,7 @@ func show_loading_screen(view_state: Dictionary = {}) -> void:
 	style_guofeng_label(title)
 	title.add_theme_color_override("font_color", Color(0.08, 0.16, 0.12))
 	title.set_meta("preserve_semantic_color", true)
+	add_guofeng_header_divider(center_panel, "LoadingTitleDivider", rect_full(0.18, 0.228, 0.82, 0.254), 0.82)
 
 	# 副标题
 	var subtitle = make_label(center_panel, "国风雅韵 · 智慧博弈", 18, Color(0.14, 0.23, 0.19), false)
