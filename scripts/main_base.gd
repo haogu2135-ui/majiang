@@ -5976,13 +5976,13 @@ func claim_daily_login_reward() -> Dictionary:
 		"detail": "",
 	}
 	if reward_day == 7:
-		inventory["double_coins"] = int(inventory.get("double_coins", 0)) + 1
-		save_inventory()
+		if not commit_economy_change({}, {"double_coins": 1}, "reward"):
+			return {"claimed": false, "already_claimed": false, "reason": "奖励保存失败，请重试"}
 		result["item_id"] = "double_coins"
 		result["detail"] = "双倍铜钱卡 ×1"
 	else:
-		currency["coins"] = int(currency.get("coins", 0)) + 100
-		save_currency()
+		if not commit_economy_change({"coins": 100}, {}, "reward"):
+			return {"claimed": false, "already_claimed": false, "reason": "奖励保存失败，请重试"}
 		result["coins"] = 100
 		result["detail"] = "铜钱 +100"
 	login_reward_claimed_date = today
@@ -6281,7 +6281,7 @@ func sanitize_economy_transactions(value) -> Array:
 			continue
 		var entry := (raw_entry as Dictionary).duplicate(true)
 		var kind := str(entry.get("kind", "")).strip_edges()
-		if kind not in ["purchase", "exchange"]:
+		if kind not in ["purchase", "exchange", "reward", "consume"]:
 			continue
 		entry["kind"] = kind
 		entry["coins_delta"] = int(entry.get("coins_delta", 0))
@@ -6307,12 +6307,55 @@ func append_economy_transaction(kind: String, item_id: String, coins_delta: int,
 	if economy_transactions.size() > ECONOMY_TRANSACTION_LIMIT:
 		economy_transactions.pop_front()
 
+func commit_economy_change(currency_delta: Dictionary = {}, inventory_delta: Dictionary = {}, kind: String = "reward", item_id: String = "") -> bool:
+	var previous_currency := currency.duplicate(true)
+	var previous_inventory := inventory.duplicate(true)
+	var previous_transactions := economy_transactions.duplicate(true)
+	var coins_delta := int(currency_delta.get("coins", 0))
+	var gems_delta := int(currency_delta.get("gems", 0))
+	for currency_key in ["coins", "gems"]:
+		var delta := int(currency_delta.get(currency_key, 0))
+		if delta != 0:
+			currency[currency_key] = maxi(0, int(currency.get(currency_key, 0)) + delta)
+	var transaction_item_id := item_id
+	var transaction_inventory_delta := 0
+	for raw_item_id in inventory_delta.keys():
+		var current_item_id := str(raw_item_id)
+		if not ITEM_TYPES.has(current_item_id):
+			continue
+		var delta := int(inventory_delta.get(raw_item_id, 0))
+		if delta == 0:
+			continue
+		inventory[current_item_id] = clampi(int(inventory.get(current_item_id, 0)) + delta, 0, 999999)
+		if transaction_item_id == "":
+			transaction_item_id = current_item_id
+		transaction_inventory_delta += delta
+	if coins_delta == 0 and gems_delta == 0 and transaction_inventory_delta == 0:
+		return false
+	append_economy_transaction(kind, transaction_item_id, coins_delta, gems_delta, transaction_inventory_delta)
+	save_economy_state()
+	if economy_file_loaded:
+		return true
+	currency = previous_currency
+	inventory = previous_inventory
+	economy_transactions = previous_transactions
+	return false
+
 func latest_economy_transaction_text() -> String:
 	if economy_transactions.is_empty():
 		return "尚无交易记录"
 	var latest := economy_transactions[economy_transactions.size() - 1] as Dictionary
 	if str(latest.get("kind", "")) == "purchase":
 		return "最近购买：%s · -%d玉符" % [item_display_name(str(latest.get("item_id", ""))), maxi(0, -int(latest.get("gems_delta", 0)))]
+	if str(latest.get("kind", "")) == "consume":
+		return "最近使用：%s" % item_display_name(str(latest.get("item_id", "")))
+	if str(latest.get("kind", "")) == "reward":
+		if int(latest.get("coins_delta", 0)) > 0:
+			return "最近奖励：+%d铜钱" % int(latest.get("coins_delta", 0))
+		if int(latest.get("gems_delta", 0)) > 0:
+			return "最近奖励：+%d玉符" % int(latest.get("gems_delta", 0))
+		if int(latest.get("inventory_delta", 0)) > 0:
+			return "最近奖励：%s ×%d" % [item_display_name(str(latest.get("item_id", ""))), int(latest.get("inventory_delta", 0))]
 	return "最近兑换：-%d铜钱 · +%d玉符" % [maxi(0, -int(latest.get("coins_delta", 0))), maxi(0, int(latest.get("gems_delta", 0)))]
 
 func economy_integrity_digest() -> String:
