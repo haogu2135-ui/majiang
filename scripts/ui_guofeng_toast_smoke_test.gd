@@ -82,6 +82,15 @@ func check_toast_geometry(scene: Node, context: String) -> void:
 
 func check_toast_queue_semantics(scene: Node) -> void:
 	scene.dismiss_active_toast()
+	scene.show_toast("普通状态", 12000)
+	scene.show_toast("操作失败：请重试", 12000)
+	scene.show_toast("任务完成：+30金币", 12000)
+	var queued_bytes: int = scene.toast_queue_pending_bytes
+	scene.show_action_feedback_toast("已复制归档回放码", 12000)
+	check(scene.toast_current != null and scene.toast_current.get_meta("toast_text", "") == "已复制归档回放码" and scene.toast_queue.size() == 2 and scene.toast_queue_pending_count == 2 and scene.toast_queue_pending_bytes == queued_bytes and scene.toast_queue_text_index.has("操作失败：请重试") and scene.toast_queue_text_index.has("任务完成：+30金币"), "action feedback replaces the active ordinary notice without losing queued errors or rewards")
+	scene.cleanup_toast_by_id(scene.toast_current.get_instance_id(), scene.toast_container.get_instance_id())
+	check(scene.toast_current != null and scene.toast_current.get_meta("toast_text", "") == "操作失败：请重试" and scene.toast_queue_pending_count == 1, "queued warning is delivered after action feedback")
+	scene.dismiss_active_toast()
 	scene.show_toast("普通通知A", 12000)
 	var owner_id: int = scene.toast_current.get_instance_id()
 	scene.show_toast("普通通知B", 12000)

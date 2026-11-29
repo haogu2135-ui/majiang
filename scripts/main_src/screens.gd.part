@@ -10210,10 +10210,17 @@ func enqueue_toast_message(text: String, duration_msec: int, replacement_key: St
 func show_action_feedback_toast(text: String, duration_msec: int = TOAST_DEFAULT_DURATION_MSEC) -> void:
 	# Explicit action feedback should be visible immediately when a passive
 	# informational toast is occupying the lane. Preserve errors and warnings.
-	if toast_current != null and is_instance_valid(toast_current):
+	if toast_detail_panel == null and toast_current != null and is_instance_valid(toast_current):
 		var current_text := str(toast_current.get_meta("toast_text", ""))
 		if toast_queue_entry_priority(current_text) < 2:
-			dismiss_active_toast()
+			# Replace only the active notice. dismiss_active_toast() also clears
+			# queued warnings and rewards, which must survive this action feedback.
+			if toast_tween != null and is_instance_valid(toast_tween):
+				toast_tween.kill()
+			toast_current.queue_free()
+			toast_current = null
+			toast_pending_label = null
+			toast_tween = null
 	show_toast(text, duration_msec, "action_feedback")
 
 
