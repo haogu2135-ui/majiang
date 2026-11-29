@@ -460,7 +460,10 @@ func copy_replay_archive_share_code(archive_id: String) -> bool:
 		return false
 	DisplayServer.clipboard_set(code)
 	telemetry_record_event("replay_exported", {"verified": true, "event_count": replay_archive_entry(archive_id).get("events", []).size()})
-	show_toast("已复制归档回放码")
+	# Copy confirmation is the direct result of the focused action. Preempt a
+	# lower-priority informational toast so keyboard and touch users receive
+	# deterministic feedback instead of waiting behind stale page notices.
+	show_action_feedback_toast("已复制归档回放码")
 	return true
 
 

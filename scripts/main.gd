@@ -48599,6 +48599,16 @@ func enqueue_toast_message(text: String, duration_msec: int, replacement_key: St
 	return true
 
 
+func show_action_feedback_toast(text: String, duration_msec: int = TOAST_DEFAULT_DURATION_MSEC) -> void:
+	# Explicit action feedback should be visible immediately when a passive
+	# informational toast is occupying the lane. Preserve errors and warnings.
+	if toast_current != null and is_instance_valid(toast_current):
+		var current_text := str(toast_current.get_meta("toast_text", ""))
+		if toast_queue_entry_priority(current_text) < 2:
+			dismiss_active_toast()
+	show_toast(text, duration_msec, "action_feedback")
+
+
 func show_toast(text: String, duration_msec: int = TOAST_DEFAULT_DURATION_MSEC, replacement_key: String = "") -> void:
 	if fx_layer == null or not is_instance_valid(fx_layer):
 		return
@@ -64905,7 +64915,10 @@ func copy_replay_archive_share_code(archive_id: String) -> bool:
 		return false
 	DisplayServer.clipboard_set(code)
 	telemetry_record_event("replay_exported", {"verified": true, "event_count": replay_archive_entry(archive_id).get("events", []).size()})
-	show_toast("已复制归档回放码")
+	# Copy confirmation is the direct result of the focused action. Preempt a
+	# lower-priority informational toast so keyboard and touch users receive
+	# deterministic feedback instead of waiting behind stale page notices.
+	show_action_feedback_toast("已复制归档回放码")
 	return true
 
 
