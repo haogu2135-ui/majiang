@@ -6319,7 +6319,8 @@ func commit_economy_change(currency_delta: Dictionary = {}, inventory_delta: Dic
 			return false
 	for raw_item_id in inventory_delta.keys():
 		var requested_item_delta := int(inventory_delta.get(raw_item_id, 0))
-		if requested_item_delta < 0 and int(inventory.get(str(raw_item_id), 0)) + requested_item_delta < 0:
+		var current_item_count := int(inventory.get(str(raw_item_id), 0))
+		if (requested_item_delta < 0 and current_item_count + requested_item_delta < 0) or (requested_item_delta > 0 and current_item_count + requested_item_delta > 999999):
 			return false
 	for currency_key in ["coins", "gems"]:
 		var delta := int(currency_delta.get(currency_key, 0))
@@ -6356,7 +6357,8 @@ func latest_economy_transaction_text() -> String:
 	if str(latest.get("kind", "")) == "purchase":
 		return "最近购买：%s · -%d玉符" % [item_display_name(str(latest.get("item_id", ""))), maxi(0, -int(latest.get("gems_delta", 0)))]
 	if str(latest.get("kind", "")) == "consume":
-		return "最近使用：%s" % item_display_name(str(latest.get("item_id", "")))
+		var consumed_item_id := str(latest.get("item_id", ""))
+		return "最近使用：%s" % item_display_name(consumed_item_id) if consumed_item_id != "" else "最近消费：-%d玉符" % maxi(0, -int(latest.get("gems_delta", 0)))
 	if str(latest.get("kind", "")) == "reward":
 		if int(latest.get("coins_delta", 0)) > 0:
 			return "最近奖励：+%d铜钱" % int(latest.get("coins_delta", 0))
@@ -6424,17 +6426,7 @@ func save_economy_state() -> void:
 func exchange_coins_for_gems() -> bool:
 	if int(currency.get("coins", 0)) < SHOP_EXCHANGE_COINS:
 		return false
-	var before := currency.duplicate(true)
-	var transactions_before := economy_transactions.duplicate(true)
-	currency["coins"] = int(currency.get("coins", 0)) - SHOP_EXCHANGE_COINS
-	currency["gems"] = int(currency.get("gems", 0)) + SHOP_EXCHANGE_GEMS
-	append_economy_transaction("exchange", "", -SHOP_EXCHANGE_COINS, SHOP_EXCHANGE_GEMS, 0)
-	save_economy_state()
-	if not economy_file_loaded:
-		currency = before
-		economy_transactions = transactions_before
-		return false
-	return true
+	return commit_economy_change({"coins": -SHOP_EXCHANGE_COINS, "gems": SHOP_EXCHANGE_GEMS}, {}, "exchange")
 
 func purchase_shop_item(item_id: String) -> bool:
 	if not ITEM_TYPES.has(item_id):
@@ -6442,19 +6434,7 @@ func purchase_shop_item(item_id: String) -> bool:
 	var cost := int(ITEM_TYPES[item_id].get("cost_gems", 0))
 	if cost <= 0 or not can_afford_gems(cost) or get_item_count(item_id) >= 999999:
 		return false
-	var previous_currency := currency.duplicate(true)
-	var previous_inventory := inventory.duplicate(true)
-	var transactions_before := economy_transactions.duplicate(true)
-	currency["gems"] = int(currency.get("gems", 0)) - cost
-	inventory[item_id] = get_item_count(item_id) + 1
-	append_economy_transaction("purchase", item_id, 0, -cost, 1)
-	save_economy_state()
-	if not economy_file_loaded:
-		currency = previous_currency
-		inventory = previous_inventory
-		economy_transactions = transactions_before
-		return false
-	return true
+	return commit_economy_change({"gems": -cost}, {item_id: 1}, "purchase", item_id)
 
 func can_afford_gems(amount: int) -> bool:
 	return amount > 0 and int(currency.get("gems", 0)) >= amount
@@ -6462,9 +6442,7 @@ func can_afford_gems(amount: int) -> bool:
 func spend_gems(amount: int) -> bool:
 	if amount <= 0 or not can_afford_gems(amount):
 		return false
-	currency["gems"] = int(currency.get("gems", 0)) - amount
-	save_currency()
-	return true
+	return commit_economy_change({"gems": -amount}, {}, "consume")
 
 func record_game_result(won: bool, score: int, hands_played: int, result_key: String = "", metrics: Dictionary = {}) -> void:
 	var transaction_key := result_key.strip_edges()
