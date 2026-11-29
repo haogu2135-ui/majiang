@@ -2441,7 +2441,10 @@ func run() -> void:
 	root.add_child(hud_parent)
 	scene.draw_game_top_hud(hud_parent)
 	var hud_panel = hud_parent.get_child(0) as Control if hud_parent.get_child_count() > 0 else null
-	check(control_anchor_rect_matches(hud_panel, scene.TOP_HUD_RECT), "top HUD root uses fixed geometry constants")
+	# The HUD keeps the authored TOP_HUD_RECT in the normal profile and applies
+	# the measured safe-area adjustment in large-text mode. Validate the resolved
+	# layout contract instead of rejecting the intentional accessibility shift.
+	check(control_anchor_rect_matches(hud_panel, scene.battle_top_hud_layout_rect()), "top HUD root uses the resolved authored geometry contract")
 	check(scene.optional_gpt_illustration_texture("top_hud_gpt_banner") == null or hud_parent.find_child("TopHudGPTBannerTexture", true, false) != null, "top HUD consumes optional GPT banner texture when generated")
 	var ended_status_label = hud_parent.find_child("TopHudStatus", true, false) as Label
 	check(ended_status_label != null and ended_status_label.text == "本局结算 · 你自摸 8番" and not ended_status_label.text.contains("..."), "top HUD ended status uses a complete short settlement summary")
