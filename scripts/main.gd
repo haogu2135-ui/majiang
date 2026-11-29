@@ -42474,7 +42474,7 @@ func _show_shop_screen_impl() -> void:
 	# Large-text 1280 layouts use the same wider lower catalogue lane as the
 	# two-column cabinet; the compact 960 profile retains its tighter footer
 	# gutter so the CTA remains inside the safe area.
-	var shop_scroll_bottom := 0.795 if shop_wide_layout or shop_viewport_size.x >= 1200.0 else 0.765
+	var shop_scroll_bottom := 0.802 if shop_wide_layout or shop_viewport_size.x >= 1200.0 else 0.765
 	scroll.anchor_bottom = shop_scroll_bottom
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
@@ -42561,7 +42561,7 @@ func _show_shop_screen_impl() -> void:
 	var shop_scroll_pixels := shop_panel_size.y * (shop_scroll_bottom - 0.132) - (4.0 if not shop_wide_layout and not large_text_enabled else 12.0)
 	var shop_columns := 2 if shop_wide_layout else 1
 	var shop_visual_rows := maxi(1, ceili(float(shop_item_count) / float(shop_columns)))
-	var shop_row_gap := 12.0 if shop_wide_layout else (8.0 if not large_text_enabled else 10.0)
+	var shop_row_gap := 12.0 if shop_wide_layout else (8.0 if not large_text_enabled else 6.0)
 	# Keep both display rows fully visible in the authored cabinet viewport.  The
 	# corrected panel measurement increases the available pixel budget; without a
 	# cap the wide cards can grow past the two-row catalogue window.
