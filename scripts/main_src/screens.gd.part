@@ -4557,8 +4557,12 @@ func _show_shop_screen_impl() -> void:
 	var footer_body_text := display_exchange_rate + "。"
 	if affordable_items <= 0:
 		footer_body_text += " 最便宜的道具还差 %d 玉符。" % maxi(0, min_cost - int(currency.get("gems", 0)))
+	if not economy_transactions.is_empty():
+		footer_body_text += " " + latest_economy_transaction_text() + "。"
 	var footer_body = make_label(shop_footer, footer_body_text, commercial_ui_font_size(13, 3), shop_ink, false)
 	footer_body.name = "ShopCabinetFooterBody"
+	footer_body.set_meta("economy_transaction_count", economy_transactions.size())
+	footer_body.set_meta("latest_economy_transaction", latest_economy_transaction_text())
 	apply_rect(footer_body, rect_full(0.000, 0.430, 0.600, 0.960))
 	footer_body.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	configure_wrapped_label(footer_body, 0.0, 0.0, 2.0)

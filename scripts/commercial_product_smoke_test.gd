@@ -39,6 +39,8 @@ func run() -> void:
 		check(scene.currency == {"coins": 500, "gems": 5}, "confirmed native exchange debits coins and credits gems together")
 		var persisted := ConfigFile.new()
 		check(persisted.load(scene.ECONOMY_PATH) == OK and int(persisted.get_value("currency", "coins", -1)) == 500 and int(persisted.get_value("currency", "gems", -1)) == 5, "confirmed exchange survives a fresh config read")
+		var exchange_ledger: Array = persisted.get_value("economy", "transactions", [])
+		check(not exchange_ledger.is_empty() and str((exchange_ledger.back() as Dictionary).get("kind", "")) == "exchange" and int((exchange_ledger.back() as Dictionary).get("gems_delta", 0)) == 5, "confirmed exchange records an auditable bounded transaction")
 		exchange = scene.find_child("ShopGetGemsButton", true, false) as Button
 		check(exchange != null and exchange.text == "兑换玉符", "exactly 500 coins still offers exchange")
 		if exchange != null:
@@ -52,6 +54,8 @@ func run() -> void:
 	check(scene.purchase_shop_item("swap_card") and scene.currency == {"coins": 500, "gems": 0} and scene.get_item_count("swap_card") == 1, "purchase atomically converts the displayed gem price into inventory")
 	var purchased := ConfigFile.new()
 	check(purchased.load(scene.ECONOMY_PATH) == OK and int(purchased.get_value("currency", "gems", -1)) == 0 and int(purchased.get_value("inventory", "items", {}).get("swap_card", 0)) == 1, "fresh config contains both the purchase debit and item credit")
+	var purchase_ledger: Array = purchased.get_value("economy", "transactions", [])
+	check(not purchase_ledger.is_empty() and str((purchase_ledger.back() as Dictionary).get("kind", "")) == "purchase" and str((purchase_ledger.back() as Dictionary).get("item_id", "")) == "swap_card" and int((purchase_ledger.back() as Dictionary).get("gems_delta", 0)) == -5, "purchase records the item, debit, and transaction kind for recovery diagnostics")
 	check(not scene.purchase_shop_item("swap_card") and scene.get_item_count("swap_card") == 1, "insufficient purchase cannot debit gems or duplicate inventory")
 	scene.achievements["first_win"] = true
 	scene.achievements["five_wins"] = false

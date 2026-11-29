@@ -6233,6 +6233,8 @@ func load_economy_state() -> void:
 			"coins": maxi(0, int(shared_config.get_value("currency", "coins", 0))),
 			"gems": maxi(0, int(shared_config.get_value("currency", "gems", 0))),
 		}
+		economy_transactions = sanitize_economy_transactions(shared_config.get_value("economy", "transactions", []))
+		economy_transaction_serial = economy_transactions.size()
 		economy_file_loaded = true
 		return
 	# Migrate the two legacy files in one read pass, then consolidate future
@@ -6250,7 +6252,52 @@ func load_economy_state() -> void:
 		}
 	else:
 		currency = {"coins": 500, "gems": 10}  # 初始货币
+	economy_transactions = []
+	economy_transaction_serial = 0
 	save_economy_state()
+
+func sanitize_economy_transactions(value) -> Array:
+	var result: Array = []
+	if typeof(value) != TYPE_ARRAY:
+		return result
+	for raw_entry in value:
+		if typeof(raw_entry) != TYPE_DICTIONARY:
+			continue
+		var entry := (raw_entry as Dictionary).duplicate(true)
+		var kind := str(entry.get("kind", "")).strip_edges()
+		if kind not in ["purchase", "exchange"]:
+			continue
+		entry["kind"] = kind
+		entry["coins_delta"] = int(entry.get("coins_delta", 0))
+		entry["gems_delta"] = int(entry.get("gems_delta", 0))
+		entry["item_id"] = str(entry.get("item_id", ""))
+		entry["timestamp_msec"] = maxi(0, int(entry.get("timestamp_msec", 0)))
+		result.append(entry)
+	if result.size() > ECONOMY_TRANSACTION_LIMIT:
+		result = result.slice(result.size() - ECONOMY_TRANSACTION_LIMIT)
+	return result
+
+func append_economy_transaction(kind: String, item_id: String, coins_delta: int, gems_delta: int, inventory_delta: int) -> void:
+	economy_transaction_serial += 1
+	economy_transactions.append({
+		"id": "economy-%d-%d" % [Time.get_ticks_msec(), economy_transaction_serial],
+		"kind": kind,
+		"item_id": item_id,
+		"coins_delta": coins_delta,
+		"gems_delta": gems_delta,
+		"inventory_delta": inventory_delta,
+		"timestamp_msec": Time.get_ticks_msec(),
+	})
+	if economy_transactions.size() > ECONOMY_TRANSACTION_LIMIT:
+		economy_transactions.pop_front()
+
+func latest_economy_transaction_text() -> String:
+	if economy_transactions.is_empty():
+		return "尚无交易记录"
+	var latest := economy_transactions[economy_transactions.size() - 1] as Dictionary
+	if str(latest.get("kind", "")) == "purchase":
+		return "最近购买：%s · -%d玉符" % [item_display_name(str(latest.get("item_id", ""))), maxi(0, -int(latest.get("gems_delta", 0)))]
+	return "最近兑换：-%d铜钱 · +%d玉符" % [maxi(0, -int(latest.get("coins_delta", 0))), maxi(0, int(latest.get("gems_delta", 0)))]
 
 func save_economy_state() -> void:
 	economy_load_attempted = true
@@ -6258,7 +6305,8 @@ func save_economy_state() -> void:
 	currency["coins"] = maxi(0, int(currency.get("coins", 0)))
 	currency["gems"] = maxi(0, int(currency.get("gems", 0)))
 	var config := ConfigFile.new()
-	config.set_value("economy", "schema_version", 1)
+	config.set_value("economy", "schema_version", ECONOMY_SCHEMA_VERSION)
+	config.set_value("economy", "transactions", sanitize_economy_transactions(economy_transactions))
 	config.set_value("inventory", "items", inventory)
 	config.set_value("currency", "coins", currency.get("coins", 0))
 	config.set_value("currency", "gems", currency.get("gems", 0))
@@ -6276,11 +6324,14 @@ func exchange_coins_for_gems() -> bool:
 	if int(currency.get("coins", 0)) < SHOP_EXCHANGE_COINS:
 		return false
 	var before := currency.duplicate(true)
+	var transactions_before := economy_transactions.duplicate(true)
 	currency["coins"] = int(currency.get("coins", 0)) - SHOP_EXCHANGE_COINS
 	currency["gems"] = int(currency.get("gems", 0)) + SHOP_EXCHANGE_GEMS
+	append_economy_transaction("exchange", "", -SHOP_EXCHANGE_COINS, SHOP_EXCHANGE_GEMS, 0)
 	save_economy_state()
 	if not economy_file_loaded:
 		currency = before
+		economy_transactions = transactions_before
 		return false
 	return true
 
@@ -6292,12 +6343,15 @@ func purchase_shop_item(item_id: String) -> bool:
 		return false
 	var previous_currency := currency.duplicate(true)
 	var previous_inventory := inventory.duplicate(true)
+	var transactions_before := economy_transactions.duplicate(true)
 	currency["gems"] = int(currency.get("gems", 0)) - cost
 	inventory[item_id] = get_item_count(item_id) + 1
+	append_economy_transaction("purchase", item_id, 0, -cost, 1)
 	save_economy_state()
 	if not economy_file_loaded:
 		currency = previous_currency
 		inventory = previous_inventory
+		economy_transactions = transactions_before
 		return false
 	return true
 
