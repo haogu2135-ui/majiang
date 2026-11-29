@@ -42466,7 +42466,9 @@ func _show_shop_screen_impl() -> void:
 	scroll.anchor_left = 0.04
 	scroll.anchor_top = 0.132
 	scroll.anchor_right = 0.930
-	scroll.anchor_bottom = 0.765
+	# Keep the two-row wide catalogue fully inside the scroll lane; the footer
+	# still begins below it with the authored clearance gap.
+	scroll.anchor_bottom = 0.795
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	scroll.clip_contents = true
@@ -42476,7 +42478,7 @@ func _show_shop_screen_impl() -> void:
 		shop_scrollbar.name = "ShopItemsScrollBar"
 		shop_scrollbar.visible = false
 		shop_scrollbar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var shop_scroll_gutter := make_layout_host(rect_full(0.942, 0.138, 0.956, 0.758))
+	var shop_scroll_gutter := make_layout_host(rect_full(0.942, 0.138, 0.956, 0.788))
 	shop_scroll_gutter.name = "ShopItemsScrollGutter"
 	shop_scroll_gutter.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(shop_scroll_gutter)
@@ -42505,7 +42507,7 @@ func _show_shop_screen_impl() -> void:
 	shop_scroll_hit_target.set_meta("ui_min_touch_target", UI_MIN_TOUCH_TARGET)
 	shop_scroll_hit_target.set_meta("accessible_name", "商品列表滚动位置")
 	shop_scroll_hit_target.set_meta("shop_total_items", ITEM_TYPES.size())
-	apply_rect(shop_scroll_hit_target, rect_full(0.936, 0.132, 0.986, 0.765))
+	apply_rect(shop_scroll_hit_target, rect_full(0.936, 0.132, 0.986, 0.795))
 	panel.add_child(shop_scroll_hit_target)
 	var shop_scroll_drag_state: Dictionary = {"active": false}
 	shop_scroll_hit_target.gui_input.connect(func(event: InputEvent) -> void:
