@@ -58,6 +58,10 @@ func run() -> void:
 	check(not purchase_ledger.is_empty() and str((purchase_ledger.back() as Dictionary).get("kind", "")) == "purchase" and str((purchase_ledger.back() as Dictionary).get("item_id", "")) == "swap_card" and int((purchase_ledger.back() as Dictionary).get("gems_delta", 0)) == -5, "purchase records the item, debit, and transaction kind for recovery diagnostics")
 	check(str(purchased.get_value("economy", "integrity_algorithm", "")) == "sha256" and str(purchased.get_value("economy", "integrity_sha256", "")).length() == 64, "economy save carries a content integrity record")
 	check(not scene.purchase_shop_item("swap_card") and scene.get_item_count("swap_card") == 1, "insufficient purchase cannot debit gems or duplicate inventory")
+	check(scene.use_item("swap_card") and scene.get_item_count("swap_card") == 0, "item consumption uses the same atomic economy commit")
+	check(str((scene.economy_transactions.back() as Dictionary).get("kind", "")) == "consume" and int((scene.economy_transactions.back() as Dictionary).get("inventory_delta", 0)) == -1, "item consumption records an auditable inventory decrement")
+	var reward_coins_before := int(scene.currency.get("coins", 0))
+	check(scene.grant_round_coins(false, 0) > 0 and int(scene.currency.get("coins", 0)) > reward_coins_before, "round rewards commit through the economy transaction path")
 	scene.achievements["first_win"] = true
 	scene.achievements["five_wins"] = false
 	scene.game_stats["games_won"] = 3
