@@ -42468,7 +42468,8 @@ func _show_shop_screen_impl() -> void:
 	scroll.anchor_right = 0.930
 	# Keep the two-row wide catalogue fully inside the scroll lane; the footer
 	# still begins below it with the authored clearance gap.
-	scroll.anchor_bottom = 0.795
+	var shop_scroll_bottom := 0.795 if shop_wide_layout else 0.765
+	scroll.anchor_bottom = shop_scroll_bottom
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	scroll.clip_contents = true
@@ -42478,7 +42479,7 @@ func _show_shop_screen_impl() -> void:
 		shop_scrollbar.name = "ShopItemsScrollBar"
 		shop_scrollbar.visible = false
 		shop_scrollbar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var shop_scroll_gutter := make_layout_host(rect_full(0.942, 0.138, 0.956, 0.788))
+	var shop_scroll_gutter := make_layout_host(rect_full(0.942, 0.138, 0.956, shop_scroll_bottom - 0.007))
 	shop_scroll_gutter.name = "ShopItemsScrollGutter"
 	shop_scroll_gutter.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(shop_scroll_gutter)
@@ -42507,7 +42508,7 @@ func _show_shop_screen_impl() -> void:
 	shop_scroll_hit_target.set_meta("ui_min_touch_target", UI_MIN_TOUCH_TARGET)
 	shop_scroll_hit_target.set_meta("accessible_name", "商品列表滚动位置")
 	shop_scroll_hit_target.set_meta("shop_total_items", ITEM_TYPES.size())
-	apply_rect(shop_scroll_hit_target, rect_full(0.936, 0.132, 0.986, 0.795))
+	apply_rect(shop_scroll_hit_target, rect_full(0.936, 0.132, 0.986, shop_scroll_bottom))
 	panel.add_child(shop_scroll_hit_target)
 	var shop_scroll_drag_state: Dictionary = {"active": false}
 	shop_scroll_hit_target.gui_input.connect(func(event: InputEvent) -> void:
@@ -42976,7 +42977,7 @@ func _show_shop_screen_impl() -> void:
 		footer_inventory.set_meta("preserve_semantic_color", true)
 	# Keep the upper-right footer lane available for a transient purchase notice;
 	# inventory remains a stable lower-right fact beside the CTA.
-	apply_rect(footer_inventory, rect_full(0.610, 0.420, 0.805, 0.980))
+	apply_rect(footer_inventory, rect_full(0.610, 0.560 if not shop_wide_layout else 0.420, 0.805, 0.980))
 	footer_inventory.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	footer_inventory.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var state_text := "铜钱获取" if exchange_coins_needed > 0 else ("确认兑换" if Time.get_ticks_msec() < shop_exchange_confirm_until_msec else "兑换玉符")
@@ -43005,7 +43006,7 @@ func _show_shop_screen_impl() -> void:
 	footer_state.set_meta("currency_balance", int(currency.get("gems", 0)))
 	footer_state.set_meta("currency_gap_gems", maxi(0, min_cost - int(currency.get("gems", 0))))
 	footer_state.set_meta("native_target_contract", "44px_currency_recovery_cta")
-	apply_rect(footer_state, rect_full(0.820, 0.420, 1.000, 0.980))
+	apply_rect(footer_state, rect_full(0.820, 0.560 if not shop_wide_layout else 0.420, 1.000, 0.980))
 	footer_state.set_meta("affordable_items", affordable_items)
 	footer_state.set_meta("total_inventory", total_inventory)
 	footer_state.set_meta("shop_state", "has_affordable" if affordable_items > 0 else "insufficient_gems")
