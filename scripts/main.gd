@@ -51265,6 +51265,8 @@ func _ready() -> void:
 	load_tasks()
 	load_inventory()
 	load_currency()
+	if economy_integrity_recovered:
+		call_deferred("show_toast", "宝阁存档校验失败，已恢复安全余额。", 4200, "economy_integrity_recovery")
 	if not ui_capture_mode:
 		call_deferred("setup_audio")
 	ensure_fx_layer()

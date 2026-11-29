@@ -6327,8 +6327,24 @@ func economy_integrity_digest() -> String:
 		},
 		"transactions": sanitize_economy_transactions(economy_transactions),
 	}
-	context.update(JSON.stringify(canonicalize_replay_value(payload)).to_utf8_buffer())
+	context.update(JSON.stringify(canonicalize_economy_value(payload)).to_utf8_buffer())
 	return context.finish().hex_encode()
+
+func canonicalize_economy_value(value):
+	if typeof(value) == TYPE_DICTIONARY:
+		var source: Dictionary = value
+		var keys: Array = source.keys()
+		keys.sort()
+		var ordered: Dictionary = {}
+		for key in keys:
+			ordered[str(key)] = canonicalize_economy_value(source[key])
+		return ordered
+	if typeof(value) == TYPE_ARRAY:
+		var ordered_array: Array = []
+		for item in value:
+			ordered_array.append(canonicalize_economy_value(item))
+		return ordered_array
+	return value
 
 func save_economy_state() -> void:
 	economy_load_attempted = true
