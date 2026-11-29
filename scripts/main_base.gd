@@ -603,6 +603,8 @@ const REPLAY_SCHEMA_VERSION := 2
 const REPLAY_SHARE_MAX_BYTES := 96 * 1024
 const HISTORY_SAVE_DEBOUNCE_MSEC := 250
 const ECONOMY_PATH := "user://economy.cfg"
+const ECONOMY_SCHEMA_VERSION := 2
+const ECONOMY_TRANSACTION_LIMIT := 24
 const TILE_ASSET_BATCH_SIZE := 8
 const ONLINE_HEARTBEAT_INTERVAL_MSEC := 10000
 const ONLINE_RECONNECT_BASE_DELAY_MSEC := 800
@@ -1470,6 +1472,8 @@ var hand_plan_features_cache_hits := 0
 var hand_plan_features_cache_misses := 0
 var economy_load_attempted := false
 var economy_file_loaded := false
+var economy_transactions: Array = []
+var economy_transaction_serial := 0
 
 # 牌面动画系统变量 / Tile Animation System Variables
 var tile_flip_animations: Dictionary = {}  # 进行中的翻转动画
