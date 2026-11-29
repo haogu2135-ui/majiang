@@ -42342,7 +42342,11 @@ func _show_shop_screen_impl() -> void:
 	var shop_ink := Color(0.11, 0.23, 0.18)
 	add_guofeng_page_garden("Shop")
 	var shop_panel_rect := rect_full(0.070, 0.050, 0.930, 0.950) if shop_wide_layout else rect_full(0.02, 0.02, 0.98, 0.98)
-	var shop_panel_size := shop_content_size * (shop_panel_rect.size - shop_panel_rect.position)
+	# The normalized rect's position is already applied by the layout host.  Use
+	# only its size for pixel measurement; subtracting the origin a second time
+	# underestimates the actual cabinet by ~8% on the wide layout and makes long
+	# copy wrap early in large-text profiles.
+	var shop_panel_size := shop_content_size * shop_panel_rect.size
 	var panel := make_layout_host(shop_panel_rect)
 	panel.name = "ShopCabinetFrontPanel"
 	panel.set_meta("guofeng_surface_key", "settings_readable_gpt")
@@ -42549,7 +42553,10 @@ func _show_shop_screen_impl() -> void:
 	var shop_columns := 2 if shop_wide_layout else 1
 	var shop_visual_rows := maxi(1, ceili(float(shop_item_count) / float(shop_columns)))
 	var shop_row_gap := 12.0 if shop_wide_layout else (8.0 if not large_text_enabled else 10.0)
-	var shop_row_max_height := 320.0 if shop_wide_layout else 120.0
+	# Keep both display rows fully visible in the authored cabinet viewport.  The
+	# corrected panel measurement increases the available pixel budget; without a
+	# cap the wide cards can grow past the two-row catalogue window.
+	var shop_row_max_height := 280.0 if shop_wide_layout else 120.0
 	var shop_row_height := clampf(floorf((shop_scroll_pixels - shop_row_gap * float(shop_visual_rows - 1)) / float(shop_visual_rows)), 68.0, shop_row_max_height)
 	# Display faces have a taller ascender than body text. Size the space
 	# between the title and description from the actual font in large mode.
@@ -42965,7 +42972,9 @@ func _show_shop_screen_impl() -> void:
 	footer_inventory.add_theme_color_override("font_color", inventory_color)
 	if exchange_coins_needed > 0:
 		footer_inventory.set_meta("preserve_semantic_color", true)
-	apply_rect(footer_inventory, rect_full(0.610, 0.220, 0.805, 0.760))
+	# Keep the upper-right footer lane available for a transient purchase notice;
+	# inventory remains a stable lower-right fact beside the CTA.
+	apply_rect(footer_inventory, rect_full(0.610, 0.520, 0.805, 0.955))
 	footer_inventory.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	footer_inventory.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var state_text := "铜钱获取" if exchange_coins_needed > 0 else ("确认兑换" if Time.get_ticks_msec() < shop_exchange_confirm_until_msec else "兑换玉符")
@@ -42994,7 +43003,7 @@ func _show_shop_screen_impl() -> void:
 	footer_state.set_meta("currency_balance", int(currency.get("gems", 0)))
 	footer_state.set_meta("currency_gap_gems", maxi(0, min_cost - int(currency.get("gems", 0))))
 	footer_state.set_meta("native_target_contract", "44px_currency_recovery_cta")
-	apply_rect(footer_state, rect_full(0.820, 0.220, 1.000, 0.760))
+	apply_rect(footer_state, rect_full(0.820, 0.520, 1.000, 0.955))
 	footer_state.set_meta("affordable_items", affordable_items)
 	footer_state.set_meta("total_inventory", total_inventory)
 	footer_state.set_meta("shop_state", "has_affordable" if affordable_items > 0 else "insufficient_gems")
@@ -48823,9 +48832,16 @@ func reflow_active_toast() -> void:
 	var desired_content_width: float = text_width + (pending_width + 14.0 if pending_width > 0.0 else 0.0)
 	var obstacles := toast_reading_obstacles()
 	if inline_shop:
-		var body_rect := shop_body.get_global_rect()
 		var footer_rect := footer.get_global_rect()
-		slot = Rect2(body_rect.position.x, footer_rect.position.y + 2.0, body_rect.size.x, footer_rect.size.y - 4.0)
+		# The shop footer reserves its lower-left reading copy and lower-right
+		# inventory/CTA.  Put a short-lived notice in the authored upper-right
+		# lane so the exchange meter and persistent economy facts stay visible.
+		slot = Rect2(
+			footer_rect.position.x + footer_rect.size.x * 0.600,
+			footer_rect.position.y + footer_rect.size.y * 0.025,
+			footer_rect.size.x * 0.390,
+			footer_rect.size.y * 0.405
+		)
 	else:
 		slot = toast_safe_rect(height, obstacles, desired_content_width)
 	var pre_inset_x: float = 6.0 if inline_shop else 18.0
@@ -48843,7 +48859,7 @@ func reflow_active_toast() -> void:
 	toast_current.set_meta("reading_surface_key", "shop_existing_footer" if inline_shop else "settings_readable_gpt")
 	toast_current.set_meta("safe_layout_waiting", slot.size.x <= 1.0)
 	toast_current.set_meta("pending_layout", "separate_row" if stacked else "separate_column")
-	face.visible = not inline_shop
+	face.visible = true
 	toast_current.visible = slot.size.x > 1.0
 	if not toast_current.visible:
 		if toast_tween != null and is_instance_valid(toast_tween) and toast_tween.is_valid():
@@ -49030,13 +49046,13 @@ func sync_shop_feedback_body_visibility() -> void:
 		return
 	var body := root_layer.find_child("ShopCabinetFooterBody", true, false) as Control
 	if body != null:
-		body.visible = not (toast_current != null and is_instance_valid(toast_current) and bool(toast_current.get_meta("shop_inline_feedback", false)))
+		body.visible = true
 	var title := root_layer.find_child("ShopCabinetFooterTitle", true, false) as Control
 	if title != null:
-		title.visible = body == null or body.visible
+		title.visible = true
 	var meter := root_layer.find_child("ShopExchangeMeterHost", true, false) as Control
 	if meter != null:
-		meter.visible = body == null or body.visible
+		meter.visible = true
 
 
 func refresh_toast_queue_indicator() -> void:
