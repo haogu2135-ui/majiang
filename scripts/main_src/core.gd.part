@@ -3339,8 +3339,8 @@ func hand_layout_metrics_for_content(hand: Array, content_size: Vector2, drawn_i
 	# Give wide hands a little more visual breathing room between suits and a
 	# clearer porcelain separation before the drawn tile. Compact screens retain
 	# the tighter touch contract and existing minimum gaps.
-	var minimum_group_gap := HAND_MIN_GROUP_GAP if compact_view else 5.0
-	var max_group_gap := 4.0 if compact_view else 6.0
+	var minimum_group_gap := HAND_MIN_GROUP_GAP if compact_view else 6.0
+	var max_group_gap := 4.0 if compact_view else 8.0
 	var effective_drawn_gap := maxf(HAND_DRAWN_TILE_GAP, 30.0 if wide_view else (20.0 if not compact_view else 16.0))
 	for candidate in HAND_LAYOUT_CANDIDATES:
 		var gap_width = minf(float(candidate[0]), max_group_gap)
