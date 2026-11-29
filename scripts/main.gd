@@ -49046,9 +49046,9 @@ func sync_shop_feedback_body_visibility() -> void:
 		return
 	var body := root_layer.find_child("ShopCabinetFooterBody", true, false) as Control
 	if body != null:
-		# The one-line economy explanation yields to the transient feedback copy;
-		# title, exchange meter, inventory and CTA retain their authored lanes.
-		body.visible = not (toast_current != null and is_instance_valid(toast_current) and bool(toast_current.get_meta("shop_inline_feedback", false)))
+		# The feedback owns a separate upper-right lane, so the persistent economy
+		# explanation remains readable alongside the notice.
+		body.visible = true
 	var title := root_layer.find_child("ShopCabinetFooterTitle", true, false) as Control
 	if title != null:
 		title.visible = true

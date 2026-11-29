@@ -29,7 +29,7 @@ func check_shop_feedback_lane(scene: Node) -> void:
 	check(toast != null and bool(toast.get_meta("shop_inline_feedback", false)) and message != null, "shop feedback uses the native footer message rather than a header overlay")
 	if toast == null or message == null or footer == null or body == null:
 		return
-	check(footer.get_global_rect().grow(1.0).encloses(message.get_global_rect()) and message.size.y >= message.get_minimum_size().y and not body.visible, "the complete feedback text replaces the footer copy without duplicate text or overflow (footer=%s message=%s minimum=%s hidden=%s)" % [footer.get_global_rect(), message.get_global_rect(), message.get_minimum_size(), not body.visible])
+	check(footer.get_global_rect().grow(1.0).encloses(message.get_global_rect()) and message.size.y >= message.get_minimum_size().y and body.visible, "the complete feedback text uses its own footer lane while persistent copy remains visible (footer=%s message=%s minimum=%s body_visible=%s)" % [footer.get_global_rect(), message.get_global_rect(), message.get_minimum_size(), body.visible])
 	for node_name in ["ShopTitle", "ShopCurrencyValue_coins", "ShopCurrencyValue_gems", "ShopBackButton", "ShopItemsScroll", "ShopCabinetFooterInventoryBadge"]:
 		var control := scene.find_child(node_name, true, false) as Control
 		check(control != null and not control.get_global_rect().intersects(message.get_global_rect()), "shop feedback keeps %s unobstructed" % node_name)
