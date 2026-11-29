@@ -52521,8 +52521,8 @@ func claim_task_reward(task: Dictionary) -> void:
 	var reward = int(task.get("reward_coins", 0))
 	if reward <= 0:
 		return
-	currency["coins"] = maxi(0, int(currency.get("coins", 0)) + reward)
-	save_currency()
+	if not commit_economy_change({"coins": reward}, {}, "reward"):
+		return
 	if task_id != "":
 		task_claimed[task_id] = true
 		save_tasks()
@@ -52544,33 +52544,31 @@ func use_item(item_id: String) -> bool:
 	if not ITEM_TYPES.has(item_id) or int(inventory.get(item_id, 0)) <= 0:
 		show_toast("道具不足：%s" % item_display_name(item_id), 1600)
 		return false
-	var before := int(inventory.get(item_id, 0))
-	inventory[item_id] = before - 1
-	save_inventory()
-	if not economy_file_loaded:
-		inventory[item_id] = before
+	if not commit_economy_change({}, {item_id: -1}, "consume", item_id):
 		show_toast("未能保存道具使用，库存未扣除。", 2200)
 		return false
 	show_toast("使用道具：%s" % item_display_name(item_id), 1800)
 	return true
 
 
-func add_coins(amount: int) -> void:
+func add_coins(amount: int) -> bool:
 	if amount <= 0:
-		return
-	currency["coins"] = maxi(0, int(currency.get("coins", 0)) + amount)
-	save_currency()
+		return false
+	if not commit_economy_change({"coins": amount}, {}, "reward"):
+		return false
 	# 铜钱变化toast提示
 	if amount > 0 and mode == "menu":
 		show_toast("💰 +%d 铜钱" % amount)
+	return true
 
-func add_gems(amount: int) -> void:
+func add_gems(amount: int) -> bool:
 	if amount <= 0:
-		return
-	currency["gems"] = maxi(0, int(currency.get("gems", 0)) + amount)
-	save_currency()
+		return false
+	if not commit_economy_change({"gems": amount}, {}, "reward"):
+		return false
 	if amount > 0 and mode == "menu":
 		show_toast("💎 +%d 玉符" % amount)
+	return true
 
 
 func test_audio_setting() -> void:

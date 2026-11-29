@@ -6502,11 +6502,10 @@ func grant_round_coins(won: bool, score: int) -> int:
 	var doubled := int(inventory.get("double_coins", 0)) > 0
 	if doubled:
 		reward *= 2
-		inventory["double_coins"] = int(inventory.get("double_coins", 0)) - 1
-	currency["coins"] = maxi(0, int(currency.get("coins", 0)) + reward)
-	# Inventory consumption and currency reward are one economy transaction;
-	# persist both sections together so a completed hand performs one write.
-	save_economy_state()
+	var inventory_delta := {"double_coins": -1} if doubled else {}
+	if not commit_economy_change({"coins": reward}, inventory_delta, "reward", "double_coins" if doubled else ""):
+		call("show_toast", "本局奖励保存失败，未扣除双倍卡。", 2600)
+		return 0
 	call("show_toast", "本局奖励：+%d铜钱%s" % [reward, "（双倍卡已消耗）" if doubled else ""], 2200)
 	return reward
 
