@@ -42552,7 +42552,7 @@ func _show_shop_screen_impl() -> void:
 
 	# 让道具行按可用陈列区高度自适应，填满原本空洞的橱窗，同时保证不越过底部说明栏。
 	var shop_item_count := maxi(1, ITEM_TYPES.size())
-	var shop_scroll_pixels := shop_panel_size.y * (0.765 - 0.132) - (4.0 if not shop_wide_layout and not large_text_enabled else 12.0)
+	var shop_scroll_pixels := shop_panel_size.y * (shop_scroll_bottom - 0.132) - (4.0 if not shop_wide_layout and not large_text_enabled else 12.0)
 	var shop_columns := 2 if shop_wide_layout else 1
 	var shop_visual_rows := maxi(1, ceili(float(shop_item_count) / float(shop_columns)))
 	var shop_row_gap := 12.0 if shop_wide_layout else (8.0 if not large_text_enabled else 10.0)
