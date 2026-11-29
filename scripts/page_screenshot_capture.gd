@@ -305,6 +305,25 @@ func capture_screen(scene: Node, screen_name: String, output_dir_res: String) ->
 			printerr("capture fixture contract failed for %s" % screen_name)
 			quit(1)
 			return
+	if screen_name == "15_pending_claim_full":
+		var pending: Dictionary = scene.offline_pending_claim
+		var source := int(pending.get("from_seat", -1))
+		var tile := str(pending.get("tile", ""))
+		if source < 0 or source >= scene.players.size():
+			printerr("pending capture has invalid source seat")
+			quit(1)
+			return
+		var river: Array = scene.players[source].get("discards", [])
+		if river.is_empty() or str(river.back()) != tile or scene.last_discard != tile or scene.last_discard_seat != source:
+			printerr("pending capture response and last discard do not match")
+			quit(1)
+			return
+		var state_file := FileAccess.open(ProjectSettings.globalize_path("%s/15_pending_claim_full_state.json" % output_dir_res), FileAccess.WRITE)
+		if state_file == null:
+			printerr("failed to write pending capture state")
+			quit(1)
+			return
+		state_file.store_string(JSON.stringify({"source_seat": source, "response_tile": tile, "river_last": str(river.back()), "last_discard": scene.last_discard, "last_discard_seat": scene.last_discard_seat}, "  "))
 	if ["27_online_game", "28_online_game_pending", "29_online_game_chat", "30_online_game_disconnect"].has(screen_name):
 		if not validate_online_game_fixture(scene, screen_name):
 			printerr("online game fixture contract failed for %s" % screen_name)
