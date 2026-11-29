@@ -6314,6 +6314,14 @@ func commit_economy_change(currency_delta: Dictionary = {}, inventory_delta: Dic
 	var coins_delta := int(currency_delta.get("coins", 0))
 	var gems_delta := int(currency_delta.get("gems", 0))
 	for currency_key in ["coins", "gems"]:
+		var requested_delta := int(currency_delta.get(currency_key, 0))
+		if requested_delta < 0 and int(currency.get(currency_key, 0)) + requested_delta < 0:
+			return false
+	for raw_item_id in inventory_delta.keys():
+		var requested_item_delta := int(inventory_delta.get(raw_item_id, 0))
+		if requested_item_delta < 0 and int(inventory.get(str(raw_item_id), 0)) + requested_item_delta < 0:
+			return false
+	for currency_key in ["coins", "gems"]:
 		var delta := int(currency_delta.get(currency_key, 0))
 		if delta != 0:
 			currency[currency_key] = maxi(0, int(currency.get(currency_key, 0)) + delta)
