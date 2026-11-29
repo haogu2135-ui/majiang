@@ -48868,7 +48868,7 @@ func reflow_active_toast() -> void:
 			footer_rect.position.x + footer_rect.size.x * 0.600,
 			footer_rect.position.y + footer_rect.size.y * 0.025,
 			footer_rect.size.x * 0.390,
-			footer_rect.size.y * 0.405
+			footer_rect.size.y * 0.375
 		)
 	else:
 		slot = toast_safe_rect(height, obstacles, desired_content_width)

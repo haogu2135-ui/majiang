@@ -51,7 +51,7 @@ func check_toast_geometry(scene: Node, context: String) -> void:
 	check(toast.scale == Vector2.ONE and scene.toast_container.get_global_rect().encloses(toast.get_global_rect()), "%s complete authored surface remains inside the safe container without bounce" % context)
 	var inline_shop := bool(toast.get_meta("shop_inline_feedback", false))
 	var face := toast.get_node("ToastGptFacePlate") as TextureRect
-	check(face != null and face.visible == not inline_shop and face.texture is AtlasTexture and face.texture.atlas == scene.optional_gpt_illustration_texture("settings_readable_gpt"), "%s uses only the existing quiet opaque paper or shop footer" % context)
+	check(face != null and face.visible and face.texture is AtlasTexture and face.texture.atlas == scene.optional_gpt_illustration_texture("settings_readable_gpt"), "%s uses the existing quiet opaque paper" % context)
 	var labels: Array[Label] = []
 	for node_name in ["ToastMessageLabel", "ToastPendingLabel"]:
 		var label := toast.get_node(node_name) as Label
