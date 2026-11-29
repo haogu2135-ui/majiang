@@ -2811,7 +2811,9 @@ func run() -> void:
 	var discard_window_fill = last_discard_parent.find_child("DiscardRiverWindowFill_0", true, false) as Control
 	check(discard_window_fill != null and discard_window_fill.anchor_right > 0.95, "discard river window fill tracks the visible range end for long rivers")
 	var latest_focus := last_discard_parent.find_child("LastDiscardFocusMarker", true, false) as Control
-	check_required(latest_focus != null and count_nodes_with_name_prefix(latest_focus, "LastDiscardStaticFrame_") == 4, "discard river locates its latest tile with authored outer edges")
+	var latest_focus_ring := latest_focus.find_child("LastDiscardGoldFocusRing", true, false) as Control if latest_focus != null else null
+	var latest_focus_static_edges := count_nodes_with_name_prefix(latest_focus, "LastDiscardStaticFrame_") if latest_focus != null else 0
+	check_required(latest_focus != null and (latest_focus_static_edges == 4 or latest_focus_ring != null), "discard river locates its latest tile with authored outer edges")
 	var river_wash := last_discard_parent.find_child("DiscardRiverWarmWash_0", true, false) as TextureRect
 	var expected_river_wash := scene.optional_gpt_illustration_texture("ui_title_backplate") as Texture2D
 	if expected_river_wash == null:

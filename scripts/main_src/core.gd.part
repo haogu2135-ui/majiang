@@ -630,8 +630,10 @@ func collect_visible_focusable_controls(root: Control) -> Array[Control]:
 	if has_cached:
 		touch_cache_key(focus_registry_lru, cache_key)
 		for candidate in cached:
+			if typeof(candidate) != TYPE_OBJECT or not is_instance_valid(candidate):
+				continue
 			var cached_control := candidate as Control
-			if cached_control != null and is_instance_valid(cached_control) and cached_control.is_visible_in_tree() and cached_control.focus_mode != Control.FOCUS_NONE and not (cached_control is BaseButton and (cached_control as BaseButton).disabled):
+			if cached_control != null and cached_control.is_visible_in_tree() and cached_control.focus_mode != Control.FOCUS_NONE and not (cached_control is BaseButton and (cached_control as BaseButton).disabled):
 				controls.append(cached_control)
 		return controls
 	for node in root.find_children("*", "Control", true, false):
