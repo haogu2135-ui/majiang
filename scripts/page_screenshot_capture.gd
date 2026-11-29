@@ -1231,6 +1231,13 @@ func seed_preview_danger_discard(scene: Node) -> void:
 
 func seed_preview_pending_claim_full(scene: Node) -> void:
 	scene.offline_phase = "pending_claim"
+	# One discard owns both the response and river highlight.  Keep this
+	# capture fixture internally consistent with a real discard-driven window.
+	var source_river: Array = scene.players[3]["discards"]
+	if not source_river.is_empty():
+		source_river[source_river.size() - 1] = "3W"
+	scene.last_discard = "3W"
+	scene.last_discard_seat = 3
 	scene.players[0]["hand"] = ["1W", "2W", "3W", "3W", "3W", "4W", "5W", "6W", "7W", "8W", "9W", "E", "E"]
 	scene.offline_pending_claim = {
 		"from_seat": 3,
@@ -1244,7 +1251,7 @@ func seed_preview_pending_claim_full(scene: Node) -> void:
 	}
 	scene.offline_last_draw = {
 		"seat": 3,
-		"tile": "S",
+		"tile": "3W",
 		"source": "normal",
 		"wall_empty": false,
 		"announce": true,

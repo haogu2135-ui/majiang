@@ -13937,7 +13937,11 @@ func sync_action_button_focus_art(button: Button, focused: bool) -> void:
 			focus_ring.offset_right = 2.5
 			focus_ring.offset_bottom = 2.5
 			button.add_child(focus_ring)
-		focus_ring.visible = focused
+		# Keep the authored gold outline quietly visible on the two dark
+		# response faces; the brighter focused state remains the active cue.
+		var pending_dark_outline := has_pending_claim_window() and role in ["peng", "pass"]
+		focus_ring.visible = focused or pending_dark_outline
+		focus_ring.modulate = Color(1.0, 0.90, 0.48, 0.96 if focused else 0.62)
 	var focus_marker := button.find_child("ActionButtonFocusMarker", true, false) as Label
 	if focus_marker != null:
 		var suppress_settlement_dot := button.name == "NextHandPrimaryButton" or role == "next"
@@ -48606,7 +48610,7 @@ func show_action_feedback_toast(text: String, duration_msec: int = TOAST_DEFAULT
 	# informational toast is occupying the lane. Preserve errors and warnings.
 	if toast_detail_panel == null and toast_current != null and is_instance_valid(toast_current):
 		var current_text := str(toast_current.get_meta("toast_text", ""))
-		if toast_queue_entry_priority(current_text) < 2:
+		if toast_queue_entry_priority(current_text) == 0:
 			# Replace only the active notice. dismiss_active_toast() also clears
 			# queued warnings and rewards, which must survive this action feedback.
 			if toast_tween != null and is_instance_valid(toast_tween):
