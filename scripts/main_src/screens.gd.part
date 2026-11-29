@@ -4583,7 +4583,7 @@ func _show_shop_screen_impl() -> void:
 		footer_inventory.set_meta("preserve_semantic_color", true)
 	# Keep the upper-right footer lane available for a transient purchase notice;
 	# inventory remains a stable lower-right fact beside the CTA.
-	apply_rect(footer_inventory, rect_full(0.610, 0.520, 0.805, 0.955))
+	apply_rect(footer_inventory, rect_full(0.610, 0.420, 0.805, 0.980))
 	footer_inventory.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	footer_inventory.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var state_text := "铜钱获取" if exchange_coins_needed > 0 else ("确认兑换" if Time.get_ticks_msec() < shop_exchange_confirm_until_msec else "兑换玉符")
@@ -4612,7 +4612,7 @@ func _show_shop_screen_impl() -> void:
 	footer_state.set_meta("currency_balance", int(currency.get("gems", 0)))
 	footer_state.set_meta("currency_gap_gems", maxi(0, min_cost - int(currency.get("gems", 0))))
 	footer_state.set_meta("native_target_contract", "44px_currency_recovery_cta")
-	apply_rect(footer_state, rect_full(0.820, 0.520, 1.000, 0.955))
+	apply_rect(footer_state, rect_full(0.820, 0.420, 1.000, 0.980))
 	footer_state.set_meta("affordable_items", affordable_items)
 	footer_state.set_meta("total_inventory", total_inventory)
 	footer_state.set_meta("shop_state", "has_affordable" if affordable_items > 0 else "insufficient_gems")
