@@ -5708,7 +5708,10 @@ func use_offline_inventory_item(item_id: String) -> bool:
 			return false
 		var new_tile := str(wall[wall_index])
 		wall.remove_at(wall_index)
-		wall.push_front(old_tile)
+		# The live draw comes from the wall's back. Return the replaced face to
+		# the far end so the next draw advances to a fresh tile and never repeats
+		# the just-swapped discard at the head of the draw queue.
+		wall.push_back(old_tile)
 		players[0]["hand"][hand_index] = new_tile
 		offline_last_draw["tile"] = new_tile
 		offline_self_draw_ready["tile"] = new_tile
