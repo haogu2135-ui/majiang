@@ -605,6 +605,7 @@ const HISTORY_SAVE_DEBOUNCE_MSEC := 250
 const ECONOMY_PATH := "user://economy.cfg"
 const ECONOMY_SCHEMA_VERSION := 2
 const ECONOMY_TRANSACTION_LIMIT := 24
+const ECONOMY_INTEGRITY_ALGORITHM := "sha256"
 const TILE_ASSET_BATCH_SIZE := 8
 const ONLINE_HEARTBEAT_INTERVAL_MSEC := 10000
 const ONLINE_RECONNECT_BASE_DELAY_MSEC := 800
@@ -1474,6 +1475,7 @@ var economy_load_attempted := false
 var economy_file_loaded := false
 var economy_transactions: Array = []
 var economy_transaction_serial := 0
+var economy_integrity_recovered := false
 
 # 牌面动画系统变量 / Tile Animation System Variables
 var tile_flip_animations: Dictionary = {}  # 进行中的翻转动画
@@ -6235,7 +6237,21 @@ func load_economy_state() -> void:
 		}
 		economy_transactions = sanitize_economy_transactions(shared_config.get_value("economy", "transactions", []))
 		economy_transaction_serial = economy_transactions.size()
+		var stored_integrity := str(shared_config.get_value("economy", "integrity_sha256", "")).strip_edges().to_lower()
+		if stored_integrity != "" and stored_integrity != economy_integrity_digest():
+			# A damaged local economy file must never turn into a negative or
+			# duplicated balance. Restore a safe zeroed state and rewrite it with
+			# a fresh integrity record so the next launch is deterministic.
+			economy_integrity_recovered = true
+			inventory = {}
+			currency = {"coins": 0, "gems": 0}
+			economy_transactions = []
+			economy_transaction_serial = 0
+			save_economy_state()
+			return
 		economy_file_loaded = true
+		if int(shared_config.get_value("economy", "schema_version", 1)) < ECONOMY_SCHEMA_VERSION or stored_integrity == "":
+			save_economy_state()
 		return
 	# Migrate the two legacy files in one read pass, then consolidate future
 	# writes into the shared economy file.
@@ -6299,14 +6315,32 @@ func latest_economy_transaction_text() -> String:
 		return "最近购买：%s · -%d玉符" % [item_display_name(str(latest.get("item_id", ""))), maxi(0, -int(latest.get("gems_delta", 0)))]
 	return "最近兑换：-%d铜钱 · +%d玉符" % [maxi(0, -int(latest.get("coins_delta", 0))), maxi(0, int(latest.get("gems_delta", 0)))]
 
+func economy_integrity_digest() -> String:
+	var context := HashingContext.new()
+	if context.start(HashingContext.HASH_SHA256) != OK:
+		return ""
+	var payload := {
+		"inventory": sanitize_inventory(inventory),
+		"currency": {
+			"coins": maxi(0, int(currency.get("coins", 0))),
+			"gems": maxi(0, int(currency.get("gems", 0))),
+		},
+		"transactions": sanitize_economy_transactions(economy_transactions),
+	}
+	context.update(JSON.stringify(canonicalize_replay_value(payload)).to_utf8_buffer())
+	return context.finish().hex_encode()
+
 func save_economy_state() -> void:
 	economy_load_attempted = true
 	inventory = sanitize_inventory(inventory)
+	economy_transactions = sanitize_economy_transactions(economy_transactions)
 	currency["coins"] = maxi(0, int(currency.get("coins", 0)))
 	currency["gems"] = maxi(0, int(currency.get("gems", 0)))
 	var config := ConfigFile.new()
 	config.set_value("economy", "schema_version", ECONOMY_SCHEMA_VERSION)
-	config.set_value("economy", "transactions", sanitize_economy_transactions(economy_transactions))
+	config.set_value("economy", "transactions", economy_transactions)
+	config.set_value("economy", "integrity_algorithm", ECONOMY_INTEGRITY_ALGORITHM)
+	config.set_value("economy", "integrity_sha256", economy_integrity_digest())
 	config.set_value("inventory", "items", inventory)
 	config.set_value("currency", "coins", currency.get("coins", 0))
 	config.set_value("currency", "gems", currency.get("gems", 0))

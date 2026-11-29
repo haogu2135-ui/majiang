@@ -56,6 +56,7 @@ func run() -> void:
 	check(purchased.load(scene.ECONOMY_PATH) == OK and int(purchased.get_value("currency", "gems", -1)) == 0 and int(purchased.get_value("inventory", "items", {}).get("swap_card", 0)) == 1, "fresh config contains both the purchase debit and item credit")
 	var purchase_ledger: Array = purchased.get_value("economy", "transactions", [])
 	check(not purchase_ledger.is_empty() and str((purchase_ledger.back() as Dictionary).get("kind", "")) == "purchase" and str((purchase_ledger.back() as Dictionary).get("item_id", "")) == "swap_card" and int((purchase_ledger.back() as Dictionary).get("gems_delta", 0)) == -5, "purchase records the item, debit, and transaction kind for recovery diagnostics")
+	check(str(purchased.get_value("economy", "integrity_algorithm", "")) == "sha256" and str(purchased.get_value("economy", "integrity_sha256", "")).length() == 64, "economy save carries a content integrity record")
 	check(not scene.purchase_shop_item("swap_card") and scene.get_item_count("swap_card") == 1, "insufficient purchase cannot debit gems or duplicate inventory")
 	scene.achievements["first_win"] = true
 	scene.achievements["five_wins"] = false
@@ -263,6 +264,15 @@ func run() -> void:
 		check(scene.offline_restart_confirming, "tools menu restart requests confirmation before replacing the round")
 		tools_menu.hide()
 	scene.queue_free()
+	var tampered_economy := ConfigFile.new()
+	if tampered_economy.load("user://economy.cfg") == OK:
+		tampered_economy.set_value("currency", "gems", 999999)
+		tampered_economy.save("user://economy.cfg")
+	var recovery_scene = load("res://Main.tscn").instantiate()
+	root.add_child(recovery_scene)
+	await process_frame
+	check(bool(recovery_scene.economy_integrity_recovered) and recovery_scene.currency == {"coins": 0, "gems": 0} and recovery_scene.inventory.is_empty(), "tampered economy content is rejected and restored to a safe zeroed state")
+	recovery_scene.queue_free()
 	for _step in range(4):
 		await process_frame
 	quit(1 if failed else 0)
