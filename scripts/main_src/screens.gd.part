@@ -4077,7 +4077,10 @@ func _show_shop_screen_impl() -> void:
 	scroll.anchor_right = 0.930
 	# Keep the two-row wide catalogue fully inside the scroll lane; the footer
 	# still begins below it with the authored clearance gap.
-	var shop_scroll_bottom := 0.795 if shop_wide_layout else 0.765
+	# Large-text 1280 layouts use the same wider lower catalogue lane as the
+	# two-column cabinet; the compact 960 profile retains its tighter footer
+	# gutter so the CTA remains inside the safe area.
+	var shop_scroll_bottom := 0.795 if shop_wide_layout or shop_viewport_size.x >= 1200.0 else 0.765
 	scroll.anchor_bottom = shop_scroll_bottom
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
