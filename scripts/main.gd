@@ -39009,7 +39009,7 @@ func _show_achievements_screen_impl() -> void:
 	var visible_row_count = int(clamp(floor((max_scroll_height + achievement_row_gap) / (achievement_row_height + achievement_row_gap)), 3.0, float(max(3, achievements.size()))))
 	var complete_scroll_height = float(visible_row_count) * achievement_row_height + float(maxi(0, visible_row_count - 1)) * achievement_row_gap
 	var achievement_scroll_bottom = min(achievement_scroll_max_bottom, achievement_scroll_top + complete_scroll_height / panel_height)
-	var panel := make_guofeng_secondary_page("AchievementGalleryFrontPanel", "Achievements", achievement_viewport_size, 0.258 if compact_ach else 0.226)
+	var panel := make_guofeng_secondary_page("AchievementGalleryFrontPanel", "Achievements", achievement_viewport_size, 0.108 if compact_ach else 0.105)
 
 	var title = make_heading(panel, "成就图鉴", 30, Color(1.0, 0.94, 0.62), true)
 	apply_rect(title, rect_full(0.055, 0.028, 0.42, 0.095))
@@ -41901,7 +41901,7 @@ func _show_rules_screen_impl() -> void:
 	rules_status_plate.offset_top = rules_status_top
 	rules_status_plate.offset_bottom = rules_status_top + ui_cjk_font().get_height(accessibility_font_size(rules_status_font_size))
 	rules_content_top = maxf(rules_content_top, (rules_status_plate.offset_bottom + 4.0) / maxf(1.0, rules_panel_height))
-	attach_guofeng_header_scroll_band(panel, "RulesGuofengHeaderScrollBand", maxf(0.110, rules_content_top - 0.008), panel.get_node_or_null("RulesGuofengPaperSurface") as Control)
+	attach_guofeng_header_scroll_band(panel, "RulesGuofengHeaderScrollBand", maxf(0.110, rules_content_top - 0.001), panel.get_node_or_null("RulesGuofengPaperSurface") as Control)
 	panel.add_child(rules_status_plate)
 	var rules_status = make_label(rules_status_plate, "第1/6 · 和牌与响应", rules_status_font_size, Color(0.18, 0.27, 0.22), true)
 	rules_status.name = "RulesReadingStatus"
