@@ -200,6 +200,8 @@ const GPT_ILLUSTRATION_ASSET_PATHS := {
 	"tile_back_jade_ivory_gpt": "res://assets/illustrations/tile_back_jade_ivory_gpt.png",
 	"tile_face_gloss_sheen_gpt": "res://assets/illustrations/tile_face_gloss_sheen_gpt.png",
 	"tile_face_inner_ao_gpt": "res://assets/illustrations/tile_face_inner_ao_gpt.png",
+	"tile_body_ivory_block_gpt": "res://assets/illustrations/tile_body_ivory_block_gpt.png",
+	"tile_lying_body_ivory_jade_gpt": "res://assets/illustrations/tile_lying_body_ivory_jade_gpt.png",
 	"seat_plaque_jade_lacquer_gpt": "res://assets/illustrations/seat_plaque_jade_lacquer_gpt.png",
 	"table_felt_ambient_vignette_gpt": "res://assets/illustrations/table_felt_ambient_vignette_gpt.png",
 	"river_last_discard_ring_gpt": "res://assets/illustrations/river_last_discard_ring_gpt.png",
@@ -5159,6 +5161,19 @@ func guofeng_tile_face_gloss_sheen_texture() -> Texture2D:
 
 func guofeng_tile_face_inner_ao_texture() -> Texture2D:
 	return optional_gpt_illustration_texture("tile_face_inner_ao_gpt")
+
+
+# Wave 15 r2: GPT blank tile bodies whose bottom ~13-15% is the visible front
+# side wall (ivory for concealed backs; ivory-over-jade for face-up tiles).
+const TILE_BODY_SIDE_BAND_FRACTION := 0.14
+
+
+func guofeng_tile_concealed_body_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("tile_body_ivory_block_gpt")
+
+
+func guofeng_tile_lying_body_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("tile_lying_body_ivory_jade_gpt")
 
 
 func guofeng_seat_jade_lacquer_plaque_texture() -> Texture2D:

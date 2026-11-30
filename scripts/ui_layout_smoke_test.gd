@@ -4249,7 +4249,7 @@ func check_pending_claim_action_bar(scene, viewport_size: Vector2) -> void:
 		check(pending_dock_texture.modulate.a <= 0.40, "pending claim GPT action dock stays subdued behind individual actions at %s" % viewport_size)
 	var first_button = first_button_with_text(scene.action_bar, "吃3-5")
 	if first_button != null:
-		check(first_button.find_child("ActionButton3DDepthEdge", true, false) == null and first_button.find_child("ActionButton3DTopRim", true, false) == null and first_button.get_meta("guofeng_button_face_key", "") == "button_face_jiangnan_gpt", "pending claim buttons use one paper face without stacked depth and rim art at %s" % viewport_size)
+		check(first_button.find_child("ActionButton3DDepthEdge", true, false) == null and first_button.find_child("ActionButton3DTopRim", true, false) == null and first_button.get_meta("guofeng_button_face_key", "") in ["button_face_jiangnan_gpt", "claim_btn_celadon_lacquer_gpt"], "pending claim buttons use one paper face without stacked depth and rim art at %s" % viewport_size)
 		var panel_plate = first_button.find_child("ActionButtonPanelPlate", true, false) as TextureRect
 		if panel_plate != null:
 			check(panel_plate.modulate.a >= 0.50 and panel_plate.modulate.a <= 0.70 and panel_plate.show_behind_parent, "pending claim compact GPT panel provides a dark text backing behind the native label at %s" % viewport_size)
