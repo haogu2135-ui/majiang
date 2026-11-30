@@ -246,6 +246,9 @@ const GPT_ILLUSTRATION_ASSET_PATHS := {
 	"seat_active_jade_gold_glow_gpt": "res://assets/illustrations/seat_active_jade_gold_glow_gpt.png",
 	"hand_prompt_jade_ribbon_gpt": "res://assets/illustrations/hand_prompt_jade_ribbon_gpt.png",
 	"meld_inlay_feathered_mat_gpt": "res://assets/illustrations/meld_inlay_feathered_mat_gpt.png",
+	"dealer_seal_cinnabar_carved_gpt": "res://assets/illustrations/dealer_seal_cinnabar_carved_gpt.png",
+	"top_hud_vertical_divider_gpt": "res://assets/illustrations/top_hud_vertical_divider_gpt.png",
+	"table_felt_brocade_aura_gpt": "res://assets/illustrations/table_felt_brocade_aura_gpt.png",
 	"river_last_discard_ring_gpt": "res://assets/illustrations/river_last_discard_ring_gpt.png",
 	"loading_emblem_halo_gpt": "res://assets/illustrations/loading_emblem_halo_gpt.png",
 	"loading_scene_gpt_backdrop": "res://assets/illustrations/loading_scene_gpt_backdrop.png",
@@ -2155,6 +2158,20 @@ func add_battle_background(parent: Control) -> void:
 			felt_vignette.modulate = Color(1.0, 1.0, 1.0, 0.50)
 			apply_rect(felt_vignette, rect_full(0.015, 0.025, 0.985, 0.975))
 			parent.add_child(felt_vignette)
+		var felt_brocade_tex := guofeng_table_felt_brocade_aura_texture()
+		if felt_brocade_tex != null and not high_contrast_enabled:
+			# Wave 19: whisper-subtle Song cloud-water brocade silk watermark woven across
+			# the emerald felt so the tabletop feels hand-crafted without lowering tile contrast.
+			var felt_brocade := TextureRect.new()
+			felt_brocade.name = "BattleFeltBrocadeOverlay"
+			felt_brocade.texture = felt_brocade_tex
+			felt_brocade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			felt_brocade.stretch_mode = TextureRect.STRETCH_SCALE
+			felt_brocade.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			felt_brocade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			felt_brocade.modulate = Color(1.0, 0.98, 0.90, 0.36)
+			apply_rect(felt_brocade, rect_full(0.025, 0.040, 0.975, 0.960))
+			parent.add_child(felt_brocade)
 		var brass_tex := guofeng_table_corner_brass_texture()
 		if brass_tex != null and not high_contrast_enabled:
 			var brass_host := TextureRect.new()
@@ -5389,6 +5406,20 @@ func guofeng_hand_prompt_jade_ribbon_texture() -> Texture2D:
 
 func guofeng_meld_inlay_feathered_mat_texture() -> Texture2D:
 	return optional_gpt_illustration_texture("meld_inlay_feathered_mat_gpt")
+
+
+# Wave 19: GPT-authored final battle polish (carved cinnabar dealer square seal,
+# top HUD vertical bronze ruyi dividers, whisper-subtle felt Song brocade watermark).
+func guofeng_dealer_seal_cinnabar_carved_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("dealer_seal_cinnabar_carved_gpt")
+
+
+func guofeng_top_hud_vertical_divider_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("top_hud_vertical_divider_gpt")
+
+
+func guofeng_table_felt_brocade_aura_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("table_felt_brocade_aura_gpt")
 
 
 # Wave 17: GPT-authored overall-UI chrome (secondary page walnut-gold frame,

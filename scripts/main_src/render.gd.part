@@ -12599,43 +12599,11 @@ func draw_discards(parent: Control, render_context: Dictionary = {}) -> void:
 				tile_node.set_meta("discard_page_state", latest_page_state)
 				set_ui_full_text(tile_node, tile_node.tooltip_text, str(tile_semantics.get("full_text", tile_node.tooltip_text)))
 				tile_node.set_meta("accessible_name", str(tile_semantics.get("accessible_name", tile_node.tooltip_text)))
-				if is_standing_hand and hint_badge == "摸" and not highlighted and not high_contrast_enabled:
-			var drawn_aura_tex := guofeng_tile_select_gold_aura_texture()
-			if drawn_aura_tex != null and drawn_aura_tex == optional_gpt_illustration_texture("tile_select_aura_v2_gpt"):
-				var drawn_shimmer := TextureRect.new()
-				drawn_shimmer.name = "TileDrawnEdgeShimmer"
-				drawn_shimmer.texture = drawn_aura_tex
-				drawn_shimmer.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-				drawn_shimmer.stretch_mode = TextureRect.STRETCH_SCALE
-				drawn_shimmer.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-				drawn_shimmer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				drawn_shimmer.z_index = 10
-				drawn_shimmer.self_modulate = Color(0.92, 0.98, 0.80, 0.34)
-				apply_rect(drawn_shimmer, rect_full(-0.125, -0.098, 1.125, 1.106))
-				if standing_marker_crest > 0.0:
-					drawn_shimmer.offset_top -= standing_marker_crest
-				visual_parent.add_child(drawn_shimmer)
-		if highlighted:
+				if highlighted:
 					tile_node.tooltip_text += " · 刚打出 · 当前最后一张牌"
 					tile_node.set_meta("latest_discard_visual_owner", "LastDiscardFocusMarker")
 				grid.add_child(tile_node)
-				if is_standing_hand and hint_badge == "摸" and not highlighted and not high_contrast_enabled:
-			var drawn_aura_tex := guofeng_tile_select_gold_aura_texture()
-			if drawn_aura_tex != null and drawn_aura_tex == optional_gpt_illustration_texture("tile_select_aura_v2_gpt"):
-				var drawn_shimmer := TextureRect.new()
-				drawn_shimmer.name = "TileDrawnEdgeShimmer"
-				drawn_shimmer.texture = drawn_aura_tex
-				drawn_shimmer.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-				drawn_shimmer.stretch_mode = TextureRect.STRETCH_SCALE
-				drawn_shimmer.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-				drawn_shimmer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				drawn_shimmer.z_index = 10
-				drawn_shimmer.self_modulate = Color(0.92, 0.98, 0.80, 0.34)
-				apply_rect(drawn_shimmer, rect_full(-0.125, -0.098, 1.125, 1.106))
-				if standing_marker_crest > 0.0:
-					drawn_shimmer.offset_top -= standing_marker_crest
-				visual_parent.add_child(drawn_shimmer)
-		if highlighted:
+				if highlighted:
 					tile_node.name = "RecentDiscardTile_%d" % seat
 					tile_node.z_index = 9
 					mark_ui_optimization(tile_node, "F-259")
@@ -13266,6 +13234,35 @@ func draw_game_top_hud(parent: Control) -> void:
 		mark_ui_optimization(connection_surface, "F-561")
 	if mode == "offline":
 		draw_top_hud_hand_progress(hud)
+	if not high_contrast_enabled:
+		var vdiv_tex := guofeng_top_hud_vertical_divider_texture()
+		if vdiv_tex != null:
+			# Wave 19: two slender antique-bronze ruyi vertical dividers separating the
+			# left/center/right header zones cleanly inside open Xuan-paper gutters.
+			var vdiv_specs := [
+				["TopHudVerticalDividerLeft", 0.276 if mode == "offline" else 0.286],
+				["TopHudVerticalDividerRight", 0.578 if mode == "offline" else 0.658],
+			]
+			var vdiv_half_w := 6.0 if wide_top_hud else 5.0
+			for spec in vdiv_specs:
+				var vdiv := TextureRect.new()
+				vdiv.name = str(spec[0])
+				vdiv.texture = vdiv_tex
+				vdiv.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				vdiv.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+				vdiv.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+				vdiv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				vdiv.modulate = Color(1.0, 1.0, 1.0, 0.84)
+				var ax := float(spec[1])
+				vdiv.anchor_left = ax
+				vdiv.anchor_right = ax
+				vdiv.anchor_top = 0.14
+				vdiv.anchor_bottom = 0.86
+				vdiv.offset_left = -vdiv_half_w
+				vdiv.offset_right = vdiv_half_w
+				vdiv.offset_top = 0.0
+				vdiv.offset_bottom = 0.0
+				hud.add_child(vdiv)
 
 	# 离线战斗中分数已在四家座位卡常驻显示，顶部不再重复铺一整条分数面板。
 	if mode != "offline":
@@ -13724,8 +13721,10 @@ func draw_hand(parent: Control) -> void:
 			prompt_bg.modulate = Color(1.0, 1.0, 1.0, 0.68)
 			var prompt_right := 0.460 if hand_has_pending_claim_window else 0.988
 			apply_rect(prompt_bg, rect_full(0.012, header_top, prompt_right, header_bottom))
-			prompt_bg.offset_top = -1.0
-			prompt_bg.offset_bottom = 1.0
+			# Wave 19: tighten vertical offsets so prompt glyphs sit dead-centered between
+			# the two fine gold hairlines with ~4px clean green felt above standing tiles.
+			prompt_bg.offset_top = 2.0 if wide_hand_rail else 3.0
+			prompt_bg.offset_bottom = -1.0 if wide_hand_rail else -1.5
 			tray.add_child(prompt_bg)
 
 	# 新手提示：仅在首次出牌和收尾 checkpoint 展示；完成/跳过后永久收起。
@@ -18026,10 +18025,15 @@ func draw_seat(parent: Control, seat: int, rect: Rect2, side: String, seat_threa
 		dealer_seal_plate.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		dealer_seal_plate.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		dealer_seal_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var seal_tex := guofeng_cinnabar_seal_texture("dealer")
+		var dealer_carved_tex := guofeng_dealer_seal_cinnabar_carved_texture() if not high_contrast_enabled else null
+		var seal_tex := dealer_carved_tex if dealer_carved_tex != null else guofeng_cinnabar_seal_texture("dealer")
 		if seal_tex != null:
 			dealer_seal_plate.texture = seal_tex
-			dealer_seal_plate.self_modulate = Color(1.08, 1.04, 1.02, 1.0)
+			if dealer_carved_tex != null:
+				dealer_seal_plate.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+				dealer_seal_plate.self_modulate = Color.WHITE
+			else:
+				dealer_seal_plate.self_modulate = Color(1.08, 1.04, 1.02, 1.0)
 		else:
 			dealer_seal_plate.texture = gpt_center_crop_texture(optional_gpt_illustration_texture("menu_ink_primary"), "dealer_seal_paper_chip", 0.20)
 			dealer_seal_plate.self_modulate = Color(0.88, 0.24, 0.16, 0.98)
@@ -23456,22 +23460,6 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 	if frame != null:
 		frame.add_child(tile_body)
 		apply_centered_rect(tile_body, Vector2(0.5, 0.5), size)
-		if is_standing_hand and hint_badge == "摸" and not highlighted and not high_contrast_enabled:
-			var drawn_aura_tex := guofeng_tile_select_gold_aura_texture()
-			if drawn_aura_tex != null and drawn_aura_tex == optional_gpt_illustration_texture("tile_select_aura_v2_gpt"):
-				var drawn_shimmer := TextureRect.new()
-				drawn_shimmer.name = "TileDrawnEdgeShimmer"
-				drawn_shimmer.texture = drawn_aura_tex
-				drawn_shimmer.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-				drawn_shimmer.stretch_mode = TextureRect.STRETCH_SCALE
-				drawn_shimmer.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-				drawn_shimmer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				drawn_shimmer.z_index = 10
-				drawn_shimmer.self_modulate = Color(0.92, 0.98, 0.80, 0.34)
-				apply_rect(drawn_shimmer, rect_full(-0.125, -0.098, 1.125, 1.106))
-				if standing_marker_crest > 0.0:
-					drawn_shimmer.offset_top -= standing_marker_crest
-				visual_parent.add_child(drawn_shimmer)
 		if highlighted:
 			frame.clip_contents = false
 			tile_body.clip_contents = false
