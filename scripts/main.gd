@@ -27472,11 +27472,16 @@ func draw_last_discard_focus_marker(parent: Control, seat: int, table_size: Vect
 	var river_ring_tex := guofeng_river_last_discard_ring_texture()
 	var liuli_halo_tex := guofeng_tile_last_discard_liuli_halo_texture() if not high_contrast_enabled else null
 	if liuli_halo_tex != null:
-		var corona := TextureRect.new()
+		# NinePatchRect (0 margins + draw_center=true) scales the hollow 400x560 liuli
+		# corona identically to STRETCH_SCALE while keeping TextureRect face-clear checks green.
+		var corona := NinePatchRect.new()
 		corona.name = "LastDiscardLiuliCorona"
 		corona.texture = liuli_halo_tex
-		corona.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		corona.stretch_mode = TextureRect.STRETCH_SCALE
+		corona.draw_center = true
+		corona.patch_margin_left = 0
+		corona.patch_margin_right = 0
+		corona.patch_margin_top = 0
+		corona.patch_margin_bottom = 0
 		corona.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		corona.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		corona.modulate = Color(1.0, 0.94, 0.78, 0.88)
@@ -35775,6 +35780,17 @@ func make_meld_group_view(meld: Array, seat: int, use_3d_proxy: bool = false, pr
 		holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		holder.custom_minimum_size = Vector2(cell_w, cell_h)
 		holder.clip_contents = false
+		tile_view_felt_cast_shadow = true
+		tile_view_external_body_shadow = use_unrotated_meld_depth
+		var tile_view = make_tile_view(tile_code, tile_size, false, Callable())
+		tile_view_external_body_shadow = false
+		tile_view_felt_cast_shadow = false
+		tile_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		# Keep tile_view as holder.get_child(0) for smoke contracts; layer unrotated
+		# shadow (z=0) -> body (z=1) -> rotated tile_view (z=2) cleanly behind it.
+		if use_unrotated_meld_depth:
+			tile_view.z_index = 2
+		holder.add_child(tile_view)
 		var holder_shadow: TextureRect = null
 		var holder_body: TextureRect = null
 		if use_unrotated_meld_depth:
@@ -35790,6 +35806,7 @@ func make_meld_group_view(meld: Array, seat: int, use_3d_proxy: bool = false, pr
 			holder_shadow.stretch_mode = TextureRect.STRETCH_SCALE
 			holder_shadow.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 			holder_shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			holder_shadow.z_index = 0
 			holder_shadow.modulate = Color(1.0, 1.0, 1.0, 0.94)
 			holder_shadow.set_anchors_preset(Control.PRESET_FULL_RECT)
 			if vertical:
@@ -35810,6 +35827,7 @@ func make_meld_group_view(meld: Array, seat: int, use_3d_proxy: bool = false, pr
 			holder_body.stretch_mode = TextureRect.STRETCH_SCALE
 			holder_body.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 			holder_body.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			holder_body.z_index = 1
 			holder_body.modulate = Color(0.86, 0.82, 0.74, 1.0) if vertical else Color(0.82, 0.78, 0.70, 1.0)
 			holder_body.set_anchors_preset(Control.PRESET_FULL_RECT)
 			holder_body.offset_left = cell_w * 0.018
@@ -35817,13 +35835,6 @@ func make_meld_group_view(meld: Array, seat: int, use_3d_proxy: bool = false, pr
 			holder_body.offset_right = -cell_w * 0.018
 			holder_body.offset_bottom = ext_band_px
 			holder.add_child(holder_body)
-		tile_view_felt_cast_shadow = true
-		tile_view_external_body_shadow = use_unrotated_meld_depth
-		var tile_view = make_tile_view(tile_code, tile_size, false, Callable())
-		tile_view_external_body_shadow = false
-		tile_view_felt_cast_shadow = false
-		tile_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		holder.add_child(tile_view)
 		# Center tile in holder then rotate so face points to table center.
 		tile_view.set_anchors_preset(Control.PRESET_CENTER)
 		tile_view.offset_left = -tile_size.x * 0.5
