@@ -256,6 +256,8 @@ const GPT_ILLUSTRATION_ASSET_PATHS := {
 	"dealer_seal_cinnabar_carved_gpt": "res://assets/illustrations/dealer_seal_cinnabar_carved_gpt.png",
 	"top_hud_vertical_divider_gpt": "res://assets/illustrations/top_hud_vertical_divider_gpt.png",
 	"table_felt_brocade_aura_gpt": "res://assets/illustrations/table_felt_brocade_aura_gpt.png",
+	"table_rim_inner_shadow_gpt": "res://assets/illustrations/table_rim_inner_shadow_gpt.png",
+	"yaku_chip_carved_jade_gpt": "res://assets/illustrations/yaku_chip_carved_jade_gpt.png",
 	"river_last_discard_ring_gpt": "res://assets/illustrations/river_last_discard_ring_gpt.png",
 	"loading_emblem_halo_gpt": "res://assets/illustrations/loading_emblem_halo_gpt.png",
 	"loading_scene_gpt_backdrop": "res://assets/illustrations/loading_scene_gpt_backdrop.png",
@@ -2179,6 +2181,20 @@ func add_battle_background(parent: Control) -> void:
 			felt_brocade.modulate = Color(1.0, 0.98, 0.90, 0.36)
 			apply_rect(felt_brocade, rect_full(0.025, 0.040, 0.975, 0.960))
 			parent.add_child(felt_brocade)
+		var rim_shadow_tex := guofeng_table_rim_inner_shadow_texture()
+		if rim_shadow_tex != null and not high_contrast_enabled:
+			# Wave 20: hollow GPT inner-recess cast shadow hugging the exact inner bevel
+			# of the carved rosewood rim so the emerald felt reads deeply sunken inside.
+			var rim_shadow := TextureRect.new()
+			rim_shadow.name = "BattleTableRimInnerShadow"
+			rim_shadow.texture = rim_shadow_tex
+			rim_shadow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			rim_shadow.stretch_mode = TextureRect.STRETCH_SCALE
+			rim_shadow.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			rim_shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			rim_shadow.modulate = Color(1.0, 1.0, 1.0, 0.78)
+			apply_rect(rim_shadow, rect_full(0.0155, 0.0275, 0.9845, 0.9725))
+			parent.add_child(rim_shadow)
 		var brass_tex := guofeng_table_corner_brass_texture()
 		if brass_tex != null and not high_contrast_enabled:
 			var brass_host := TextureRect.new()
@@ -5453,6 +5469,15 @@ func guofeng_top_hud_vertical_divider_texture() -> Texture2D:
 
 func guofeng_table_felt_brocade_aura_texture() -> Texture2D:
 	return optional_gpt_illustration_texture("table_felt_brocade_aura_gpt")
+
+
+# Wave 20: GPT hollow inner-recess shadow under wooden table rim + carved porcelain-jade yaku chip.
+func guofeng_table_rim_inner_shadow_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("table_rim_inner_shadow_gpt")
+
+
+func guofeng_yaku_chip_carved_jade_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("yaku_chip_carved_jade_gpt")
 
 
 # Wave 17: GPT-authored overall-UI chrome (secondary page walnut-gold frame,
