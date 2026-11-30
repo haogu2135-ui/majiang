@@ -20244,7 +20244,7 @@ func draw_table_log(parent: Control) -> void:
 	if not high_contrast_enabled:
 		var ledger_rule_tex := guofeng_overall_section_rule_gold_texture()
 		if ledger_rule_tex == null:
-			ledger_rule_tex = guofeng_modal_header_divider_gold_texture()
+			ledger_rule_tex = guofeng_modal_header_divider_texture()
 		if ledger_rule_tex != null:
 			# Wave 20: whisper-fine antique-gold rule separating header title/count from the latest event row.
 			var ledger_divider := TextureRect.new()
