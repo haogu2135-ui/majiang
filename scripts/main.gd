@@ -25813,7 +25813,9 @@ func draw_discards(parent: Control, render_context: Dictionary = {}) -> void:
 				var tile_semantics := discard_river_tile_semantics(seat, source_index, tile_code, highlighted, latest_page_state)
 				# The single river focus marker owns the latest-discard frame; keep the
 				# authored face clean instead of stacking a second per-tile frame.
+				tile_view_felt_cast_shadow = true
 				var tile_node = make_tile_view(tile_code, tile_size, false, Callable(), false)
+				tile_view_felt_cast_shadow = false
 				# Keep each river face at the measured authored size. The grid may add
 				# empty gutter, but must not stretch one face differently from its peers.
 				tile_node.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -27078,7 +27080,9 @@ func draw_hand(parent: Control) -> void:
 				human_discard(index)
 			else:
 				send_online_discard_by_identity(online_identity, tile, "打出%s" % tile_label(tile))
+		tile_view_felt_cast_shadow = true
 		var tile_node = make_tile_view(tile, Vector2(tile_width, tile_height), clickable, callback, highlighted, risk, hint_badge)
+		tile_view_felt_cast_shadow = false
 		tile_node.name = "HandTile_%02d_%s" % [i, tile]
 		tile_node.set_meta("visual_focus_gutter_px", 6.0)
 		tile_node.set_meta("visual_animation_boundary", "hand_tile_stage")
@@ -35469,7 +35473,9 @@ func make_meld_group_view(meld: Array, seat: int, use_3d_proxy: bool = false, pr
 		holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		holder.custom_minimum_size = Vector2(cell_w, cell_h)
 		holder.clip_contents = false
+		tile_view_felt_cast_shadow = true
 		var tile_view = make_tile_view(tile_code, tile_size, false, Callable())
+		tile_view_felt_cast_shadow = false
 		tile_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		holder.add_child(tile_view)
 		# Center tile in holder then rotate so face points to table center.
@@ -36488,6 +36494,7 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 		# Wave 15 r2: visible front side wall (ivory over jade) of a face-up tile.
 		var lying_band_px: float = clampf(size.y * 0.19, 3.5, 10.0) if lying_body_tex != null else 0.0
 		var standing_crest_px: float = clampf(size.y * 0.12, 6.0, 11.0) if is_standing_hand else 0.0
+		var felt_cast_shadow := tile_view_felt_cast_shadow
 		var lifted_shadow := guofeng_tile_lifted_cast_shadow_texture() if (is_standing_hand and highlighted) else null
 		var soft_shadow := lifted_shadow if lifted_shadow != null else guofeng_tile_soft_shadow_texture()
 		var using_soft_shadow := soft_shadow != null and (soft_shadow == lifted_shadow or soft_shadow == optional_gpt_illustration_texture("tile_soft_shadow_gpt"))
@@ -36501,7 +36508,7 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 			contact_shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			contact_shadow.set_anchors_preset(Control.PRESET_FULL_RECT)
 			if using_soft_shadow:
-				contact_shadow.modulate = Color(1.0, 1.0, 1.0, 0.92 if lifted_shadow != null else (0.96 if is_standing_hand else (1.0 if lying_body_tex != null else (0.68 if not lightweight_static_tile else 0.62))))
+				contact_shadow.modulate = Color(1.0, 1.0, 1.0, 0.92 if lifted_shadow != null else ((0.96 if felt_cast_shadow else 0.84) if is_standing_hand else ((1.0 if felt_cast_shadow else 0.68) if lying_body_tex != null else (0.68 if not lightweight_static_tile else 0.62))))
 				if lifted_shadow != null:
 					var sh_x := clampf(size.x * 0.145, 4.0, 10.2)
 					var sh_y := clampf(size.y * 0.165, 6.0, 14.5)
@@ -36509,6 +36516,20 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 					contact_shadow.offset_top = -bleed.y - sh_y * 0.25
 					contact_shadow.offset_right = bleed.x + sh_x * 1.15
 					contact_shadow.offset_bottom = bleed.y + sh_y * 1.45
+				elif is_standing_hand and not felt_cast_shadow:
+					var sh_x := clampf(size.x * 0.095, 2.8, 7.2)
+					var sh_y := clampf(size.y * 0.095, 3.6, 8.2)
+					contact_shadow.offset_left = -bleed.x - sh_x * 0.68
+					contact_shadow.offset_top = -bleed.y - sh_y * 0.55
+					contact_shadow.offset_right = bleed.x + sh_x * 1.05
+					contact_shadow.offset_bottom = bleed.y + sh_y
+				elif not felt_cast_shadow:
+					var sh_x := clampf(size.x * 0.090, 2.0, 5.8)
+					var sh_y := clampf(size.y * 0.125, 3.2, 8.0)
+					contact_shadow.offset_left = -bleed.x - sh_x * 0.52
+					contact_shadow.offset_top = -bleed.y + sh_y * 0.18 + lying_band_px * 0.45
+					contact_shadow.offset_right = bleed.x + sh_x * 1.02
+					contact_shadow.offset_bottom = bleed.y + sh_y * 1.24 + lying_band_px
 				elif is_standing_hand:
 					# The GPT shadow's dark core is its central ~60%, so the rect is
 					# displaced toward the lower right (key light top-left) to let the

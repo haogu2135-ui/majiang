@@ -650,6 +650,9 @@ var tile_asset_errors: Array = []
 var icon_textures: Dictionary = {}
 var animation_specs: Dictionary = {}
 var tile_back: Texture2D
+# Wave 15: set only around battle-felt make_tile_view calls (hand/river/melds)
+# so the displaced cast shadow never smudges tiles on paper panels.
+var tile_view_felt_cast_shadow := false
 # Legacy helper aliases retained for smoke-test and extension compatibility.
 # The active table renderer uses Commercial3DStage textures directly.
 var felt_texture: Texture2D
@@ -2100,6 +2103,20 @@ func add_battle_background(parent: Control) -> void:
 			table_mat.set_shader_parameter("shadow_tint", Vector3(0.015, 0.045, 0.035))
 			table.material = table_mat
 			table.set_meta("cinematic_lighting_shader", true)
+		var felt_vignette_tex := guofeng_table_felt_ambient_vignette_texture()
+		if felt_vignette_tex != null and not high_contrast_enabled:
+			# Wave 15: GPT overhead-lamp falloff over the whole felt (inside the wooden
+			# rim) so the light pool fades continuously instead of stopping at a box.
+			var felt_vignette := TextureRect.new()
+			felt_vignette.name = "BattleFeltAmbientVignette"
+			felt_vignette.texture = felt_vignette_tex
+			felt_vignette.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			felt_vignette.stretch_mode = TextureRect.STRETCH_SCALE
+			felt_vignette.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+			felt_vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			felt_vignette.modulate = Color(1.0, 1.0, 1.0, 0.50)
+			apply_rect(felt_vignette, rect_full(0.015, 0.025, 0.985, 0.975))
+			parent.add_child(felt_vignette)
 		var brass_tex := guofeng_table_corner_brass_texture()
 		if brass_tex != null and not high_contrast_enabled:
 			var brass_host := TextureRect.new()
