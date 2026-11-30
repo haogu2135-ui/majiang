@@ -1,0 +1,38 @@
+# Wave 17 Tile Materiality, Battle Chrome & Overall UI Asset Provenance (2026-11-30)
+
+All Wave 17 visual assets were generated via `gpt-image-2` (configured via `.gateway.env`) and post-processed (magenta chroma-key with despill, white/black luminance-to-alpha lighting/shadow extraction, rounded tile silhouette masking, hollow center punch-out, edge feathering, and mipmapped Godot import with `mipmaps/generate=true`) from `build/qa/art_candidates_wave17_20261130/`.
+
+## Wave 17 (`tiles-2`) — Deep Imperial Jade Spine, Felt Ground Shadows, Lifted Halo & Status Jewel Bar (5 assets)
+
+| Asset | Dimensions | Purpose | SHA-256 |
+| --- | --- | --- | --- |
+| `assets/illustrations/tile_standing_jade_shell_v2_gpt.png` | `400x560` RGBA | Standing hand tile pedestal (`TileJadePedestal`) with deep imperial jade green curved top spine, subtle natural jade veining, warm champagne-gold top bevel ridge, and warm ivory bone body matching `tile_back_jade_ivory_gpt` | `61854b875a33eb6ee9cedafb299efc6bc52f81f579b460cbc2f7f14a7cd5aae3` |
+| `assets/illustrations/tile_lying_felt_shadow_gpt.png` | `400x560` RGBA | Shadow-only felt contact occlusion crease & soft directional penumbra (`TileContactShadow`) for lying river discards and horizontal/vertical melds; strictly gated on `tile_view_felt_cast_shadow == true` so settlement/rules light-paper tiles stay clean | `3aa80c5ac36e98e701f148a8df20cecedb7bb668d9005a7f65ede573727c86f9` |
+| `assets/illustrations/tile_lifted_cast_shadow_v2_gpt.png` | `400x560` RGBA | Elevated drop shadow cast downward-right onto the rosewood hand tray groove beneath highlighted/lifted standing tiles (`TileContactShadow`) | `622880764c326456a699fa2327b257340d5025d5f8e3fdee31ff65c6f36e4480` |
+| `assets/illustrations/tile_select_aura_v2_gpt.png` | `400x560` RGBA | Light-only hollow luminous outer rim halo (`TileGoldRimFrame`, `TileHoverGlow`, `TileDangerOuterRim`) with 100% transparent center (zero tile-face overlap), anchor-aligned across 960/1280/1920 to wrap the full tile including its deep jade spine for selected gold, recommend (`荐`), danger-confirm (`确认`), and un-lifted high-risk (`高`) states | `2af2ffcea0e59f5d01b28d5d31bec9604fe27bb50cf9541542ffd83a4316db72` |
+| `assets/illustrations/tile_status_jewel_bar_gpt.png` | `256x64` RGBA | Carved bevelled porcelain-jade lozenge indicator bar (`TileStatusFill` inside `TileStatusRoute`) placed strictly beneath hand tiles for risk/recommend/confirm semantics while keeping tile face glyphs 100% unobstructed | `eefac15e8d82ca5e28cdb6a2478322ee83b93290b07520686a24d6eb818a7825` |
+
+- Wave 17 tiles scripts, manifest & review crops: `build/qa/art_candidates_wave17_20261130/gen_wave17.py`, `build/qa/art_candidates_wave17_20261130/postprocess_wave17.py`, `build/qa/art_candidates_wave17_20261130/processed/manifest.json`, `build/qa/ui_review/wave17_20261130/w17_candidates_preview.jpg`
+
+## Wave 17 (`table`) — Battle Cards, Carved Action Dock, Mini Jade Plaques & Song River Brocade Mat (4 assets)
+
+| Asset | Dimensions | Purpose | SHA-256 |
+| --- | --- | --- | --- |
+| `assets/illustrations/card_frame_rosewood_gold_gpt.png` | `320x199` RGBA | Hollow nine-sliced slim dark-walnut rosewood & antique-gold hairline frame with miniature gilded ruyi corners (`patch_margin=16`, `draw_center=false`) framing `TableLogRim` (`TableLogLedgerPanel`), `PendingClaimContextFrame`, `PendingClaimTimerFrame`, `AdvisorBorderBox` (`AdvisorPanel`), plus reused by `overall` across secondary cards | `a85b033855984ae08071ffa796617a0dac4c4cb48568e6d81ad0626776bb1157` |
+| `assets/illustrations/battle_dock_carved_lacquer_gpt.png` | `1024x306` RGBA | Nine-sliced carved dark walnut-rosewood bezel with antique-brass inlay, gilded ruyi corner brackets, and dark imperial-jade floral brocade lacquer interior (`ActionButtonDock`, `84px @ 0.24` scale) replacing flat dark dock fill | `cb0acdc06e8ed63d9369fba19b3f1954c1c6c5edcb2c2c4a1f9807c67abb2f0f` |
+| `assets/illustrations/mini_jade_plaque_btn_gpt.png` | `320x159` RGBA | Nine-sliced miniature satin imperial-jade lacquer micro-plaque with slim dark-rosewood & antique-gold hairline bezel (`36px @ 0.28` scale) for `DiscardRiverArchiveButton_*` (「查看更早 / 回到最新」) and `MeldLaneArchiveButton_*` (「副露 1/2」) | `7220bcf26000746a10b65747f09ea28ae2c9006a3a3d90b542ff71684bef7002` |
+| `assets/illustrations/battle_river_inlay_mat_w17_gpt.png` | `512x256` RGBA | Nine-sliced low-contrast dark-emerald Song silk-brocade mat with recessed double antique-gold hairline and geometric huiwen corner frets (`40x36` margins) for `DiscardRiverInlayFrame_*` and `MeldAreaInlayMat_*` | `c0e9e44b5637d9f7387f772976dd8298db55b1a8aeb6896b998353770e554c3a` |
+
+- Wave 17 table scripts, manifest & preview: `build/qa/art_candidates_wave17_20261130/gen_table_wave17.py`, `build/qa/art_candidates_wave17_20261130/postprocess_table_wave17.py`, `build/qa/art_candidates_wave17_20261130/processed/manifest_table.json`, `build/qa/art_candidates_wave17_20261130/w17_table_preview.jpg`
+
+## Wave 17 (`overall`) — Secondary Page Walnut-Gold Frame, Scroll Header, Toast Plaque & Home Menu Rosewood Bar (4 assets)
+
+| Asset | Dimensions | Purpose | SHA-256 |
+| --- | --- | --- | --- |
+| `assets/illustrations/overall_page_frame_walnut_gold_gpt.png` | `512x512` RGBA | Hollow nine-sliced carved dark walnut-rosewood & antique-gold hairline architectural frame with compact gilded ruyi corners (`44px @ 0.48–0.60`, `draw_center=false`) framing `make_guofeng_secondary_page` (Rules, Stats, Achievements, Online Lobby, Daily Login, Replay Import), Shop (`ShopCabinetFrontPanel`), and modals (`SettingsPanelChamferBorder`, `ExitConfirmFrameBorder`, `ChatPanelFrameBorder`, `UpdateDialogPanel`, `DiagnosticDialogPanel`, `TelemetryDataSheetCard`, `LoadingCenterPanel`, `ToastDetailPanel`) | `7f887f85c743aed07b8fd50de5c993e2d67df7b464986f27cbb6f1fe3f5a390a` |
+| `assets/illustrations/overall_page_header_scroll_gpt.png` | `1536x176` RGBA | Panoramic warm Xuan-paper silk scroll header band with delicate high-key Jiangnan willow/bamboo ink-wash corners and carved walnut-rosewood + antique-gold bottom dividing moulding (`attach_guofeng_header_scroll_band`) across Rules, Stats, Achievements, Shop, Online Lobby, Daily Login, Replay Import, and Exit Confirm | `e47059566ce4d17dad5254b7a944b3b886ff4ba9fc20fff6519f5fa4b08a6b4b` |
+| `assets/illustrations/overall_toast_scroll_plaque_gpt.png` | `1024x187` RGBA | Nine-sliced carved walnut-rosewood & double antique-gold scrolled notification plaque with brass scroll-roller end-caps and bright Xuan-paper reading center (`48px @ 0.22`, `draw_center=true`) wired into floating non-HC toasts in `show_toast` & `reflow_active_toast` (preserving `settings_readable_gpt` `AtlasTexture`, inline shop footer, and HC mode) | `c086e2aefc8c2cee89c3eafce96bcc82b58e53462256af82711726dc27c217a1` |
+| `assets/illustrations/overall_menu_footer_rosewood_gpt.png` | `1024x131` RGBA | Nine-sliced carved dark walnut-rosewood bezel with antique-gold hairline, gilded ruyi corners, and deep imperial-jade-ebony satin lacquer interior (`52/32px @ 0.36`) wired to `MenuFooterBackplate` and `MenuQuickActionNavBackdrop` on `01_menu` (non-HC) | `be46d2ae3d6f9e8e2a37ce5548cfbc8b82b46f3bc4b440c55a95c47e1a053358` |
+
+- Wave 17 overall scripts, manifest & preview: `build/qa/art_candidates_wave17_20261130/gen_overall_wave17.py`, `build/qa/art_candidates_wave17_20261130/postprocess_overall_wave17.py`, `build/qa/art_candidates_wave17_20261130/processed/manifest_overall.json`, `build/qa/art_candidates_wave17_20261130/w17_overall_preview.jpg`
+- Constraints upheld: Zero programmatic UI drawing (`ColorRect` / `StyleBoxFlat` / `Image.fill`), pure 2D untinted `assets/tiles/*.png`, high-contrast mode preserved, version locked at `1.0.180`.
