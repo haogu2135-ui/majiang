@@ -14579,6 +14579,10 @@ func draw_actions(parent: Control) -> void:
 				var lobby_slate_edges := lobby_face.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
 				if lobby_slate_edges != null:
 					lobby_slate_edges.self_modulate = Color.WHITE
+				var lobby_ivory := Color(0.97, 0.94, 0.84)
+				lobby_button.set_meta("guofeng_button_font_color", lobby_ivory)
+				for state in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color", "font_hover_pressed_color"]:
+					lobby_button.add_theme_color_override(state, lobby_ivory)
 			else:
 				lobby_face.self_modulate = Color(0.76, 0.78, 0.74, 0.92)
 				var lobby_edges := lobby_face.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
