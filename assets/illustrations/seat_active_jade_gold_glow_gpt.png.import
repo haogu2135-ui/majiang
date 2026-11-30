@@ -2,6 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://dh5s87mndx3ku"
+path="res://.godot/imported/seat_active_jade_gold_glow_gpt.png-8fbfb7169cd089e7a5a8fdc3888bd671.ctex"
 metadata={
 "vram_texture": false
 }
@@ -9,6 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/illustrations/seat_active_jade_gold_glow_gpt.png"
+dest_files=["res://.godot/imported/seat_active_jade_gold_glow_gpt.png-8fbfb7169cd089e7a5a8fdc3888bd671.ctex"]
 
 [params]
 

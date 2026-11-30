@@ -5379,6 +5379,78 @@ func guofeng_overall_menu_footer_rosewood_texture() -> Texture2D:
 	return optional_gpt_illustration_texture("overall_menu_footer_rosewood_gpt")
 
 
+# Wave 18: GPT-authored overall inner-card silk plate, carved imperial-jade
+# featured card/keycap, and antique-gold section rule divider.
+func guofeng_overall_inner_card_silk_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("overall_inner_card_silk_gpt")
+
+
+func guofeng_overall_featured_card_jade_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("overall_featured_card_jade_gpt")
+
+
+func guofeng_overall_section_rule_gold_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("overall_section_rule_gold_gpt")
+
+
+func apply_guofeng_silk_card_plate(plate: TextureRect, slice_scale: float = 0.36, tint: Color = Color.WHITE, keep_plate_texture: bool = false, preserve_plate_modulate: bool = false) -> bool:
+	if plate == null or high_contrast_enabled:
+		return false
+	var silk_tex := guofeng_overall_inner_card_silk_texture()
+	if silk_tex == null:
+		return false
+	configure_guofeng_button_slice(plate, true, 52, slice_scale, silk_tex, keep_plate_texture)
+	if preserve_plate_modulate:
+		plate.self_modulate = Color.WHITE
+	var edges := plate.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
+	if edges != null:
+		edges.draw_center = true
+		edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		edges.self_modulate = tint
+	return true
+
+
+func apply_guofeng_featured_jade_plate(plate: TextureRect, slice_scale: float = 0.34, tint: Color = Color.WHITE) -> bool:
+	if plate == null or high_contrast_enabled:
+		return false
+	var jade_tex := guofeng_overall_featured_card_jade_texture()
+	if jade_tex == null:
+		return false
+	configure_guofeng_button_slice(plate, true, 56, slice_scale, jade_tex, false)
+	var edges := plate.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
+	if edges != null:
+		edges.patch_margin_top = 42
+		edges.patch_margin_bottom = 42
+		edges.draw_center = true
+		edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		edges.self_modulate = tint
+	return true
+
+
+func add_guofeng_section_rule(parent: Control, rule_name: String, rect: Rect2, alpha: float = 0.90) -> TextureRect:
+	if parent == null or high_contrast_enabled:
+		return null
+	var existing := parent.get_node_or_null(rule_name) as TextureRect
+	if existing != null:
+		return existing
+	var rule_tex := guofeng_overall_section_rule_gold_texture()
+	if rule_tex == null:
+		rule_tex = guofeng_modal_header_divider_texture()
+	if rule_tex == null:
+		return null
+	var rule := TextureRect.new()
+	rule.name = rule_name
+	rule.texture = rule_tex
+	rule.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	rule.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	rule.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rule.modulate = Color(1.0, 1.0, 1.0, alpha)
+	apply_rect(rule, rect)
+	parent.add_child(rule)
+	return rule
+
+
 func attach_guofeng_walnut_frame(panel: Control, frame_name: String, slice_scale: float = 0.60, z_ord: int = 2) -> TextureRect:
 	if panel == null or high_contrast_enabled:
 		return null

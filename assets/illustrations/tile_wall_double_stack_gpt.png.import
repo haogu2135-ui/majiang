@@ -2,6 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://bxohm3oki6qah"
+path="res://.godot/imported/tile_wall_double_stack_gpt.png-1332f35d28233ecfb47877d8b50a71c6.ctex"
 metadata={
 "vram_texture": false
 }
@@ -9,6 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/illustrations/tile_wall_double_stack_gpt.png"
+dest_files=["res://.godot/imported/tile_wall_double_stack_gpt.png-1332f35d28233ecfb47877d8b50a71c6.ctex"]
 
 [params]
 
