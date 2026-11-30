@@ -8856,20 +8856,8 @@ func draw_battle_table_surface(parent: Control, current_seat: int) -> Control:
 	perspective_depth.set_anchors_preset(Control.PRESET_FULL_RECT)
 	perspective_depth.configure(current_seat, SEAT_ACCENT_COLORS[clampi(current_seat, 0, SEAT_ACCENT_COLORS.size() - 1)])
 	table.add_child(perspective_depth)
-	var felt_vignette_tex := guofeng_table_felt_ambient_vignette_texture()
-	if felt_vignette_tex != null and not high_contrast_enabled:
-		# Wave 15: GPT-authored overhead-lamp falloff so the felt reads as a lit
-		# surface with darker rims instead of one flat green plane.
-		var felt_vignette := TextureRect.new()
-		felt_vignette.name = "BattleFeltAmbientVignette"
-		felt_vignette.texture = felt_vignette_tex
-		felt_vignette.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		felt_vignette.stretch_mode = TextureRect.STRETCH_SCALE
-		felt_vignette.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-		felt_vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		felt_vignette.modulate = Color(1.0, 1.0, 1.0, 0.58)
-		felt_vignette.set_anchors_preset(Control.PRESET_FULL_RECT)
-		table.add_child(felt_vignette)
+	# Wave 15: the GPT felt vignette now lives on the full-bleed table art in
+	# add_battle_background; clipping it to this inner rect left a hard darker box.
 	return table
 
 
@@ -33251,6 +33239,15 @@ func draw_table_log(parent: Control) -> void:
 	archive_button.custom_minimum_size = Vector2(48 if compact_log else 54, UI_MIN_TOUCH_TARGET)
 	archive_button.add_theme_font_size_override("font_size", accessibility_font_size(12))
 	style_guofeng_secondary_action(archive_button, true)
+	var archive_jade_tex := optional_gpt_illustration_texture("claim_btn_jade_lacquer_gpt") if not high_contrast_enabled else null
+	var archive_face := archive_button.get_node_or_null("GptButtonFacePlate") as TextureRect
+	if archive_jade_tex != null and archive_face != null:
+		# Same GPT jade-lacquer tablet as the HUD focus / 碰 action, instead of a flat ink chamfer.
+		archive_face.texture = archive_jade_tex
+		archive_face.modulate = Color.WHITE
+		configure_guofeng_button_slice(archive_face, true, CLAIM_LACQUER_SLICE_MARGIN, 0.20, archive_jade_tex, true)
+		apply_claim_lacquer_edge_filter(archive_face)
+		archive_button.set_meta("guofeng_button_face_key", "claim_btn_jade_lacquer_gpt")
 	archive_button.tooltip_text = "查看完整牌桌记录 · 最近记录可滚动查看"
 	set_ui_full_text(archive_button, archive_button.tooltip_text, "打开牌桌历史记录")
 	mark_ui_optimization(archive_button, "F-519")
