@@ -215,6 +215,10 @@ const GPT_ILLUSTRATION_ASSET_PATHS := {
 	"tile_wall_continuous_shadow_gpt": "res://assets/illustrations/tile_wall_continuous_shadow_gpt.png",
 	"tile_last_discard_liuli_halo_gpt": "res://assets/illustrations/tile_last_discard_liuli_halo_gpt.png",
 	"tile_hand_jade_glaze_gpt": "res://assets/illustrations/tile_hand_jade_glaze_gpt.png",
+	"tile_paper_contact_shadow_gpt": "res://assets/illustrations/tile_paper_contact_shadow_gpt.png",
+	"tile_lying_bottom_lip_crease_gpt": "res://assets/illustrations/tile_lying_bottom_lip_crease_gpt.png",
+	"tile_opp_top_jade_sheen_gpt": "res://assets/illustrations/tile_opp_top_jade_sheen_gpt.png",
+	"tile_lifted_groove_void_gpt": "res://assets/illustrations/tile_lifted_groove_void_gpt.png",
 	"seat_plaque_jade_lacquer_gpt": "res://assets/illustrations/seat_plaque_jade_lacquer_gpt.png",
 	"table_felt_ambient_vignette_gpt": "res://assets/illustrations/table_felt_ambient_vignette_gpt.png",
 	"claim_btn_cinnabar_lacquer_gpt": "res://assets/illustrations/claim_btn_cinnabar_lacquer_gpt.png",
@@ -5344,6 +5348,24 @@ func guofeng_tile_last_discard_liuli_halo_texture() -> Texture2D:
 
 func guofeng_tile_hand_jade_glaze_texture() -> Texture2D:
 	return optional_gpt_illustration_texture("tile_hand_jade_glaze_gpt")
+
+
+# Wave 20: warm sandalwood Xuan-paper contact shadow, river bottom lip crease,
+# top opponent curved jade sheen, and lifted hand rosewood groove void shadow.
+func guofeng_tile_paper_contact_shadow_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("tile_paper_contact_shadow_gpt")
+
+
+func guofeng_tile_lying_bottom_lip_crease_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("tile_lying_bottom_lip_crease_gpt")
+
+
+func guofeng_tile_opp_top_jade_sheen_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("tile_opp_top_jade_sheen_gpt")
+
+
+func guofeng_tile_lifted_groove_void_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("tile_lifted_groove_void_gpt")
 
 
 func guofeng_seat_jade_lacquer_plaque_texture() -> Texture2D:
