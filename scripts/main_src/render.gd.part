@@ -2801,19 +2801,23 @@ func draw_center(parent: Control) -> void:
 	if parent.get_node_or_null("CenterConsoleDropShadow") == null:
 		attach_guofeng_elevation_shadow(center, "CenterConsoleDropShadow", Vector4(16.0, 12.0, 20.0, 24.0), 0.58, parent, true)
 	center.clip_contents = true
-	var compass_inlay_tex := guofeng_compass_plate_texture()
+	var compass_jade_bronze_tex := guofeng_center_compass_jade_bronze_texture() if not high_contrast_enabled else null
+	var compass_inlay_tex := compass_jade_bronze_tex if compass_jade_bronze_tex != null else guofeng_compass_plate_texture()
 	if compass_inlay_tex != null:
 		var compass_inlay := TextureRect.new()
 		compass_inlay.name = "CenterBronzeInlay"
 		compass_inlay.texture = compass_inlay_tex
 		compass_inlay.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		compass_inlay.stretch_mode = TextureRect.STRETCH_SCALE
+		compass_inlay.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		compass_inlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		compass_inlay.self_modulate = Color(1.0, 1.0, 1.0, 0.98)
 		apply_rect(compass_inlay, rect_full(0.0, 0.0, 1.0, 1.0))
 		center.add_child(compass_inlay)
-		configure_guofeng_button_slice(compass_inlay, true, 72, 0.22, compass_inlay_tex, false)
-	var compass_dial_tex := guofeng_center_compass_dial_texture()
+		if compass_jade_bronze_tex == null:
+			configure_guofeng_button_slice(compass_inlay, true, 72, 0.22, compass_inlay_tex, false)
+	var compass_dial_w16_tex := guofeng_center_compass_dial_brass_texture() if not high_contrast_enabled else null
+	var compass_dial_tex := compass_dial_w16_tex if compass_dial_w16_tex != null else guofeng_center_compass_dial_texture()
 	if compass_dial_tex != null and not high_contrast_enabled:
 		var dial_ring := TextureRect.new()
 		dial_ring.name = "CenterCompassBrassDial"
@@ -2822,8 +2826,8 @@ func draw_center(parent: Control) -> void:
 		dial_ring.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		dial_ring.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		dial_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		dial_ring.modulate = Color(1.0, 0.95, 0.78, 0.32)
-		apply_rect(dial_ring, rect_full(0.08, 0.08, 0.92, 0.92))
+		dial_ring.modulate = Color(1.0, 0.96, 0.84, 0.56) if compass_dial_w16_tex != null else Color(1.0, 0.95, 0.78, 0.32)
+		apply_rect(dial_ring, rect_full(0.15, 0.15, 0.85, 0.85) if compass_dial_w16_tex != null else rect_full(0.08, 0.08, 0.92, 0.92))
 		center.add_child(dial_ring)
 
 	# One quiet ink surface owns the live readings. The old painted compass
@@ -2881,7 +2885,12 @@ func draw_center(parent: Control) -> void:
 	if wall_lantern_halo != null:
 		wall_lantern_halo.name = "CenterWallCountHalo"
 		wall_lantern_halo.show_behind_parent = true
-		wall_lantern_halo.modulate = Color(1.0, 0.62, 0.36, 0.20) if center_wall_low else Color(1.0, 0.90, 0.56, 0.15)
+		# Wave 16: center_compass_jade_bronze_gpt already carries an alpha-clean warm
+		# glow inside the recessed bronze well; suppress the opaque-edged RGB flash.
+		if compass_jade_bronze_tex != null:
+			wall_lantern_halo.modulate = Color(1.0, 0.62, 0.36, 0.16) if center_wall_low else Color(1.0, 0.90, 0.56, 0.0)
+		else:
+			wall_lantern_halo.modulate = Color(1.0, 0.62, 0.36, 0.20) if center_wall_low else Color(1.0, 0.90, 0.56, 0.15)
 	set_ui_full_text(wall_text, "牌墙剩余 %d/%d 张" % [center_wall_count, center_wall_total], "牌墙剩余数量")
 	wall_text.name = "CenterWallCount"
 	wall_text.set_meta("layout_role", "center_wall_count")
@@ -3013,7 +3022,8 @@ func draw_center(parent: Control) -> void:
 	var center_resolved_height_px := maxf(center.size.y, center_resolved_table_px.y * (CENTER_PANEL_RECT.size.y - CENTER_PANEL_RECT.position.y))
 	for i in range(4):
 		var is_active_wind := i == center_current_seat
-		var wind_color := Color(1.0, 0.88, 0.36, 1.0) if is_active_wind else Color(0.56, 0.64, 0.58, 1.0)
+		var inactive_wind_color := Color(0.76, 0.82, 0.74, 1.0) if compass_jade_bronze_tex != null else Color(0.56, 0.64, 0.58, 1.0)
+		var wind_color := Color(1.0, 0.90, 0.42, 1.0) if is_active_wind else inactive_wind_color
 		var wind = make_label(center, str(CENTER_WIND_LABELS[i]), wind_font_size, wind_color, true)
 		wind.name = "CenterWindLabel_%s" % str(CENTER_WIND_LABELS[i])
 		wind.add_theme_font_override("font", ui_heading_font())
@@ -3026,12 +3036,13 @@ func draw_center(parent: Control) -> void:
 		wind.add_theme_constant_override("outline_size", 2 if is_active_wind else 1)
 		apply_rect(wind, CENTER_WIND_RECTS[i])
 		if is_active_wind:
+			var wind_carved_seal_tex := guofeng_center_wind_active_seal_carved_texture() if not high_contrast_enabled else null
 			var wind_glow := add_optional_gpt_illustration_texture(wind, "ui_soft_flash", rect_full(-0.26, -0.22, 1.26, 1.22), 0.34, false)
 			if wind_glow != null:
 				wind_glow.name = "CenterActiveWindGlow_%s" % str(CENTER_WIND_LABELS[i])
 				wind_glow.show_behind_parent = true
-				wind_glow.modulate = Color(1.0, 0.88, 0.44, 0.34)
-			var wind_seal_tex := guofeng_center_wind_active_seal_texture()
+				wind_glow.modulate = Color(1.0, 0.88, 0.44, 0.0 if wind_carved_seal_tex != null else 0.34)
+			var wind_seal_tex := wind_carved_seal_tex if wind_carved_seal_tex != null else guofeng_center_wind_active_seal_texture()
 			if wind_seal_tex != null and not high_contrast_enabled:
 				var wind_ring := TextureRect.new()
 				wind_ring.name = "CenterActiveWindRing_%s" % str(CENTER_WIND_LABELS[i])
@@ -3041,8 +3052,8 @@ func draw_center(parent: Control) -> void:
 				wind_ring.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 				wind_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				wind_ring.show_behind_parent = true
-				wind_ring.modulate = Color(1.0, 0.96, 0.84, 0.94)
-				apply_rect(wind_ring, rect_full(-0.18, -0.14, 1.18, 1.14))
+				wind_ring.modulate = Color.WHITE if wind_carved_seal_tex != null else Color(1.0, 0.96, 0.84, 0.94)
+				apply_rect(wind_ring, rect_full(-0.24, -0.20, 1.24, 1.20) if wind_carved_seal_tex != null else rect_full(-0.18, -0.14, 1.18, 1.14))
 				wind.add_child(wind_ring)
 			else:
 				var wind_ring_tex := optional_gpt_illustration_texture("focus_ring_gold_gpt")
@@ -12938,11 +12949,25 @@ func draw_game_top_hud(parent: Control) -> void:
 	hud.self_modulate = Color.WHITE
 	hud.set_meta("guofeng_surface_key", "battle_hud_jiangnan_gpt")
 	parent.add_child(hud)
+	var hud_scroll_tex := guofeng_top_hud_scroll_header_texture() if not high_contrast_enabled else null
+	if hud_scroll_tex != null:
+		# Wave 16: Xuan-paper & airy Jiangnan ink-wash scroll header inside TopHud3DShell
+		# (shell keeps battle_hud_jiangnan_gpt + surface key for smoke contracts & HC mode).
+		var hud_scroll := TextureRect.new()
+		hud_scroll.name = "TopHudScrollBackdrop"
+		hud_scroll.texture = hud_scroll_tex
+		hud_scroll.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		hud_scroll.stretch_mode = TextureRect.STRETCH_SCALE
+		hud_scroll.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		hud_scroll.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		apply_rect(hud_scroll, rect_full(0.0, 0.0, 1.0, 1.0))
+		hud.add_child(hud_scroll)
 	var hud_elev_tex := guofeng_soft_elevation_shadow_texture()
 	if hud_elev_tex != null:
 		attach_guofeng_elevation_shadow(hud, "TopHudBottomSoftShadow", Vector4(6.0, 0.0, 6.0, 16.0), 0.50)
 	if not high_contrast_enabled:
-		var hud_brass_tex := guofeng_top_hud_brass_trim_texture()
+		var hud_moulding_tex := guofeng_top_hud_rosewood_moulding_texture()
+		var hud_brass_tex := hud_moulding_tex if hud_moulding_tex != null else guofeng_top_hud_brass_trim_texture()
 		if hud_brass_tex != null:
 			var hud_cornice := TextureRect.new()
 			hud_cornice.name = "TopHudBrassCornice"
@@ -12951,13 +12976,13 @@ func draw_game_top_hud(parent: Control) -> void:
 			hud_cornice.stretch_mode = TextureRect.STRETCH_SCALE
 			hud_cornice.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 			hud_cornice.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			hud_cornice.modulate = Color(1.0, 0.96, 0.86, 0.88)
-			hud_cornice.anchor_left = 0.006
-			hud_cornice.anchor_right = 0.994
+			hud_cornice.modulate = Color.WHITE if hud_moulding_tex != null else Color(1.0, 0.96, 0.86, 0.88)
+			hud_cornice.anchor_left = 0.002 if hud_moulding_tex != null else 0.006
+			hud_cornice.anchor_right = 0.998 if hud_moulding_tex != null else 0.994
 			hud_cornice.anchor_top = 1.0
 			hud_cornice.anchor_bottom = 1.0
-			hud_cornice.offset_top = -3.0
-			hud_cornice.offset_bottom = 5.0
+			hud_cornice.offset_top = -5.0 if hud_moulding_tex != null else -3.0
+			hud_cornice.offset_bottom = 7.0 if hud_moulding_tex != null else 5.0
 			hud.add_child(hud_cornice)
 	else:
 		var hud_shadow_tex := optional_gpt_illustration_texture("ui_dark_scrim")
@@ -13000,7 +13025,7 @@ func draw_game_top_hud(parent: Control) -> void:
 	mode_badge.name = "TopHudModeBadge"
 	mode_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mode_badge.tooltip_text = mode_tooltip
-	var mode_backing := add_optional_gpt_illustration_texture(mode_badge, "menu_card_readable_gpt", rect_full(-0.04, -0.06, 1.04, 1.06), 0.56, false)
+	var mode_backing := add_optional_gpt_illustration_texture(mode_badge, "menu_card_readable_gpt", rect_full(-0.04, -0.06, 1.04, 1.06), 0.0 if hud_scroll_tex != null else 0.56, false)
 	if mode_backing != null:
 		mode_backing.name = "TopHudModeBacking"
 		mode_backing.show_behind_parent = true
@@ -13097,19 +13122,29 @@ func draw_game_top_hud(parent: Control) -> void:
 	status.add_theme_color_override("font_color", Color(0.04, 0.12, 0.08, 1.0))
 	status.set_meta("fit_before_clip", true)
 	if mode == "offline" and not high_contrast_enabled:
-		var ribbon_tex := guofeng_top_hud_phase_ribbon_texture()
+		var cartouche_tex := guofeng_top_hud_phase_cartouche_texture()
+		var ribbon_tex := cartouche_tex if cartouche_tex != null else guofeng_top_hud_phase_ribbon_texture()
 		if ribbon_tex != null:
 			var ribbon := NinePatchRect.new()
 			ribbon.name = "TopHudPhaseSilkRibbon"
 			ribbon.texture = ribbon_tex
-			ribbon.patch_margin_left = 42
-			ribbon.patch_margin_right = 42
-			ribbon.patch_margin_top = 12
-			ribbon.patch_margin_bottom = 12
+			if cartouche_tex != null:
+				ribbon.patch_margin_left = 26
+				ribbon.patch_margin_right = 26
+				ribbon.patch_margin_top = 7
+				ribbon.patch_margin_bottom = 7
+				ribbon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+				ribbon.modulate = Color(1.0, 1.0, 1.0, 0.98)
+				apply_rect(ribbon, rect_full(0.10, -0.10, 0.90, 1.12))
+			else:
+				ribbon.patch_margin_left = 42
+				ribbon.patch_margin_right = 42
+				ribbon.patch_margin_top = 12
+				ribbon.patch_margin_bottom = 12
+				ribbon.modulate = Color(1.0, 1.0, 1.0, 0.90)
+				apply_rect(ribbon, rect_full(0.14, -0.06, 0.86, 1.06))
 			ribbon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			ribbon.show_behind_parent = true
-			ribbon.modulate = Color(1.0, 1.0, 1.0, 0.90)
-			apply_rect(ribbon, rect_full(0.14, -0.06, 0.86, 1.06))
 			status.add_child(ribbon)
 	status.set_meta("compact_lane", "phase_and_connection_before_wall")
 	set_ui_full_text(status, top_hud_status_tooltip_text(), "牌桌状态")
@@ -13379,7 +13414,8 @@ func draw_hand(parent: Control) -> void:
 	var hand_has_pending_danger_discard := hand_ai_assist_enabled and has_pending_danger_discard()
 	var hand_viewport_size := effective_viewport_size()
 	var hand_tray_size := safe_content_pixel_size() * (HAND_TRAY_RECT.size - HAND_TRAY_RECT.position)
-	var wood_deck_tex := guofeng_hand_rail_texture()
+	var carved_rail_tex := guofeng_hand_rail_carved_rosewood_texture() if not high_contrast_enabled else null
+	var wood_deck_tex := carved_rail_tex if carved_rail_tex != null else guofeng_hand_rail_texture()
 	var wide_hand_rail := wood_deck_tex != null and hand_viewport_size.y >= 900.0
 	var header_bottom := HAND_TRAY_TILES_RECT.position.y - (28.0 if wide_hand_rail else 15.0) / maxf(1.0, hand_tray_size.y)
 	var header_height := maxf(26.0 if wide_hand_rail else 24.0, float(accessibility_font_size(14 if wide_hand_rail else 12)) * 1.45 + 4.0)
@@ -13410,9 +13446,20 @@ func draw_hand(parent: Control) -> void:
 		wood_deck.z_index = 1
 		apply_rect(wood_deck, rect_full(0.0, deck_top_anchor, deck_right_anchor, deck_bottom_anchor))
 		tray.add_child(wood_deck)
-		configure_guofeng_button_slice(wood_deck, true, 56, 0.25, wood_deck_tex, false)
+		if carved_rail_tex != null:
+			# Wave 16: carved rosewood & brass-inlaid rack; non-square margins keep
+			# end-cap brass brackets (64px) and beveled top/bottom rails (38px) crisp.
+			configure_guofeng_button_slice(wood_deck, true, 64, 0.44, carved_rail_tex, false)
+			var carved_edges := wood_deck.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
+			if carved_edges != null:
+				carved_edges.patch_margin_top = 38
+				carved_edges.patch_margin_bottom = 38
+				carved_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		else:
+			configure_guofeng_button_slice(wood_deck, true, 56, 0.25, wood_deck_tex, false)
 		attach_guofeng_elevation_shadow(wood_deck, "HandTrayWoodDeckDropShadow", Vector4(16.0, 8.0, 16.0, 18.0), 0.58)
-		var groove_tex := guofeng_hand_rail_groove_texture()
+		var groove_w16_tex := guofeng_hand_rail_groove_carved_texture() if carved_rail_tex != null else null
+		var groove_tex := groove_w16_tex if groove_w16_tex != null else guofeng_hand_rail_groove_texture()
 		if groove_tex != null and not high_contrast_enabled:
 			var rail_groove := TextureRect.new()
 			rail_groove.name = "HandTrayRailGroove"
@@ -13421,10 +13468,10 @@ func draw_hand(parent: Control) -> void:
 			rail_groove.stretch_mode = TextureRect.STRETCH_SCALE
 			rail_groove.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 			rail_groove.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			rail_groove.modulate = Color(1.0, 1.0, 1.0, 0.88)
-			apply_rect(rail_groove, rect_full(0.016, 0.56, 0.984, 0.92))
+			rail_groove.modulate = Color(1.0, 1.0, 1.0, 0.58) if groove_w16_tex != null else Color(1.0, 1.0, 1.0, 0.88)
+			apply_rect(rail_groove, rect_full(0.032, 0.24, 0.968, 0.82) if groove_w16_tex != null else rect_full(0.016, 0.56, 0.984, 0.92))
 			wood_deck.add_child(rail_groove)
-		if not high_contrast_enabled:
+		if not high_contrast_enabled and carved_rail_tex == null:
 			add_guofeng_header_divider(wood_deck, "HandTrayTopGoldRule", rect_full(0.14, 0.01, 0.86, 0.14), 0.42)
 		if mode == "online_game" and online_game_disconnected():
 			var wood_edges := wood_deck.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
