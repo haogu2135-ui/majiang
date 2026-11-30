@@ -235,6 +235,12 @@ const GPT_ILLUSTRATION_ASSET_PATHS := {
 	"overall_page_header_scroll_gpt": "res://assets/illustrations/overall_page_header_scroll_gpt.png",
 	"overall_toast_scroll_plaque_gpt": "res://assets/illustrations/overall_toast_scroll_plaque_gpt.png",
 	"overall_menu_footer_rosewood_gpt": "res://assets/illustrations/overall_menu_footer_rosewood_gpt.png",
+	"overall_inner_card_silk_gpt": "res://assets/illustrations/overall_inner_card_silk_gpt.png",
+	"overall_featured_card_jade_gpt": "res://assets/illustrations/overall_featured_card_jade_gpt.png",
+	"overall_section_rule_gold_gpt": "res://assets/illustrations/overall_section_rule_gold_gpt.png",
+	"seat_active_jade_gold_glow_gpt": "res://assets/illustrations/seat_active_jade_gold_glow_gpt.png",
+	"hand_prompt_jade_ribbon_gpt": "res://assets/illustrations/hand_prompt_jade_ribbon_gpt.png",
+	"meld_inlay_feathered_mat_gpt": "res://assets/illustrations/meld_inlay_feathered_mat_gpt.png",
 	"river_last_discard_ring_gpt": "res://assets/illustrations/river_last_discard_ring_gpt.png",
 	"loading_emblem_halo_gpt": "res://assets/illustrations/loading_emblem_halo_gpt.png",
 	"loading_scene_gpt_backdrop": "res://assets/illustrations/loading_scene_gpt_backdrop.png",
@@ -2152,7 +2158,8 @@ func add_battle_background(parent: Control) -> void:
 			var brass_edges := brass_host.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
 			if brass_edges != null:
 				brass_edges.draw_center = false
-				brass_edges.self_modulate = Color(1.0, 0.96, 0.84, 0.74)
+				brass_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+				brass_edges.self_modulate = Color(1.06, 1.00, 0.88, 0.92)
 		return
 	var battle_key := "gpt_jade_felt" if optional_gpt_illustration_texture("gpt_jade_felt") != null else "table_gpt_backdrop"
 	var battle_scene = make_gpt_center_crop_plate_rect(rect_full(0.0, 0.0, 1.0, 1.0), Color(0.62, 0.82, 0.62, 0.84), battle_key, 0.82)
@@ -5338,6 +5345,20 @@ func guofeng_mini_jade_plaque_button_texture() -> Texture2D:
 
 func guofeng_river_inlay_mat_w17_texture() -> Texture2D:
 	return optional_gpt_illustration_texture("battle_river_inlay_mat_w17_gpt")
+
+
+# Wave 18: GPT-authored battle-chrome polish (inset active-seat jade gold glow,
+# restrained hand-prompt jade inscription ribbon, feathered airy Song meld mat).
+func guofeng_seat_active_jade_gold_glow_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("seat_active_jade_gold_glow_gpt")
+
+
+func guofeng_hand_prompt_jade_ribbon_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("hand_prompt_jade_ribbon_gpt")
+
+
+func guofeng_meld_inlay_feathered_mat_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("meld_inlay_feathered_mat_gpt")
 
 
 # Wave 17: GPT-authored overall-UI chrome (secondary page walnut-gold frame,

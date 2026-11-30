@@ -13675,6 +13675,26 @@ func draw_hand(parent: Control) -> void:
 	mark_ui_optimization(state_badge, "F-256")
 	mark_ui_optimization(state_badge, "F-417")
 	state_badge.visible = not hand_has_pending_claim_window and not hand_has_pending_danger_discard and not tutorial_hint_visible and not disconnected_hand_state
+	if not high_contrast_enabled and not tutorial_hint_visible and not hand_has_pending_danger_discard:
+		var prompt_ribbon_tex := guofeng_hand_prompt_jade_ribbon_texture()
+		var any_prompt_visible := tray_text.visible or state_badge.visible or shortcut_hint_text != ""
+		if prompt_ribbon_tex != null and any_prompt_visible:
+			# Wave 18: restrained low-contrast dark-jade & gold-hairline inscription ribbon
+			# grounding the hand prompt labels above the carved rosewood rack (skipped in HC/tutorial).
+			var prompt_bg := TextureRect.new()
+			prompt_bg.name = "HandTrayPromptBackdrop"
+			prompt_bg.texture = prompt_ribbon_tex
+			prompt_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			prompt_bg.stretch_mode = TextureRect.STRETCH_SCALE
+			prompt_bg.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			prompt_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			prompt_bg.z_index = 2
+			prompt_bg.modulate = Color(1.0, 1.0, 1.0, 0.68)
+			var prompt_right := 0.460 if hand_has_pending_claim_window else 0.988
+			apply_rect(prompt_bg, rect_full(0.012, header_top, prompt_right, header_bottom))
+			prompt_bg.offset_top = -1.0
+			prompt_bg.offset_bottom = 1.0
+			tray.add_child(prompt_bg)
 
 	# 新手提示：仅在首次出牌和收尾 checkpoint 展示；完成/跳过后永久收起。
 	if tutorial_hint_visible:
@@ -14752,20 +14772,22 @@ func draw_melds(parent: Control, render_context: Dictionary = {}) -> void:
 		# by group sizing below so the parent remains the stable seat-facing owner.
 		apply_rect(area, meld_rect)
 		parent.add_child(area)
-		var meld_mat_w17_tex := guofeng_river_inlay_mat_w17_texture() if not high_contrast_enabled else null
-		var meld_mat_tex := meld_mat_w17_tex if meld_mat_w17_tex != null else guofeng_river_inlay_mat_texture()
+		var meld_mat_w18_tex := guofeng_meld_inlay_feathered_mat_texture() if not high_contrast_enabled else null
+		var meld_mat_w17_tex := guofeng_river_inlay_mat_w17_texture() if (meld_mat_w18_tex == null and not high_contrast_enabled) else null
+		var meld_mat_tex := meld_mat_w18_tex if meld_mat_w18_tex != null else (meld_mat_w17_tex if meld_mat_w17_tex != null else guofeng_river_inlay_mat_texture())
 		if meld_mat_tex != null and lane_art != null and not meld_list.is_empty():
 			var meld_mat := NinePatchRect.new()
 			meld_mat.name = "MeldAreaInlayMat_%d" % seat
 			meld_mat.texture = meld_mat_tex
-			meld_mat.patch_margin_left = 40 if meld_mat_w17_tex != null else 36
-			meld_mat.patch_margin_right = 40 if meld_mat_w17_tex != null else 36
-			meld_mat.patch_margin_top = 36 if meld_mat_w17_tex != null else 30
-			meld_mat.patch_margin_bottom = 36 if meld_mat_w17_tex != null else 30
-			if meld_mat_w17_tex != null:
+			var using_w17_or_w18 := meld_mat_w18_tex != null or meld_mat_w17_tex != null
+			meld_mat.patch_margin_left = 40 if using_w17_or_w18 else 36
+			meld_mat.patch_margin_right = 40 if using_w17_or_w18 else 36
+			meld_mat.patch_margin_top = 40 if meld_mat_w18_tex != null else (36 if meld_mat_w17_tex != null else 30)
+			meld_mat.patch_margin_bottom = 40 if meld_mat_w18_tex != null else (36 if meld_mat_w17_tex != null else 30)
+			if using_w17_or_w18:
 				meld_mat.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 			meld_mat.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			meld_mat.modulate = Color(1.0, 1.0, 1.0, 0.48 if meld_mat_w17_tex != null else 0.36)
+			meld_mat.modulate = Color(1.0, 1.0, 1.0, 0.62 if meld_mat_w18_tex != null else (0.48 if meld_mat_w17_tex != null else 0.36))
 			apply_rect(meld_mat, rect_full(0.0, 0.0, 1.0, 1.0))
 			meld_mat.offset_left = -4.0
 			meld_mat.offset_top = -3.0
@@ -17882,13 +17904,27 @@ func draw_seat(parent: Control, seat: int, rect: Rect2, side: String, seat_threa
 		if carved_edges != null:
 			carved_edges.draw_center = false
 			carved_edges.self_modulate = Color(1.0, 0.94, 0.78, 0.92 if active else 0.72)
+	var active_jade_glow_tex := guofeng_seat_active_jade_gold_glow_texture() if (active and not high_contrast_enabled and seat_plaque_key == "seat_plaque_jade_lacquer_gpt") else null
 	if active:
 		var active_warm_glow := add_optional_gpt_illustration_texture(panel, "ui_soft_flash", rect_full(-0.08, -0.15, 1.08, 0.85), 0.14, false)
 		if active_warm_glow != null:
 			active_warm_glow.name = "SeatActiveWarmGlow_%d" % seat
-			active_warm_glow.modulate = Color(1.0, 0.88, 0.48, 0.14)
+			# Wave 18: seat_active_jade_gold_glow_gpt carries alpha-clean warm lantern light;
+			# suppress the opaque-edged RGB ui_soft_flash wash when active.
+			active_warm_glow.modulate = Color(1.0, 0.88, 0.48, 0.0 if active_jade_glow_tex != null else 0.14)
 		var active_crest_tex := guofeng_seat_active_gold_crest_texture()
-		if active_crest_tex != null and not high_contrast_enabled:
+		if active_jade_glow_tex != null:
+			var active_frame := TextureRect.new()
+			active_frame.name = "SeatActiveGoldFrame_%d" % seat
+			active_frame.texture = active_jade_glow_tex
+			active_frame.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			active_frame.stretch_mode = TextureRect.STRETCH_SCALE
+			active_frame.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			active_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			active_frame.modulate = Color(1.0, 0.98, 0.92, 0.96)
+			apply_rect(active_frame, rect_full(0.0, 0.0, 1.0, 1.0))
+			panel.add_child(active_frame)
+		elif active_crest_tex != null and not high_contrast_enabled:
 			var active_frame := TextureRect.new()
 			active_frame.name = "SeatActiveGoldFrame_%d" % seat
 			active_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -18038,10 +18074,11 @@ func draw_seat(parent: Control, seat: int, rect: Rect2, side: String, seat_threa
 		dealer.add_theme_constant_override("shadow_offset_y", 1)
 	if active:
 		# A single authored gold signal marks the entire current seat at a glance.
-		var turn_marker := add_optional_gpt_illustration_texture(panel, "quiet_gold_accent", rect_full(0.032, 0.14, 0.052, 0.86), 1.0, false)
+		var turn_marker_rect := rect_full(0.056, 0.16, 0.072, 0.84) if active_jade_glow_tex != null else rect_full(0.032, 0.14, 0.052, 0.86)
+		var turn_marker := add_optional_gpt_illustration_texture(panel, "quiet_gold_accent", turn_marker_rect, 1.0, false)
 		if turn_marker != null:
 			turn_marker.name = "SeatCurrentTurnMarker_%d" % seat
-			turn_marker.self_modulate = Color(1.0, 0.88, 0.48, 0.94)
+			turn_marker.self_modulate = Color(1.0, 0.88, 0.50, 0.82) if active_jade_glow_tex != null else Color(1.0, 0.88, 0.48, 0.94)
 			turn_marker.set_meta("active_seat", seat)
 		name.add_theme_color_override("font_color", Color(1.0, 0.90, 0.52))
 		status.add_theme_color_override("font_color", Color(1.0, 0.90, 0.52))
