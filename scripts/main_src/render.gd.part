@@ -602,9 +602,9 @@ func sync_action_button_focus_art(button: Button, focused: bool) -> void:
 		if on_ink:
 			text_color = Color(0.99, 0.95, 0.84)
 		elif role == "gang":
-			text_color = Color(0.20, 0.09, 0.02)
+			text_color = Color(0.16, 0.07, 0.01)
 		else:
-			text_color = Color(0.07, 0.20, 0.13)
+			text_color = Color(0.02, 0.11, 0.06)
 		button.add_theme_font_override("font", ui_heading_font())
 	elif is_danger or (role == "win" and has_cinnabar_face):
 		if has_cinnabar_face:
@@ -22800,7 +22800,7 @@ func draw_tile_depth_art(_tile_body: Control, _size: Vector2, _clickable: bool, 
 	return
 
 
-func draw_tile_external_marker(parent: Control, highlighted: bool, edge_tint: Color = Color.WHITE, vertical_lift: float = 0.0, top_extra: float = 0.0) -> Control:
+func draw_tile_external_marker(parent: Control, highlighted: bool, edge_tint: Color = Color.WHITE, vertical_lift: float = 0.0, top_extra: float = 0.0, bottom_extra: float = 0.0) -> Control:
 	if parent == null or not highlighted:
 		return null
 	# Crisp outer edges strictly outside the tile body so every pixel of
@@ -22816,6 +22816,9 @@ func draw_tile_external_marker(parent: Control, highlighted: bool, edge_tint: Co
 	# Standing tiles carry a jade cap above the face; frame the whole tile body.
 	if top_extra > 0.0:
 		marker.offset_top -= top_extra
+	# Lying tiles show a side wall band below the face; keep it inside the frame.
+	if bottom_extra > 0.0:
+		marker.offset_bottom += bottom_extra
 	parent.add_child(marker)
 	var gold_aura_tex := guofeng_tile_select_gold_aura_texture()
 	if gold_aura_tex != null and edge_tint == Color.WHITE:
@@ -22826,7 +22829,7 @@ func draw_tile_external_marker(parent: Control, highlighted: bool, edge_tint: Co
 		aura.stretch_mode = TextureRect.STRETCH_SCALE
 		aura.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		aura.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		aura.self_modulate = Color(1.0, 0.96, 0.80, 0.98)
+		aura.self_modulate = Color(1.0, 0.94, 0.78, 0.86)
 		apply_rect(aura, rect_full(0.0, 0.0, 1.0, 1.0))
 		aura.offset_left = -3.8
 		aura.offset_top = -4.0
@@ -23175,7 +23178,7 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 			contact_shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			contact_shadow.set_anchors_preset(Control.PRESET_FULL_RECT)
 			if using_soft_shadow:
-				contact_shadow.modulate = Color(1.0, 1.0, 1.0, 0.92 if lifted_shadow != null else (0.84 if is_standing_hand else (0.78 if lying_body_tex != null else (0.68 if not lightweight_static_tile else 0.62))))
+				contact_shadow.modulate = Color(1.0, 1.0, 1.0, 0.92 if lifted_shadow != null else (0.94 if is_standing_hand else (0.90 if lying_body_tex != null else (0.68 if not lightweight_static_tile else 0.62))))
 				if lifted_shadow != null:
 					var sh_x := clampf(size.x * 0.145, 4.0, 10.2)
 					var sh_y := clampf(size.y * 0.165, 6.0, 14.5)
@@ -23186,17 +23189,17 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 				elif is_standing_hand:
 					var sh_x := clampf(size.x * 0.095, 2.8, 7.2)
 					var sh_y := clampf(size.y * 0.095, 3.6, 8.2)
-					contact_shadow.offset_left = -bleed.x - sh_x * 0.68
-					contact_shadow.offset_top = -bleed.y - sh_y * 0.55
-					contact_shadow.offset_right = bleed.x + sh_x * 1.05
-					contact_shadow.offset_bottom = bleed.y + sh_y
+					contact_shadow.offset_left = -bleed.x - sh_x * 0.55
+					contact_shadow.offset_top = -bleed.y - sh_y * 0.40
+					contact_shadow.offset_right = bleed.x + sh_x * 1.55
+					contact_shadow.offset_bottom = bleed.y + sh_y * 1.35
 				else:
 					var sh_x := clampf(size.x * 0.090, 2.0, 5.8)
 					var sh_y := clampf(size.y * 0.125, 3.2, 8.0)
 					contact_shadow.offset_left = -bleed.x - sh_x * 0.52
 					contact_shadow.offset_top = -bleed.y + sh_y * 0.18 + lying_band_px * 0.45
-					contact_shadow.offset_right = bleed.x + sh_x * 1.02
-					contact_shadow.offset_bottom = bleed.y + sh_y * 1.24 + lying_band_px
+					contact_shadow.offset_right = bleed.x + sh_x * 1.30
+					contact_shadow.offset_bottom = bleed.y + sh_y * 1.45 + lying_band_px
 			else:
 				var shadow_dx: float = clampf(size.x * 0.045, 1.2, 3.2)
 				var shadow_dy: float = clampf(size.y * 0.068, 2.0, 5.0)
@@ -23351,7 +23354,7 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 			draw_tile_depth_art(tile_body, size, clickable, highlighted, risk_text, true)
 			var marker_tint := Color(0.98, 0.36, 0.26) if hint_badge == "确认" else (Color(0.98, 0.82, 0.30) if hint_badge == "荐" else Color.WHITE)
 			var marker_crest: float = clampf(size.y * 0.12, 6.0, 11.0) * 0.82 if (clickable or size.y >= 64.0) and guofeng_tile_standing_shell_texture() != null else 0.0
-			var marker = draw_tile_external_marker(visual_parent, true, marker_tint, highlight_lift if frame != null else 0.0, marker_crest)
+			var marker = draw_tile_external_marker(visual_parent, true, marker_tint, highlight_lift if frame != null else 0.0, marker_crest, lying_band_px * 0.85)
 			if marker != null and fx_enabled_effective() and DisplayServer.get_name().to_lower() != "headless":
 				var marker_tw := create_screen_tween_for_owner(visual_parent)
 				marker_tw.set_loops(48)
