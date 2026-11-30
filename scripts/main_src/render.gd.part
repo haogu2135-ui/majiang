@@ -950,15 +950,22 @@ func draw_action_dock(parent: Control, disconnected: bool = false, pending_claim
 		dock_rect.position.y -= header_height / layout_content_size_snapshot.y
 	var dock_key := "battle_actions_jiangnan_gpt" if action_bar.has_meta("normal_action_groups") else "menu_card_readable_gpt"
 	var use_lacquer_dock := ended_action_mode or disconnected or pending_claim_mode or (mode == "online_game" and not action_bar.has_meta("normal_action_groups"))
-	var lacquer_tex: Texture2D = guofeng_battle_dock_lacquer_texture() if use_lacquer_dock else null
+	var carved_dock_tex: Texture2D = guofeng_battle_dock_carved_lacquer_texture() if (use_lacquer_dock and not high_contrast_enabled) else null
+	var lacquer_tex: Texture2D = carved_dock_tex if carved_dock_tex != null else (guofeng_battle_dock_lacquer_texture() if use_lacquer_dock else null)
 	if use_lacquer_dock and lacquer_tex == null:
 		lacquer_tex = optional_gpt_illustration_texture("table_log_dark_jade_gpt")
 	var dock: TextureRect
 	if use_lacquer_dock and lacquer_tex != null:
-		var lacquer_key := "battle_dock_lacquer_gpt" if guofeng_battle_dock_lacquer_texture() != null else "table_log_dark_jade_gpt"
+		var lacquer_key := "battle_dock_carved_lacquer_gpt" if carved_dock_tex != null else ("battle_dock_lacquer_gpt" if guofeng_battle_dock_lacquer_texture() != null else "table_log_dark_jade_gpt")
 		dock = make_gpt_plate_rect(dock_rect, Color.WHITE, lacquer_key)
 		dock.self_modulate = Color.WHITE
-		configure_guofeng_button_slice(dock, true, 60 if lacquer_key == "battle_dock_lacquer_gpt" else 44, 0.22, lacquer_tex, false)
+		if carved_dock_tex != null:
+			configure_guofeng_button_slice(dock, true, 84, 0.24, carved_dock_tex, false)
+			var dock_carved_edges := dock.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
+			if dock_carved_edges != null:
+				dock_carved_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		else:
+			configure_guofeng_button_slice(dock, true, 60 if lacquer_key == "battle_dock_lacquer_gpt" else 44, 0.22, lacquer_tex, false)
 	elif not action_bar.has_meta("normal_action_groups") and optional_gpt_illustration_texture("button_face_jiangnan_gpt") != null:
 		dock = make_gpt_plate_rect(dock_rect, Color.WHITE, "button_face_jiangnan_gpt")
 		dock.self_modulate = Color(0.95, 0.91, 0.84)
@@ -973,7 +980,7 @@ func draw_action_dock(parent: Control, disconnected: bool = false, pending_claim
 	parent.add_child(dock)
 	attach_guofeng_elevation_shadow(dock, "ActionDockElevationShadow", Vector4(14.0, 8.0, 16.0, 18.0), 0.56)
 	if use_lacquer_dock and not high_contrast_enabled:
-		var dock_brass_tex := guofeng_action_dock_brass_frame_texture()
+		var dock_brass_tex := guofeng_action_dock_brass_frame_texture() if carved_dock_tex == null else null
 		var settlement_frame_tex := optional_gpt_illustration_texture(SETTLEMENT_FRAME_KEY) if ended_action_mode else null
 		if settlement_frame_tex != null:
 			# Match the settlement modal's walnut/gilt frame so the footer reads as part of it.
@@ -2183,10 +2190,18 @@ func draw_advisor_panel(parent: Control, force_visible: bool = false) -> void:
 	paper.name = "AdvisorPanelPaper"
 	paper.self_modulate = Color.WHITE
 	panel.add_child(paper)
-	var advisor_border := add_optional_gpt_illustration_texture(panel, "guofeng_card_frame_gpt", rect_full(0.0, 0.0, 1.0, 1.0), 0.78, false)
+	var advisor_rosewood_tex := guofeng_card_frame_rosewood_gold_texture() if not high_contrast_enabled else null
+	var advisor_border := add_optional_gpt_illustration_texture(panel, "card_frame_rosewood_gold_gpt" if advisor_rosewood_tex != null else "guofeng_card_frame_gpt", rect_full(0.0, 0.0, 1.0, 1.0), 1.0 if advisor_rosewood_tex != null else 0.78, false)
 	if advisor_border != null:
 		advisor_border.name = "AdvisorBorderBox"
-		configure_guofeng_button_slice(advisor_border, true, 104, 0.14)
+		if advisor_rosewood_tex != null:
+			configure_guofeng_button_slice(advisor_border, true, 16, 1.0, advisor_rosewood_tex, false)
+			var advisor_border_edges := advisor_border.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
+			if advisor_border_edges != null:
+				advisor_border_edges.draw_center = false
+				advisor_border_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		else:
+			configure_guofeng_button_slice(advisor_border, true, 104, 0.14)
 	var advisor_tile_left_offset: float = 0.0
 	if not detail_only and not large_text_enabled and can_self_discard():
 		var compact_reports := ai_discard_reports_for_render()
@@ -2237,6 +2252,14 @@ func draw_advisor_panel(parent: Control, force_visible: bool = false) -> void:
 	detail_button.add_theme_font_size_override("font_size", accessibility_font_size(12))
 	detail_button.tooltip_text = "展开完整建议、牌势与防守分析 · Esc收起"
 	apply_guofeng_button_face(detail_button, true)
+	var advisor_jade_tex := optional_gpt_illustration_texture("claim_btn_jade_lacquer_gpt") if not high_contrast_enabled else null
+	var advisor_detail_face := detail_button.get_node_or_null("GptButtonFacePlate") as TextureRect
+	if advisor_jade_tex != null and advisor_detail_face != null:
+		advisor_detail_face.texture = advisor_jade_tex
+		advisor_detail_face.modulate = Color.WHITE
+		configure_guofeng_button_slice(advisor_detail_face, true, CLAIM_LACQUER_SLICE_MARGIN, 0.20, advisor_jade_tex, true)
+		apply_claim_lacquer_edge_filter(advisor_detail_face)
+		detail_button.set_meta("guofeng_button_face_key", "claim_btn_jade_lacquer_gpt")
 	apply_rect(detail_button, rect_full(1.0, 0.5, 1.0, 0.5))
 	detail_button.offset_left = -72.0
 	detail_button.offset_right = -8.0
@@ -2381,6 +2404,20 @@ func draw_advisor_detail_panel(parent: Control) -> void:
 	paper.name = "AdvisorDetailPaper"
 	paper.self_modulate = Color.WHITE
 	panel.add_child(paper)
+	var advisor_detail_walnut_tex := optional_gpt_illustration_texture(SETTLEMENT_FRAME_KEY) if not high_contrast_enabled else null
+	if advisor_detail_walnut_tex != null:
+		var detail_frame := NinePatchRect.new()
+		detail_frame.name = "AdvisorDetailWalnutFrame"
+		detail_frame.texture = advisor_detail_walnut_tex
+		detail_frame.draw_center = false
+		detail_frame.patch_margin_left = SETTLEMENT_FRAME_MARGIN
+		detail_frame.patch_margin_right = SETTLEMENT_FRAME_MARGIN
+		detail_frame.patch_margin_top = SETTLEMENT_FRAME_MARGIN
+		detail_frame.patch_margin_bottom = SETTLEMENT_FRAME_MARGIN
+		detail_frame.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		detail_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		apply_rect(detail_frame, rect_full(0.0, 0.0, 1.0, 1.0))
+		panel.add_child(detail_frame)
 	var title := make_label(panel, "牌势详解", 18, Color.WHITE, true)
 	title.name = "AdvisorDetailTitle"
 	title.add_theme_font_override("font", ui_heading_font())
@@ -11893,11 +11930,17 @@ func draw_discard_river_owner_overlay(parent: Control, seat: int, zone_rect: Rec
 		archive_button.name = "DiscardRiverArchiveButton_%d" % seat
 		apply_guofeng_button_face(archive_button, true)
 		var archive_face := archive_button.get_node_or_null("GptButtonFacePlate") as TextureRect
-		var archive_plaque_tex := optional_gpt_illustration_texture("battle_ink_plaque_20261112")
+		var archive_mini_jade_tex := guofeng_mini_jade_plaque_button_texture() if not high_contrast_enabled else null
+		var archive_plaque_tex := archive_mini_jade_tex if archive_mini_jade_tex != null else optional_gpt_illustration_texture("battle_ink_plaque_20261112")
 		if archive_face != null and archive_plaque_tex != null:
 			archive_face.texture = archive_plaque_tex
-			configure_guofeng_button_slice(archive_face, true, 32, 0.20)
-			archive_face.self_modulate = Color(0.80, 0.94, 0.86, 0.98)
+			if archive_mini_jade_tex != null:
+				configure_guofeng_button_slice(archive_face, true, 36, 0.28, archive_mini_jade_tex, true)
+				apply_claim_lacquer_edge_filter(archive_face)
+				archive_face.modulate = Color.WHITE
+			else:
+				configure_guofeng_button_slice(archive_face, true, 32, 0.20)
+				archive_face.self_modulate = Color(0.80, 0.94, 0.86, 0.98)
 		archive_button.text = discard_archive_button_text(discard_count, visible_start, visible_capacity)
 		archive_button.z_index = 12
 		archive_button.custom_minimum_size = Vector2(44, 44)
@@ -12149,7 +12192,8 @@ func draw_discard_river_art(parent: Control, seat: int, zone_rect: Rect2, discar
 		soft.name = "DiscardRiverWarmWash_%d" % seat
 		soft.modulate = Color(1.12, 1.02, 0.88, soft.modulate.a)
 	var is_last_source = seat == current_latest_seat and discard_count > 0
-	var river_inlay_tex := guofeng_river_inlay_mat_texture()
+	var river_inlay_w17_tex := guofeng_river_inlay_mat_w17_texture() if not high_contrast_enabled else null
+	var river_inlay_tex := river_inlay_w17_tex if river_inlay_w17_tex != null else guofeng_river_inlay_mat_texture()
 	if river_inlay_tex != null:
 		var river_mat := NinePatchRect.new()
 		river_mat.name = "DiscardRiverInlayFrame_%d" % seat
@@ -12157,10 +12201,12 @@ func draw_discard_river_art(parent: Control, seat: int, zone_rect: Rect2, discar
 		river_mat.draw_center = true
 		river_mat.patch_margin_left = 40
 		river_mat.patch_margin_right = 40
-		river_mat.patch_margin_top = 34
-		river_mat.patch_margin_bottom = 34
+		river_mat.patch_margin_top = 36 if river_inlay_w17_tex != null else 34
+		river_mat.patch_margin_bottom = 36 if river_inlay_w17_tex != null else 34
+		if river_inlay_w17_tex != null:
+			river_mat.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		river_mat.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		river_mat.modulate = Color(1.0, 1.0, 1.0, 0.68 if is_last_source else (0.50 if discard_count > 0 else 0.30))
+		river_mat.modulate = Color(1.0, 1.0, 1.0, (0.78 if is_last_source else (0.60 if discard_count > 0 else 0.36)) if river_inlay_w17_tex != null else (0.68 if is_last_source else (0.50 if discard_count > 0 else 0.30)))
 		apply_rect(river_mat, rect_full(0.0, 0.0, 1.0, 1.0))
 		river_mat.offset_left = -4.0
 		river_mat.offset_top = -3.0
@@ -14661,17 +14707,20 @@ func draw_melds(parent: Control, render_context: Dictionary = {}) -> void:
 		# by group sizing below so the parent remains the stable seat-facing owner.
 		apply_rect(area, meld_rect)
 		parent.add_child(area)
-		var meld_mat_tex := guofeng_river_inlay_mat_texture()
+		var meld_mat_w17_tex := guofeng_river_inlay_mat_w17_texture() if not high_contrast_enabled else null
+		var meld_mat_tex := meld_mat_w17_tex if meld_mat_w17_tex != null else guofeng_river_inlay_mat_texture()
 		if meld_mat_tex != null and lane_art != null and not meld_list.is_empty():
 			var meld_mat := NinePatchRect.new()
 			meld_mat.name = "MeldAreaInlayMat_%d" % seat
 			meld_mat.texture = meld_mat_tex
-			meld_mat.patch_margin_left = 36
-			meld_mat.patch_margin_right = 36
-			meld_mat.patch_margin_top = 30
-			meld_mat.patch_margin_bottom = 30
+			meld_mat.patch_margin_left = 40 if meld_mat_w17_tex != null else 36
+			meld_mat.patch_margin_right = 40 if meld_mat_w17_tex != null else 36
+			meld_mat.patch_margin_top = 36 if meld_mat_w17_tex != null else 30
+			meld_mat.patch_margin_bottom = 36 if meld_mat_w17_tex != null else 30
+			if meld_mat_w17_tex != null:
+				meld_mat.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 			meld_mat.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			meld_mat.modulate = Color(1.0, 1.0, 1.0, 0.36)
+			meld_mat.modulate = Color(1.0, 1.0, 1.0, 0.48 if meld_mat_w17_tex != null else 0.36)
 			apply_rect(meld_mat, rect_full(0.0, 0.0, 1.0, 1.0))
 			meld_mat.offset_left = -4.0
 			meld_mat.offset_top = -3.0
@@ -14838,11 +14887,17 @@ func draw_melds(parent: Control, render_context: Dictionary = {}) -> void:
 			page_button.set_meta("action_role", "meld_page_next")
 			apply_guofeng_button_face(page_button, true)
 			var page_face := page_button.get_node_or_null("GptButtonFacePlate") as TextureRect
-			var meld_plaque_tex := optional_gpt_illustration_texture("battle_ink_plaque_20261112")
+			var meld_mini_jade_tex := guofeng_mini_jade_plaque_button_texture() if not high_contrast_enabled else null
+			var meld_plaque_tex := meld_mini_jade_tex if meld_mini_jade_tex != null else optional_gpt_illustration_texture("battle_ink_plaque_20261112")
 			if page_face != null and meld_plaque_tex != null:
 				page_face.texture = meld_plaque_tex
-				configure_guofeng_button_slice(page_face, true, 32, 0.20)
-				page_face.self_modulate = Color(0.84, 0.95, 0.88, 0.98)
+				if meld_mini_jade_tex != null:
+					configure_guofeng_button_slice(page_face, true, 36, 0.28, meld_mini_jade_tex, true)
+					apply_claim_lacquer_edge_filter(page_face)
+					page_face.modulate = Color.WHITE
+				else:
+					configure_guofeng_button_slice(page_face, true, 32, 0.20)
+					page_face.self_modulate = Color(0.84, 0.95, 0.88, 0.98)
 			for state_col in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 				page_button.add_theme_color_override(state_col, Color(1.0, 0.99, 0.92, 1.0))
 			page_button.tooltip_text = "副露第%d/%d页 · 显示第%d-%d组 · 点击查看下一页" % [int(page_state.get("index", 1)), int(page_state.get("count", 1)), int(page_state.get("start", 1)), int(page_state.get("end", 1))]
@@ -16176,18 +16231,22 @@ func draw_pending_claim_illustration(parent: Control) -> void:
 	var claim_shadow := attach_guofeng_elevation_shadow(panel, "PendingClaimIllustrationShadow", Vector4(12.0, 6.0, 14.0, 16.0), 0.52, parent, true, true)
 	if claim_shadow != null:
 		claim_shadow.z_index = 20
-	var claim_frame_tex := optional_gpt_illustration_texture("focus_ring_gold_gpt")
+	var claim_rosewood_tex := guofeng_card_frame_rosewood_gold_texture() if not high_contrast_enabled else null
+	var claim_frame_tex := claim_rosewood_tex if claim_rosewood_tex != null else optional_gpt_illustration_texture("focus_ring_gold_gpt")
 	if claim_frame_tex != null:
 		var context_frame := NinePatchRect.new()
 		context_frame.name = "PendingClaimContextFrame"
 		context_frame.texture = claim_frame_tex
 		context_frame.draw_center = false
-		context_frame.patch_margin_left = 6
-		context_frame.patch_margin_right = 6
-		context_frame.patch_margin_top = 6
-		context_frame.patch_margin_bottom = 6
+		var claim_frame_margin := 16 if claim_rosewood_tex != null else 6
+		context_frame.patch_margin_left = claim_frame_margin
+		context_frame.patch_margin_right = claim_frame_margin
+		context_frame.patch_margin_top = claim_frame_margin
+		context_frame.patch_margin_bottom = claim_frame_margin
+		if claim_rosewood_tex != null:
+			context_frame.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		context_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		context_frame.modulate = Color(0.84, 0.70, 0.36, 0.86)
+		context_frame.modulate = Color.WHITE if claim_rosewood_tex != null else Color(0.84, 0.70, 0.36, 0.86)
 		apply_rect(context_frame, rect_full(0.0, 0.0, 1.0, 1.0))
 		panel.add_child(context_frame)
 	var source_seat := int(pending.get("from_seat", -1))
@@ -16283,18 +16342,22 @@ func draw_pending_claim_timer_art(parent: Control, root_slot: bool = false) -> C
 	timer.set_meta("timeout_result", "到0秒自动过")
 	parent.add_child(timer)
 	attach_guofeng_elevation_shadow(timer, "PendingClaimTimerShadow", Vector4(10.0, 6.0, 12.0, 14.0), 0.46, null, false, true)
-	var timer_frame_tex := optional_gpt_illustration_texture("focus_ring_gold_gpt")
+	var timer_rosewood_tex := guofeng_card_frame_rosewood_gold_texture() if not high_contrast_enabled else null
+	var timer_frame_tex := timer_rosewood_tex if timer_rosewood_tex != null else optional_gpt_illustration_texture("focus_ring_gold_gpt")
 	if timer_frame_tex != null:
 		var timer_frame := NinePatchRect.new()
 		timer_frame.name = "PendingClaimTimerFrame"
 		timer_frame.texture = timer_frame_tex
 		timer_frame.draw_center = false
-		timer_frame.patch_margin_left = 6
-		timer_frame.patch_margin_right = 6
-		timer_frame.patch_margin_top = 6
-		timer_frame.patch_margin_bottom = 6
+		var timer_frame_margin := 16 if timer_rosewood_tex != null else 6
+		timer_frame.patch_margin_left = timer_frame_margin
+		timer_frame.patch_margin_right = timer_frame_margin
+		timer_frame.patch_margin_top = timer_frame_margin
+		timer_frame.patch_margin_bottom = timer_frame_margin
+		if timer_rosewood_tex != null:
+			timer_frame.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		timer_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		timer_frame.modulate = Color(0.84, 0.70, 0.36, 0.86)
+		timer_frame.modulate = Color.WHITE if timer_rosewood_tex != null else Color(0.84, 0.70, 0.36, 0.86)
 		apply_rect(timer_frame, rect_full(0.0, 0.0, 1.0, 1.0))
 		timer.add_child(timer_frame)
 	var timer_label := make_label(timer, pending_claim_timer_text(), 12, Color.WHITE, true)
@@ -19952,13 +20015,22 @@ func draw_table_log(parent: Control) -> void:
 	ledger_panel.set_meta("table_log_render_signature", log_signature)
 	parent.add_child(ledger_panel)
 	attach_guofeng_elevation_shadow(ledger_panel, "TableLogLedgerDropShadow", Vector4(10.0, 6.0, 12.0, 14.0), 0.48)
-	var ledger_frame_tex := optional_gpt_illustration_texture("guofeng_card_frame_gpt")
+	var ledger_card_frame_tex := guofeng_card_frame_rosewood_gold_texture() if not high_contrast_enabled else null
+	var ledger_frame_tex := ledger_card_frame_tex if ledger_card_frame_tex != null else optional_gpt_illustration_texture("guofeng_card_frame_gpt")
 	if ledger_frame_tex != null:
-		var ledger_rim := add_optional_gpt_illustration_texture(ledger_panel, "guofeng_card_frame_gpt", rect_full(0.0, 0.0, 1.0, 1.0), 0.96, false)
+		var ledger_rim := add_optional_gpt_illustration_texture(ledger_panel, "card_frame_rosewood_gold_gpt" if ledger_card_frame_tex != null else "guofeng_card_frame_gpt", rect_full(0.0, 0.0, 1.0, 1.0), 1.0 if ledger_card_frame_tex != null else 0.96, false)
 		if ledger_rim != null:
 			ledger_rim.name = "TableLogRim"
-			ledger_rim.self_modulate = guofeng_high_contrast_card_tint() if high_contrast_enabled else Color(0.99, 0.97, 0.92, 0.96)
-			configure_guofeng_button_slice(ledger_rim, true, 104, 0.15, ledger_frame_tex, false)
+			if ledger_card_frame_tex != null:
+				ledger_rim.self_modulate = Color.WHITE
+				configure_guofeng_button_slice(ledger_rim, true, 16, 1.0, ledger_card_frame_tex, false)
+				var ledger_rim_edges := ledger_rim.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
+				if ledger_rim_edges != null:
+					ledger_rim_edges.draw_center = false
+					ledger_rim_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			else:
+				ledger_rim.self_modulate = guofeng_high_contrast_card_tint() if high_contrast_enabled else Color(0.99, 0.97, 0.92, 0.96)
+				configure_guofeng_button_slice(ledger_rim, true, 104, 0.15, ledger_frame_tex, false)
 			ledger_panel.move_child(ledger_rim, 0)
 	var ledger_title = make_label(ledger_panel, "牌桌记录", ledger_title_base, Color(0.90, 0.78, 0.52), true)
 	ledger_title.add_theme_font_override("font", ui_heading_font())
@@ -20086,18 +20158,26 @@ func draw_table_log_archive_panel(parent: Control) -> void:
 		texture.name = "TableLogArchiveTexture"
 		panel.move_child(texture, 0)
 	if not high_contrast_enabled:
-		var archive_brass_tex := guofeng_action_dock_brass_frame_texture()
+		var archive_walnut_tex := optional_gpt_illustration_texture(SETTLEMENT_FRAME_KEY)
+		var archive_brass_tex := archive_walnut_tex if archive_walnut_tex != null else guofeng_action_dock_brass_frame_texture()
 		if archive_brass_tex != null:
 			var archive_brass := TextureRect.new()
 			archive_brass.name = "TableLogArchiveBrassFrame"
 			archive_brass.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			apply_rect(archive_brass, rect_full(0.0, 0.0, 1.0, 1.0))
 			panel.add_child(archive_brass)
-			configure_guofeng_button_slice(archive_brass, true, 56, 0.22, archive_brass_tex, false)
-			var archive_brass_edges := archive_brass.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
-			if archive_brass_edges != null:
-				archive_brass_edges.draw_center = false
-				archive_brass_edges.self_modulate = Color(1.0, 0.96, 0.84, 0.84)
+			if archive_walnut_tex != null:
+				configure_guofeng_button_slice(archive_brass, true, SETTLEMENT_FRAME_MARGIN, 1.0, archive_walnut_tex, false)
+				var archive_walnut_edges := archive_brass.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
+				if archive_walnut_edges != null:
+					archive_walnut_edges.draw_center = false
+					archive_walnut_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			else:
+				configure_guofeng_button_slice(archive_brass, true, 56, 0.22, archive_brass_tex, false)
+				var archive_brass_edges := archive_brass.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
+				if archive_brass_edges != null:
+					archive_brass_edges.draw_center = false
+					archive_brass_edges.self_modulate = Color(1.0, 0.96, 0.84, 0.84)
 	var title = make_label(panel, "牌桌记录·历史", 16, Color(0.97, 0.93, 0.78), true)
 	title.name = "TableLogArchiveTitle"
 	title.add_theme_font_override("font", ui_heading_font())

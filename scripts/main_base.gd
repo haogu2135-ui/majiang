@@ -224,6 +224,10 @@ const GPT_ILLUSTRATION_ASSET_PATHS := {
 	"top_hud_scroll_header_gpt": "res://assets/illustrations/top_hud_scroll_header_gpt.png",
 	"top_hud_rosewood_moulding_gpt": "res://assets/illustrations/top_hud_rosewood_moulding_gpt.png",
 	"top_hud_phase_cartouche_gpt": "res://assets/illustrations/top_hud_phase_cartouche_gpt.png",
+	"card_frame_rosewood_gold_gpt": "res://assets/illustrations/card_frame_rosewood_gold_gpt.png",
+	"battle_dock_carved_lacquer_gpt": "res://assets/illustrations/battle_dock_carved_lacquer_gpt.png",
+	"mini_jade_plaque_btn_gpt": "res://assets/illustrations/mini_jade_plaque_btn_gpt.png",
+	"battle_river_inlay_mat_w17_gpt": "res://assets/illustrations/battle_river_inlay_mat_w17_gpt.png",
 	"river_last_discard_ring_gpt": "res://assets/illustrations/river_last_discard_ring_gpt.png",
 	"loading_emblem_halo_gpt": "res://assets/illustrations/loading_emblem_halo_gpt.png",
 	"loading_scene_gpt_backdrop": "res://assets/illustrations/loading_scene_gpt_backdrop.png",
@@ -5286,6 +5290,24 @@ func guofeng_top_hud_rosewood_moulding_texture() -> Texture2D:
 
 func guofeng_top_hud_phase_cartouche_texture() -> Texture2D:
 	return optional_gpt_illustration_texture("top_hud_phase_cartouche_gpt")
+
+
+# Wave 17: GPT-authored battle-chrome polish (compact card rosewood frame, carved
+# lacquer action dock, miniature jade-lacquer archive plaques, refined river brocade mat).
+func guofeng_card_frame_rosewood_gold_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("card_frame_rosewood_gold_gpt")
+
+
+func guofeng_battle_dock_carved_lacquer_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("battle_dock_carved_lacquer_gpt")
+
+
+func guofeng_mini_jade_plaque_button_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("mini_jade_plaque_btn_gpt")
+
+
+func guofeng_river_inlay_mat_w17_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("battle_river_inlay_mat_w17_gpt")
 
 
 func add_guofeng_header_divider(parent: Control, divider_name: String, rect: Rect2, alpha: float = 0.86) -> TextureRect:
