@@ -20416,23 +20416,60 @@ func draw_tile_flip_signal_art(tile_view: Control, from_face_up: bool) -> Contro
 		tw.parallel().tween_property(route, "modulate:a", 0.96, 0.16).from(0.56)
 	return art
 
-func draw_tile_status_route_art(parent: Control, risk: String, hint_badge: String, vertical_lift: float = 0.0) -> Control:
+func draw_tile_status_route_art(parent: Control, risk: String, hint_badge: String, vertical_lift: float = 0.0, top_extra: float = 0.0, highlighted: bool = false) -> Control:
 	# Keep tile face pixels 100% unobstructed: place semantic status bar strictly
 	# underneath the lifted tile's bottom edge with no dark backing strip.
 	var accent = tile_hint_badge_color(hint_badge) if hint_badge != "" else tile_risk_color(risk)
 	if hint_badge == "确认":
-		accent = Color(0.98, 0.38, 0.28)
+		accent = Color(0.98, 0.36, 0.24)
 	elif hint_badge == "荐":
-		accent = Color(0.98, 0.82, 0.30)
-	var route = make_gpt_route_rail(rect_full(0.100, 1.020, 0.900, 1.060), Color(accent.r, accent.g, accent.b, 0.0))
+		accent = Color(0.98, 0.84, 0.34)
+	var jewel_bar_tex := guofeng_tile_status_jewel_bar_texture()
+	var route_rect := rect_full(0.080, 1.016, 0.920, 1.096) if jewel_bar_tex != null else rect_full(0.100, 1.020, 0.900, 1.060)
+	var route = make_gpt_route_rail(route_rect, Color(accent.r, accent.g, accent.b, 0.0))
 	route.name = "TileStatusRoute"
 	if not is_zero_approx(vertical_lift):
 		route.offset_top -= vertical_lift
 		route.offset_bottom -= vertical_lift
 	parent.add_child(route)
-	var fill = make_gpt_plate_rect(rect_full(0.0, 0.0, 1.0, 1.0), Color(accent.r, accent.g, accent.b, 0.92), "quiet_gold_accent")
-	fill.name = "TileStatusFill"
-	route.add_child(fill)
+	var fill: Control
+	if jewel_bar_tex != null:
+		var bar := TextureRect.new()
+		bar.name = "TileStatusFill"
+		bar.texture = jewel_bar_tex
+		bar.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		bar.stretch_mode = TextureRect.STRETCH_SCALE
+		bar.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bar.modulate = Color(accent.r, accent.g, accent.b, 0.96 if (hint_badge != "" or risk == "高") else 0.88)
+		apply_rect(bar, rect_full(0.0, 0.0, 1.0, 1.0))
+		route.add_child(bar)
+		fill = bar
+	else:
+		fill = make_gpt_plate_rect(rect_full(0.0, 0.0, 1.0, 1.0), Color(accent.r, accent.g, accent.b, 0.92), "quiet_gold_accent")
+		fill.name = "TileStatusFill"
+		route.add_child(fill)
+	# Subtle external cinnabar rim on un-lifted high-risk danger tiles (strictly
+	# outside the tile face so zero face glyphs are obscured).
+	if risk == "高" and hint_badge == "" and not highlighted:
+		var danger_aura_tex := guofeng_tile_select_gold_aura_texture()
+		if danger_aura_tex != null and danger_aura_tex == optional_gpt_illustration_texture("tile_select_aura_v2_gpt"):
+			var danger_rim := TextureRect.new()
+			danger_rim.name = "TileDangerOuterRim"
+			danger_rim.texture = danger_aura_tex
+			danger_rim.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			danger_rim.stretch_mode = TextureRect.STRETCH_SCALE
+			danger_rim.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			danger_rim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			danger_rim.z_index = 11
+			danger_rim.self_modulate = Color(1.0, 0.32, 0.22, 0.58 if high_contrast_enabled else 0.44)
+			apply_rect(danger_rim, rect_full(-0.125, -0.098, 1.125, 1.106))
+			if not is_zero_approx(vertical_lift):
+				danger_rim.offset_top -= vertical_lift
+				danger_rim.offset_bottom -= vertical_lift
+			if top_extra > 0.0:
+				danger_rim.offset_top -= top_extra
+			parent.add_child(danger_rim)
 	var gate = make_gpt_gate(rect_full(0.755, 1.020, 0.870, 1.060), Color(accent.r, accent.g, accent.b, 0.0))
 	gate.name = "TileStatusGate"
 	gate.modulate.a = 0.0
@@ -20441,8 +20478,8 @@ func draw_tile_status_route_art(parent: Control, risk: String, hint_badge: Strin
 	if tick != null:
 		tick.modulate.a = 0.0
 	if fx_enabled_effective() and DisplayServer.get_name().to_lower() != "headless":
-		var peak := 0.96 if hint_badge != "" else 0.88
-		var trough := 0.62 if hint_badge != "" else 0.66
+		var peak := 0.98 if hint_badge != "" else 0.90
+		var trough := 0.66 if hint_badge != "" else 0.68
 		var pulse_tw := create_screen_tween()
 		pulse_tw.set_loops(48)
 		pulse_tw.tween_property(fill, "modulate:a", trough, 0.70).from(peak)
@@ -22900,6 +22937,21 @@ func draw_tile_external_marker(parent: Control, highlighted: bool, edge_tint: Co
 		marker.offset_bottom += bottom_extra
 	parent.add_child(marker)
 	var gold_aura_tex := guofeng_tile_select_gold_aura_texture()
+	var using_v2_aura := gold_aura_tex != null and gold_aura_tex == optional_gpt_illustration_texture("tile_select_aura_v2_gpt")
+	if using_v2_aura:
+		var aura := TextureRect.new()
+		aura.name = "TileGoldRimFrame"
+		aura.texture = gold_aura_tex
+		aura.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		aura.stretch_mode = TextureRect.STRETCH_SCALE
+		aura.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		aura.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		aura.self_modulate = Color(1.0, 0.90, 0.56, 0.96) if edge_tint == Color.WHITE else Color(edge_tint.r, edge_tint.g, edge_tint.b, 0.98)
+		# Ring peak sits at ~9.8% X / ~8.4% Y inset; anchor-aligned expansion hugs
+		# the exact tile silhouette across 960/1280/1920 with zero face overlap.
+		apply_rect(aura, rect_full(-0.125, -0.098, 1.125, 1.106))
+		marker.add_child(aura)
+		return marker
 	if gold_aura_tex != null and edge_tint == Color.WHITE:
 		var aura := TextureRect.new()
 		aura.name = "TileGoldRimFrame"
@@ -23186,6 +23238,7 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 				glow_parent.remove_child(previous_glow)
 				previous_glow.queue_free()
 			var hover_aura_tex := guofeng_tile_select_gold_aura_texture()
+			var using_v2_hover_aura := hover_aura_tex != null and hover_aura_tex == optional_gpt_illustration_texture("tile_select_aura_v2_gpt")
 			var glow_rect: TextureRect
 			if hover_aura_tex != null:
 				glow_rect = TextureRect.new()
@@ -23193,12 +23246,17 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 				glow_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 				glow_rect.stretch_mode = TextureRect.STRETCH_SCALE
 				glow_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-				glow_rect.modulate = Color(1.0, 0.95, 0.72, 0.0)
-				glow_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
-				glow_rect.offset_left = -3.5
-				glow_rect.offset_top = -3.8
-				glow_rect.offset_right = 3.5
-				glow_rect.offset_bottom = 3.2
+				glow_rect.modulate = Color(1.0, 0.92, 0.62, 0.0)
+				if using_v2_hover_aura:
+					apply_rect(glow_rect, rect_full(-0.125, -0.098, 1.125, 1.106))
+					if clickable or size.y >= 64.0:
+						glow_rect.offset_top -= clampf(size.y * 0.12, 6.0, 11.0) * 0.96
+				else:
+					glow_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+					glow_rect.offset_left = -3.5
+					glow_rect.offset_top = -3.8
+					glow_rect.offset_right = 3.5
+					glow_rect.offset_bottom = 3.2
 			else:
 				glow_rect = make_fullrect_overlay(Color(GOLD_GLOW.r, GOLD_GLOW.g, GOLD_GLOW.b, 0.0), "ui_soft_flash")
 				glow_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -23246,8 +23304,9 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 		var standing_crest_px: float = clampf(size.y * 0.12, 6.0, 11.0) if is_standing_hand else 0.0
 		var felt_cast_shadow := tile_view_felt_cast_shadow
 		var lifted_shadow := guofeng_tile_lifted_cast_shadow_texture() if (is_standing_hand and highlighted) else null
-		var soft_shadow := lifted_shadow if lifted_shadow != null else guofeng_tile_soft_shadow_texture()
-		var using_soft_shadow := soft_shadow != null and (soft_shadow == lifted_shadow or soft_shadow == optional_gpt_illustration_texture("tile_soft_shadow_gpt"))
+		var lying_felt_shadow := guofeng_tile_lying_felt_shadow_texture() if (felt_cast_shadow and not is_standing_hand) else null
+		var soft_shadow := lifted_shadow if lifted_shadow != null else (lying_felt_shadow if lying_felt_shadow != null else guofeng_tile_soft_shadow_texture())
+		var using_soft_shadow := soft_shadow != null and (soft_shadow == lifted_shadow or soft_shadow == lying_felt_shadow or soft_shadow == optional_gpt_illustration_texture("tile_soft_shadow_gpt"))
 		if soft_shadow != null or jade_body != null:
 			var contact_shadow := TextureRect.new()
 			contact_shadow.name = "TileContactShadow"
@@ -23258,14 +23317,35 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 			contact_shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			contact_shadow.set_anchors_preset(Control.PRESET_FULL_RECT)
 			if using_soft_shadow:
-				contact_shadow.modulate = Color(1.0, 1.0, 1.0, 0.92 if lifted_shadow != null else ((0.96 if felt_cast_shadow else 0.84) if is_standing_hand else ((1.0 if felt_cast_shadow else 0.68) if lying_body_tex != null else (0.68 if not lightweight_static_tile else 0.62))))
+				contact_shadow.modulate = Color(1.0, 1.0, 1.0, 0.96 if lifted_shadow != null else (0.96 if lying_felt_shadow != null else ((0.96 if felt_cast_shadow else 0.84) if is_standing_hand else ((1.0 if felt_cast_shadow else 0.68) if lying_body_tex != null else (0.68 if not lightweight_static_tile else 0.62)))))
 				if lifted_shadow != null:
-					var sh_x := clampf(size.x * 0.145, 4.0, 10.2)
-					var sh_y := clampf(size.y * 0.165, 6.0, 14.5)
-					contact_shadow.offset_left = -bleed.x - sh_x * 0.62
-					contact_shadow.offset_top = -bleed.y - sh_y * 0.25
-					contact_shadow.offset_right = bleed.x + sh_x * 1.15
-					contact_shadow.offset_bottom = bleed.y + sh_y * 1.45
+					var lifted_is_v2 := lifted_shadow == optional_gpt_illustration_texture("tile_lifted_cast_shadow_v2_gpt")
+					if lifted_is_v2:
+						# Drop the cast shadow back onto the rosewood groove below the
+						# lifted tile so selection elevation reads clearly in 3D depth.
+						contact_shadow.stretch_mode = TextureRect.STRETCH_SCALE
+						contact_shadow.offset_left = -bleed.x - size.x * 0.08
+						contact_shadow.offset_top = -bleed.y + highlight_lift * 0.65 + size.y * 0.04
+						contact_shadow.offset_right = bleed.x + size.x * 0.34
+						contact_shadow.offset_bottom = bleed.y + highlight_lift * 1.15 + size.y * 0.24
+					else:
+						var sh_x := clampf(size.x * 0.145, 4.0, 10.2)
+						var sh_y := clampf(size.y * 0.165, 6.0, 14.5)
+						contact_shadow.offset_left = -bleed.x - sh_x * 0.62
+						contact_shadow.offset_top = -bleed.y - sh_y * 0.25
+						contact_shadow.offset_right = bleed.x + sh_x * 1.15
+						contact_shadow.offset_bottom = bleed.y + sh_y * 1.45
+				elif lying_felt_shadow != null:
+					# Wave 17: felt-only contact crease + soft penumbra hugging the
+					# lower jade lip of river tiles and horizontal/vertical melds;
+					# settlement/rules light-paper tiles never set tile_view_felt_cast_shadow.
+					var body_w: float = size.x + bleed.x * 2.0
+					var body_h: float = size.y + bleed.y * 2.0 + lying_band_px
+					contact_shadow.stretch_mode = TextureRect.STRETCH_SCALE
+					contact_shadow.offset_left = -bleed.x - body_w * 0.182
+					contact_shadow.offset_top = -bleed.y - body_h * 0.175
+					contact_shadow.offset_right = bleed.x + body_w * 0.200
+					contact_shadow.offset_bottom = bleed.y + lying_band_px + body_h * 0.215
 				elif is_standing_hand and not felt_cast_shadow:
 					var sh_x := clampf(size.x * 0.095, 2.8, 7.2)
 					var sh_y := clampf(size.y * 0.095, 3.6, 8.2)
@@ -23443,13 +23523,13 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 			tile_owner.set_meta("tile_face_texture", texture)
 			tile_owner.set_meta("tile_face_texture_ready", true)
 		var visual_parent: Control = frame if frame != null else tile_body
+		var standing_marker_crest: float = standing_crest_px * 0.96 if is_standing_hand and guofeng_tile_standing_shell_texture() != null else 0.0
 		if frame != null and (risk_text != "" or hint_badge != ""):
-			draw_tile_status_route_art(visual_parent, risk, hint_badge, highlight_lift)
+			draw_tile_status_route_art(visual_parent, risk, hint_badge, highlight_lift, standing_marker_crest, highlighted)
 		if highlighted:
 			draw_tile_depth_art(tile_body, size, clickable, highlighted, risk_text, true)
-			var marker_tint := Color(0.98, 0.36, 0.26) if hint_badge == "确认" else (Color(0.98, 0.82, 0.30) if hint_badge == "荐" else Color.WHITE)
-			var marker_crest: float = clampf(size.y * 0.12, 6.0, 11.0) * 0.82 if (clickable or size.y >= 64.0) and guofeng_tile_standing_shell_texture() != null else 0.0
-			var marker = draw_tile_external_marker(visual_parent, true, marker_tint, highlight_lift if frame != null else 0.0, marker_crest, lying_band_px * 0.85)
+			var marker_tint := Color(0.98, 0.36, 0.26) if hint_badge == "确认" else (Color(0.98, 0.84, 0.34) if hint_badge == "荐" else Color.WHITE)
+			var marker = draw_tile_external_marker(visual_parent, true, marker_tint, highlight_lift if frame != null else 0.0, standing_marker_crest, lying_band_px * 0.85)
 			if marker != null and fx_enabled_effective() and DisplayServer.get_name().to_lower() != "headless":
 				var marker_tw := create_screen_tween_for_owner(visual_parent)
 				marker_tw.set_loops(48)

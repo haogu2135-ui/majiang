@@ -202,6 +202,11 @@ const GPT_ILLUSTRATION_ASSET_PATHS := {
 	"tile_face_inner_ao_gpt": "res://assets/illustrations/tile_face_inner_ao_gpt.png",
 	"tile_body_ivory_block_gpt": "res://assets/illustrations/tile_body_ivory_block_gpt.png",
 	"tile_lying_body_ivory_jade_gpt": "res://assets/illustrations/tile_lying_body_ivory_jade_gpt.png",
+	"tile_standing_jade_shell_v2_gpt": "res://assets/illustrations/tile_standing_jade_shell_v2_gpt.png",
+	"tile_lying_felt_shadow_gpt": "res://assets/illustrations/tile_lying_felt_shadow_gpt.png",
+	"tile_lifted_cast_shadow_v2_gpt": "res://assets/illustrations/tile_lifted_cast_shadow_v2_gpt.png",
+	"tile_select_aura_v2_gpt": "res://assets/illustrations/tile_select_aura_v2_gpt.png",
+	"tile_status_jewel_bar_gpt": "res://assets/illustrations/tile_status_jewel_bar_gpt.png",
 	"seat_plaque_jade_lacquer_gpt": "res://assets/illustrations/seat_plaque_jade_lacquer_gpt.png",
 	"table_felt_ambient_vignette_gpt": "res://assets/illustrations/table_felt_ambient_vignette_gpt.png",
 	"claim_btn_cinnabar_lacquer_gpt": "res://assets/illustrations/claim_btn_cinnabar_lacquer_gpt.png",
@@ -5106,6 +5111,9 @@ func guofeng_tile_jade_body_texture() -> Texture2D:
 
 
 func guofeng_tile_standing_shell_texture() -> Texture2D:
+	var tex_v2 := optional_gpt_illustration_texture("tile_standing_jade_shell_v2_gpt")
+	if tex_v2 != null:
+		return tex_v2
 	var tex := optional_gpt_illustration_texture("tile_standing_jade_shell_gpt")
 	return tex if tex != null else guofeng_tile_jade_body_texture()
 
@@ -5129,6 +5137,9 @@ func guofeng_tile_porcelain_rim_texture() -> Texture2D:
 
 
 func guofeng_tile_select_gold_aura_texture() -> Texture2D:
+	var tex_v2 := optional_gpt_illustration_texture("tile_select_aura_v2_gpt")
+	if tex_v2 != null:
+		return tex_v2
 	return optional_gpt_illustration_texture("tile_select_gold_aura_gpt")
 
 
@@ -5181,6 +5192,9 @@ func guofeng_menu_title_ornament_rule_texture() -> Texture2D:
 
 
 func guofeng_tile_lifted_cast_shadow_texture() -> Texture2D:
+	var tex_v2 := optional_gpt_illustration_texture("tile_lifted_cast_shadow_v2_gpt")
+	if tex_v2 != null:
+		return tex_v2
 	return optional_gpt_illustration_texture("tile_lifted_cast_shadow_gpt")
 
 
@@ -5222,6 +5236,15 @@ func guofeng_tile_concealed_body_texture() -> Texture2D:
 
 func guofeng_tile_lying_body_texture() -> Texture2D:
 	return optional_gpt_illustration_texture("tile_lying_body_ivory_jade_gpt")
+
+
+# Wave 17: GPT felt-grounded lying shadow (river/melds only) & carved status jewel bar.
+func guofeng_tile_lying_felt_shadow_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("tile_lying_felt_shadow_gpt")
+
+
+func guofeng_tile_status_jewel_bar_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("tile_status_jewel_bar_gpt")
 
 
 func guofeng_seat_jade_lacquer_plaque_texture() -> Texture2D:
