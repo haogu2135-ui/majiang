@@ -204,6 +204,12 @@ const GPT_ILLUSTRATION_ASSET_PATHS := {
 	"tile_lying_body_ivory_jade_gpt": "res://assets/illustrations/tile_lying_body_ivory_jade_gpt.png",
 	"seat_plaque_jade_lacquer_gpt": "res://assets/illustrations/seat_plaque_jade_lacquer_gpt.png",
 	"table_felt_ambient_vignette_gpt": "res://assets/illustrations/table_felt_ambient_vignette_gpt.png",
+	"claim_btn_cinnabar_lacquer_gpt": "res://assets/illustrations/claim_btn_cinnabar_lacquer_gpt.png",
+	"claim_btn_amber_lacquer_gpt": "res://assets/illustrations/claim_btn_amber_lacquer_gpt.png",
+	"claim_btn_jade_lacquer_gpt": "res://assets/illustrations/claim_btn_jade_lacquer_gpt.png",
+	"claim_btn_celadon_lacquer_gpt": "res://assets/illustrations/claim_btn_celadon_lacquer_gpt.png",
+	"claim_btn_ink_slate_gpt": "res://assets/illustrations/claim_btn_ink_slate_gpt.png",
+	"hud_btn_ivory_rosewood_gpt": "res://assets/illustrations/hud_btn_ivory_rosewood_gpt.png",
 	"river_last_discard_ring_gpt": "res://assets/illustrations/river_last_discard_ring_gpt.png",
 	"loading_emblem_halo_gpt": "res://assets/illustrations/loading_emblem_halo_gpt.png",
 	"loading_scene_gpt_backdrop": "res://assets/illustrations/loading_scene_gpt_backdrop.png",
@@ -3807,9 +3813,21 @@ func make_top_hud_button(text: String, color: Color, callback: Callable) -> Butt
 	apply_guofeng_button_face(button)
 	var hud_face := button.get_node_or_null("GptButtonFacePlate") as TextureRect
 	if hud_face != null:
-		hud_face.texture = optional_gpt_illustration_texture("button_face_jiangnan_gpt")
-		hud_face.self_modulate = Color.WHITE
-		configure_guofeng_button_slice(hud_face, true, 96, 0.125)
+		var hud_tablet := optional_gpt_illustration_texture("hud_btn_ivory_rosewood_gpt") if not high_contrast_enabled else null
+		if hud_tablet != null:
+			# Wave-15: ivory bone tablet in a rosewood + gold-hairline bezel so the HUD
+			# actions read as raised objects instead of paper melting into the paper bar.
+			hud_face.texture = hud_tablet
+			hud_face.self_modulate = Color.WHITE
+			configure_guofeng_button_slice(hud_face, true, 56, 0.20, hud_tablet, true)
+			var hud_edges := hud_face.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
+			if hud_edges != null:
+				hud_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			button.set_meta("guofeng_button_face_key", "hud_btn_ivory_rosewood_gpt")
+		else:
+			hud_face.texture = optional_gpt_illustration_texture("button_face_jiangnan_gpt")
+			hud_face.self_modulate = Color.WHITE
+			configure_guofeng_button_slice(hud_face, true, 96, 0.125)
 	draw_top_hud_button_art(button, text, color)
 	return button
 
@@ -3835,8 +3853,15 @@ func draw_top_hud_button_art(button: Button, text: String, _color: Color) -> Con
 	# HUD actions deliberately use an ink focus face with paired ivory artwork.
 	var hud_focus_plate := button.get_node_or_null("ButtonFocusPlate") as TextureRect
 	if hud_focus_plate != null:
+		var jade_focus_source := optional_gpt_illustration_texture("claim_btn_jade_lacquer_gpt") if not high_contrast_enabled else null
 		var plaque_source := optional_gpt_illustration_texture("battle_ink_plaque_20261112")
-		if plaque_source != null:
+		if jade_focus_source != null:
+			hud_focus_plate.texture = jade_focus_source
+			configure_guofeng_button_slice(hud_focus_plate, true, 56, 0.20, jade_focus_source, true)
+			var hud_focus_edges := hud_focus_plate.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
+			if hud_focus_edges != null:
+				hud_focus_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		elif plaque_source != null:
 			hud_focus_plate.texture = plaque_source
 			configure_guofeng_button_slice(hud_focus_plate, true, 32, 0.25)
 		else:
@@ -8330,5 +8355,10 @@ func claim_color(claim: String) -> Color:
 # ===== Shared wall view helpers =====
 func make_wall_back_strip(count: int, horizontal: bool, capacity: int = -1, wall_ratio: float = 1.0, low_wall: bool = false, recent_feedback: bool = false) -> Control:
 	var strip = WallBackStrip.new()
+	# Wave 15 r2: the lower stack under each jade back is the GPT ivory tile body,
+	# so walls show a bone side band (reads clearly on the green felt).
+	var ivory_body := guofeng_tile_concealed_body_texture()
+	if ivory_body != null and table_tile_back_texture() == optional_gpt_illustration_texture("tile_back_jade_ivory_gpt"):
+		strip.wall_stack_pedestal_cache = ivory_body
 	strip.configure(count, horizontal, WALL_BACK_TILE_SIZE, Color(0.20, 0.34, 0.27, 0.72), Color(0.82, 0.66, 0.36, 0.24), capacity, wall_ratio, low_wall, recent_feedback)
 	return strip

@@ -13825,6 +13825,36 @@ func draw_achievements_row_collection_bus_art(parent: Control) -> Control:
 	return art
 
 
+const CLAIM_LACQUER_SLICE_MARGIN := 56
+const CLAIM_LACQUER_SLICE_SCALE := 0.22
+const CLAIM_LACQUER_FACE_KEYS := {
+	"win": "claim_btn_cinnabar_lacquer_gpt",
+	"gang": "claim_btn_amber_lacquer_gpt",
+	"peng": "claim_btn_jade_lacquer_gpt",
+	"chi": "claim_btn_celadon_lacquer_gpt",
+	"pass": "claim_btn_ink_slate_gpt",
+}
+const CLAIM_LACQUER_LIGHT_FACE_KEYS := ["claim_btn_amber_lacquer_gpt", "claim_btn_celadon_lacquer_gpt"]
+
+
+func claim_lacquer_face_key(role: String) -> String:
+	# High contrast keeps the legacy flat ink/paper faces with their stronger borders.
+	if high_contrast_enabled:
+		return ""
+	var key := str(CLAIM_LACQUER_FACE_KEYS.get(role, ""))
+	if key == "" or optional_gpt_illustration_texture(key) == null:
+		return ""
+	return key
+
+
+func apply_claim_lacquer_edge_filter(plate: TextureRect) -> void:
+	# The 512px tablets are drawn at ~0.22 scale; mipmapped sampling keeps the gold
+	# hairline and ruyi corners from shimmering.
+	var edges := plate.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
+	if edges != null:
+		edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+
+
 func draw_action_button_art(button: Button, _text: String, _color: Color) -> Control:
 	var art := make_layout_host(rect_full(0.0, 0.0, 1.0, 1.0))
 	art.name = "ActionButtonArt"
@@ -13870,7 +13900,21 @@ func sync_action_button_focus_art(button: Button, focused: bool) -> void:
 	var ink_face := (not is_champagne_cta) and (face_key_meta in ["menu_ink_primary", "button_face_jiangnan_active_gpt", "battle_ink_plaque_20261112", "table_log_dark_jade_gpt"] or has_cinnabar_face or is_utility)
 	var on_ink := false if is_champagne_cta else ((not focused and group == "tools") if group != "" else (focused or ink_face))
 	var text_color := Color(0.12, 0.08, 0.03) if is_champagne_cta else (Color(0.97, 0.93, 0.78) if on_ink else Color(0.11, 0.23, 0.18))
-	if is_danger or (role == "win" and has_cinnabar_face):
+	var lacquer_face := face_key_meta in CLAIM_LACQUER_FACE_KEYS.values() and optional_gpt_illustration_texture(face_key_meta) != null
+	# Pending-claim focus inks the tablet (jade/cinnabar plate + ivory text); dock-group
+	# focus keeps the tablet and relies on the gold ring so paper-ink contracts hold.
+	var lacquer_focus_plate := lacquer_face and focused and group == ""
+	if lacquer_face:
+		var light_face := face_key_meta in CLAIM_LACQUER_LIGHT_FACE_KEYS
+		on_ink = lacquer_focus_plate or not light_face
+		if on_ink:
+			text_color = Color(0.99, 0.95, 0.84)
+		elif role == "gang":
+			text_color = Color(0.20, 0.09, 0.02)
+		else:
+			text_color = Color(0.07, 0.20, 0.13)
+		button.add_theme_font_override("font", ui_heading_font())
+	elif is_danger or (role == "win" and has_cinnabar_face):
 		if has_cinnabar_face:
 			text_color = Color(0.99, 0.95, 0.84)
 			on_ink = true
@@ -13908,7 +13952,21 @@ func sync_action_button_focus_art(button: Button, focused: bool) -> void:
 	elif group == "advice" and not focused:
 		text_color = Color(0.06, 0.18, 0.12) if button.name == "RecommendedDiscardButton" else Color(0.12, 0.24, 0.19)
 	var focus_plate := button.get_node_or_null("ButtonFocusPlate") as TextureRect
-	if focus_plate != null:
+	if focus_plate != null and lacquer_face:
+		var lacquer_focus_key := face_key_meta
+		if lacquer_focus_plate:
+			lacquer_focus_key = "claim_btn_cinnabar_lacquer_gpt" if face_key_meta == "claim_btn_cinnabar_lacquer_gpt" else "claim_btn_jade_lacquer_gpt"
+		var lacquer_focus_source := optional_gpt_illustration_texture(lacquer_focus_key)
+		if lacquer_focus_source == null:
+			lacquer_focus_source = optional_gpt_illustration_texture(face_key_meta)
+		focus_plate.texture = lacquer_focus_source
+		configure_guofeng_button_slice(focus_plate, true, CLAIM_LACQUER_SLICE_MARGIN, CLAIM_LACQUER_SLICE_SCALE, lacquer_focus_source, true)
+		apply_claim_lacquer_edge_filter(focus_plate)
+		var lacquer_focus_edges := focus_plate.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
+		if lacquer_focus_edges != null:
+			lacquer_focus_edges.self_modulate = Color.WHITE
+		focus_plate.modulate = Color(1.0, 1.0, 1.0, 1.0 if focused else 0.0)
+	elif focus_plate != null:
 		var focus_key := "button_face_jiangnan_gpt" if (group != "" or is_champagne_cta) else ("button_face_danger_cinnabar_gpt" if (is_danger or role == "win") and has_cinnabar_face else "button_face_jiangnan_active_gpt")
 		var source := optional_gpt_illustration_texture(focus_key)
 		if source == null and focus_key == "button_face_jiangnan_active_gpt":
@@ -13953,7 +14011,7 @@ func sync_action_button_focus_art(button: Button, focused: bool) -> void:
 			button.add_child(focus_ring)
 		# Keep the authored gold outline quietly visible on the two dark
 		# response faces; the brighter focused state remains the active cue.
-		var pending_dark_outline := has_pending_claim_window() and role in ["peng", "pass"]
+		var pending_dark_outline := has_pending_claim_window() and role in ["peng", "pass"] and not lacquer_face
 		focus_ring.visible = focused or pending_dark_outline
 		focus_ring.modulate = Color(1.0, 0.90, 0.48, 0.96 if focused else 0.62)
 	var focus_marker := button.find_child("ActionButtonFocusMarker", true, false) as Label
@@ -13980,7 +14038,7 @@ func sync_action_button_focus_art(button: Button, focused: bool) -> void:
 			shortcut_label.add_theme_color_override("font_color", Color(0.16, 0.28, 0.22, 1.0))
 	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
 		button.add_theme_color_override(state, text_color)
-	if group != "" and not is_danger:
+	if group != "" and not is_danger and not (lacquer_face and on_ink):
 		button.add_theme_color_override("font_focus_color", Color(0.11, 0.23, 0.18))
 
 
@@ -26500,7 +26558,10 @@ func draw_opponent_hands(parent: Control, render_context: Dictionary) -> void:
 		# Wave 15: the jade-ivory back bitmap already carries its own bone rim and
 		# thickness, so the separate green jade ledge underlay is not stacked on it.
 		var opp_back_has_own_body := tile_back != null and tile_back == optional_gpt_illustration_texture("tile_back_jade_ivory_gpt")
-		var opp_jade_tex: Texture2D = null if opp_back_has_own_body else guofeng_tile_lying_block_texture()
+		# Wave 15 r2: under the jade back, a GPT ivory tile body peeks out as the
+		# bone side wall so concealed tiles read as solid blocks on green felt.
+		var opp_ivory_body := guofeng_tile_concealed_body_texture() if opp_back_has_own_body else null
+		var opp_jade_tex: Texture2D = opp_ivory_body if opp_ivory_body != null else (null if opp_back_has_own_body else guofeng_tile_lying_block_texture())
 		var opp_using_soft_shadow := opp_shadow_tex != null and opp_shadow_tex == optional_gpt_illustration_texture("tile_soft_shadow_gpt")
 		if opp_shadow_tex != null or opp_jade_tex != null:
 			var depth_host := make_layout_host(layout["rect"])
@@ -26511,6 +26572,8 @@ func draw_opponent_hands(parent: Control, render_context: Dictionary) -> void:
 			parent.move_child(depth_host, maxi(0, host.get_index()))
 			var opp_rot := float(layout["rotation"])
 			var sh_shift := Vector2(1.4, 3.0) if seat == 2 else (Vector2(-2.2, 2.2) if seat == 1 else Vector2(2.2, 2.2))
+			if opp_ivory_body != null:
+				sh_shift += Vector2(0.0, 1.6)
 			var jd_shift := Vector2(0.6, 2.4) if seat == 2 else (Vector2(-1.4, 1.8) if seat == 1 else Vector2(1.4, 1.8))
 			for index in range(int(layout["count"])):
 				var center := Vector2(float(index) * float(layout["pitch"]) + face_size.x * 0.5, face_size.y * 0.5) if seat == 2 else Vector2(face_size.y * 0.5, float(index) * float(layout["pitch"]) + face_size.x * 0.5)
@@ -26538,11 +26601,20 @@ func draw_opponent_hands(parent: Control, render_context: Dictionary) -> void:
 					jd.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 					jd.mouse_filter = Control.MOUSE_FILTER_IGNORE
 					var jd_size := face_size + Vector2(1.8, 1.8)
+					var jd_offset := jd_shift
+					if opp_ivory_body != null:
+						jd.name = "OpponentHandIvoryBody_%d_%d" % [seat, index]
+						var band_px := clampf(face_size.y * 0.15, 2.4, 5.0) if seat == 2 else clampf(face_size.x * 0.15, 2.0, 4.2)
+						jd_size = Vector2(face_size.x * 0.97, face_size.y)
+						jd_offset = Vector2(0.0, band_px)
+						# Top seat keeps the body upright so its side band faces the camera.
+						jd.rotation = 0.0 if seat == 2 else opp_rot
+					else:
+						jd.rotation = opp_rot
 					jd.size = jd_size
 					jd.pivot_offset = jd_size * 0.5
-					jd.rotation = opp_rot
-					jd.position = center - jd_size * 0.5 + jd_shift
-					jd.modulate = Color(0.96, 1.0, 0.96, 0.98)
+					jd.position = center - jd_size * 0.5 + jd_offset
+					jd.modulate = Color(1.0, 1.0, 1.0, 1.0) if opp_ivory_body != null else Color(0.96, 1.0, 0.96, 0.98)
 					depth_host.add_child(jd)
 		var opp_corner_mat := tile_face_crop_material("_opponent_back")
 		for index in range(int(layout["count"])):
@@ -30919,7 +30991,9 @@ func draw_seat(parent: Control, seat: int, rect: Rect2, side: String, seat_threa
 		attach_guofeng_elevation_shadow(panel, "SeatPanelDropShadow_%d" % seat, Vector4(12.0, 8.0, 14.0, 16.0), 0.50, parent, true, side == "top")
 	var player := get_player_info(seat)
 	var active := int(discard_snapshot.get("current_seat", get_current_seat())) == seat
-	var carved_frame_tex := guofeng_seat_carved_frame_texture()
+	# The jade-lacquer plaque already carries its own rosewood + gold-inlay rim; stacking the
+	# carved gold frame on top produced a doubled border, so it only backs the legacy ink plaque.
+	var carved_frame_tex := guofeng_seat_carved_frame_texture() if seat_plaque_key != "seat_plaque_jade_lacquer_gpt" else null
 	if carved_frame_tex != null:
 		var carved_frame := TextureRect.new()
 		carved_frame.name = "SeatCarvedGoldFrame_%d" % seat
@@ -35006,11 +35080,20 @@ func make_action_button(text: String, color: Color, callback: Callable, claim_ch
 	apply_guofeng_button_face(button, ink_face or is_cinnabar_role)
 	var face_key := "button_face_danger_cinnabar_gpt" if has_cinnabar else ("yaku_chip_plaque_gpt" if has_gang_plaque else ("table_log_dark_jade_gpt" if has_pass_slate else ("button_face_jiangnan_active_gpt" if has_active_ink else ("menu_ink_primary" if (ink_face or is_cinnabar_role) else "button_face_jiangnan_gpt"))))
 	var use_raw_pending_face: bool = role in ["chi", "peng", "gang", "win", "pass"]
+	var lacquer_key := claim_lacquer_face_key(role)
+	if lacquer_key != "":
+		face_key = lacquer_key
 	var action_face := button.get_node_or_null("GptButtonFacePlate") as TextureRect
 	if action_face != null:
 		var face_source := optional_gpt_illustration_texture(face_key)
 		if face_source != null:
-			if use_raw_pending_face:
+			if lacquer_key != "":
+				# Wave-15 lacquer tablet family: one GPT-authored frame language across
+				# 胡/杠/碰/吃/过, nine-sliced so wide 吃 choices never stretch the corners.
+				action_face.texture = face_source
+				configure_guofeng_button_slice(action_face, true, CLAIM_LACQUER_SLICE_MARGIN, CLAIM_LACQUER_SLICE_SCALE, face_source, true)
+				apply_claim_lacquer_edge_filter(action_face)
+			elif use_raw_pending_face:
 				configure_guofeng_button_slice(action_face, false)
 				action_face.texture = face_source
 			else:
@@ -36371,7 +36454,10 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 		tile_body.clip_contents = false
 		var bleed = tile_texture_bleed(size, lightweight_static_tile)
 		var is_standing_hand := clickable or size.y >= 64.0
-		var jade_body := guofeng_tile_standing_shell_texture() if is_standing_hand else guofeng_tile_lying_block_texture()
+		var lying_body_tex: Texture2D = null if is_standing_hand else guofeng_tile_lying_body_texture()
+		var jade_body := guofeng_tile_standing_shell_texture() if is_standing_hand else (lying_body_tex if lying_body_tex != null else guofeng_tile_lying_block_texture())
+		# Wave 15 r2: visible front side wall (ivory over jade) of a face-up tile.
+		var lying_band_px: float = clampf(size.y * 0.15, 3.0, 8.5) if lying_body_tex != null else 0.0
 		var lifted_shadow := guofeng_tile_lifted_cast_shadow_texture() if (is_standing_hand and highlighted) else null
 		var soft_shadow := lifted_shadow if lifted_shadow != null else guofeng_tile_soft_shadow_texture()
 		var using_soft_shadow := soft_shadow != null and (soft_shadow == lifted_shadow or soft_shadow == optional_gpt_illustration_texture("tile_soft_shadow_gpt"))
@@ -36404,9 +36490,9 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 					var sh_x := clampf(size.x * 0.090, 2.0, 5.8)
 					var sh_y := clampf(size.y * 0.125, 3.2, 8.0)
 					contact_shadow.offset_left = -bleed.x - sh_x * 0.52
-					contact_shadow.offset_top = -bleed.y + sh_y * 0.18
+					contact_shadow.offset_top = -bleed.y + sh_y * 0.18 + lying_band_px * 0.45
 					contact_shadow.offset_right = bleed.x + sh_x * 1.02
-					contact_shadow.offset_bottom = bleed.y + sh_y * 1.24
+					contact_shadow.offset_bottom = bleed.y + sh_y * 1.24 + lying_band_px
 			else:
 				var shadow_dx: float = clampf(size.x * 0.045, 1.2, 3.2)
 				var shadow_dy: float = clampf(size.y * 0.068, 2.0, 5.0)
@@ -36440,11 +36526,22 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 			jade_pedestal.modulate = Color(1.0, 1.0, 1.0, 0.99) if is_standing_hand else Color(0.96, 1.0, 0.98, 0.99)
 			jade_pedestal.set_anchors_preset(Control.PRESET_FULL_RECT)
 			if is_standing_hand:
+				# Shell matches the face width exactly so its ivory flank no longer
+				# shows as a second frame beside the face PNG's own bevel.
 				var top_crest: float = clampf(size.y * 0.105, 5.2, 9.2)
-				jade_pedestal.offset_left = -bleed.x - 1.2
+				jade_pedestal.offset_left = -bleed.x
 				jade_pedestal.offset_top = -bleed.y - top_crest
-				jade_pedestal.offset_right = bleed.x + 1.2
+				jade_pedestal.offset_right = bleed.x
 				jade_pedestal.offset_bottom = bleed.y + 1.4
+			elif lying_body_tex != null:
+				# Full GPT tile body scaled so its top surface sits under the face and
+				# only the bottom side wall (ivory + jade layers) shows below it.
+				jade_pedestal.stretch_mode = TextureRect.STRETCH_SCALE
+				jade_pedestal.modulate = Color(1.0, 1.0, 1.0, 1.0)
+				jade_pedestal.offset_left = -bleed.x + size.x * 0.022
+				jade_pedestal.offset_top = -bleed.y + 0.5
+				jade_pedestal.offset_right = bleed.x - size.x * 0.022
+				jade_pedestal.offset_bottom = bleed.y + lying_band_px
 			else:
 				var ped_dy: float = clampf(size.y * 0.118, 3.2, 6.8)
 				var ped_dx: float = clampf(size.x * 0.036, 0.8, 1.8)
@@ -36479,7 +36576,7 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 				inner_ao.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 				inner_ao.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 				inner_ao.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				inner_ao.modulate = Color(1.0, 1.0, 1.0, 0.62 if is_standing_hand else 0.50)
+				inner_ao.modulate = Color(1.0, 1.0, 1.0, 0.70 if is_standing_hand else 0.56)
 				inner_ao.set_anchors_preset(Control.PRESET_FULL_RECT)
 				inner_ao.offset_left = -bleed.x
 				inner_ao.offset_top = -bleed.y
@@ -36495,7 +36592,7 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 				glaze_rim.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 				glaze_rim.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 				glaze_rim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				glaze_rim.modulate = Color(1.0, 1.0, 1.0, 0.52 if is_standing_hand else 0.56)
+				glaze_rim.modulate = Color(1.0, 1.0, 1.0, 0.26 if is_standing_hand else 0.34)
 				glaze_rim.set_anchors_preset(Control.PRESET_FULL_RECT)
 				glaze_rim.offset_left = -bleed.x
 				glaze_rim.offset_top = -bleed.y
@@ -36511,7 +36608,7 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 				gloss_sheen.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 				gloss_sheen.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 				gloss_sheen.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				gloss_sheen.modulate = Color(1.0, 1.0, 1.0, (0.78 if highlighted else 0.62) if is_standing_hand else 0.48)
+				gloss_sheen.modulate = Color(1.0, 1.0, 1.0, (0.84 if highlighted else 0.70) if is_standing_hand else 0.56)
 				gloss_sheen.set_anchors_preset(Control.PRESET_FULL_RECT)
 				gloss_sheen.offset_left = -bleed.x
 				gloss_sheen.offset_top = -bleed.y
@@ -36528,7 +36625,7 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 					studio_sheen.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 					studio_sheen.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 					studio_sheen.mouse_filter = Control.MOUSE_FILTER_IGNORE
-					studio_sheen.modulate = Color(1.0, 1.0, 1.0, 0.56 if is_standing_hand else 0.36)
+					studio_sheen.modulate = Color(1.0, 1.0, 1.0, 0.44 if is_standing_hand else 0.32)
 					studio_sheen.set_anchors_preset(Control.PRESET_FULL_RECT)
 					studio_sheen.offset_left = -bleed.x
 					studio_sheen.offset_top = -bleed.y

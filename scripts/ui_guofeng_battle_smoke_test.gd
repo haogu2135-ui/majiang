@@ -229,7 +229,7 @@ func check_guofeng_battle_inputs(scene: Node, output_dir: String) -> void:
 	for node_name in ["TopHudSettingsButton", "TopHudBackButton", "TopHudUpdateButton"]:
 		var button := scene.find_child(node_name, true, false) as Button
 		var marker := button.find_child("TopHudButtonFocusMarker", true, false) as Label if button != null else null
-		check(button != null and marker != null and button.size.x >= 44.0 and button.size.y >= 44.0 and button.get_meta("guofeng_button_face_key", "") == "button_face_jiangnan_gpt", "%s retains a real forty-four-pixel paper action with native focus" % node_name)
+		check(button != null and marker != null and button.size.x >= 44.0 and button.size.y >= 44.0 and button.get_meta("guofeng_button_face_key", "") in ["button_face_jiangnan_gpt", "hud_btn_ivory_rosewood_gpt"], "%s retains a real forty-four-pixel paper action with native focus" % node_name)
 		if button == null or marker == null or button.disabled:
 			continue
 		button.grab_focus()

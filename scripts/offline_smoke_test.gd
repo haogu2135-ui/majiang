@@ -1457,7 +1457,7 @@ func run() -> void:
 		hud_press_count["value"] = int(hud_press_count.get("value", 0)) + 1
 	)
 	check(top_button.custom_minimum_size == scene.TOP_HUD_BUTTON_SIZE and top_button.clip_text, "top HUD buttons keep mobile touch target and clipped labels")
-	check(top_button.get_meta("guofeng_button_face_key", "") == "button_face_jiangnan_gpt" and top_button.find_child("ButtonPressSheen", true, false) == null, "top HUD button keeps its authored paper face without a press overlay")
+	check(top_button.get_meta("guofeng_button_face_key", "") in ["button_face_jiangnan_gpt", "hud_btn_ivory_rosewood_gpt"] and top_button.find_child("ButtonPressSheen", true, false) == null, "top HUD button keeps its authored paper face without a press overlay")
 	check(top_button.find_child("TopHudButtonFocusMarker", true, false) != null and top_button.find_child("TopHudButtonIconBack_设置", true, false) == null and top_button.find_child("TopHudButtonRail_设置", true, false) == null, "top HUD button exposes a native focus marker instead of icon-back rails")
 	top_button.pressed.emit()
 	check(int(hud_press_count.get("value", 0)) == 1, "top HUD buttons trigger on native activation")
@@ -2524,7 +2524,7 @@ func run() -> void:
 	var hud_settings_button = first_button_with_text(hud_parent, "设置")
 	check(hud_settings_button != null and hud_settings_button.custom_minimum_size == scene.TOP_HUD_BUTTON_SIZE, "rendered top HUD buttons use enlarged touch targets")
 	check(hud_settings_button != null and count_texture_rects(hud_settings_button) >= 1, "top HUD settings button renders a lucide icon")
-	check(count_nodes_with_name_prefix(hud_parent, "TopHudButtonFocusMarker") == 3 and hud_settings_button.get_meta("guofeng_button_face_key", "") == "button_face_jiangnan_gpt", "top HUD buttons expose three real focus markers on authored paper faces")
+	check(count_nodes_with_name_prefix(hud_parent, "TopHudButtonFocusMarker") == 3 and hud_settings_button.get_meta("guofeng_button_face_key", "") in ["button_face_jiangnan_gpt", "hud_btn_ivory_rosewood_gpt"], "top HUD buttons expose three real focus markers on authored paper faces")
 	check(hud_settings_button.find_child("TopHudButtonRail_设置", true, false) == null and hud_settings_button.find_child("TopHudButtonPressFeedback_设置", true, false) == null, "top HUD settings action does not rebuild retired rails or press maps")
 	check(control_anchor_rect_matches(hud_settings_button, scene.TOP_HUD_SETTINGS_BUTTON_RECT), "top HUD settings button uses fixed geometry constants")
 	check(control_anchor_rect_matches(first_button_with_text(hud_parent, "返回"), scene.TOP_HUD_BACK_BUTTON_RECT), "top HUD back button uses fixed geometry constants")
