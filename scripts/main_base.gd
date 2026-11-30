@@ -207,6 +207,9 @@ const GPT_ILLUSTRATION_ASSET_PATHS := {
 	"tile_lifted_cast_shadow_v2_gpt": "res://assets/illustrations/tile_lifted_cast_shadow_v2_gpt.png",
 	"tile_select_aura_v2_gpt": "res://assets/illustrations/tile_select_aura_v2_gpt.png",
 	"tile_status_jewel_bar_gpt": "res://assets/illustrations/tile_status_jewel_bar_gpt.png",
+	"tile_wall_double_stack_gpt": "res://assets/illustrations/tile_wall_double_stack_gpt.png",
+	"tile_concealed_seam_ao_gpt": "res://assets/illustrations/tile_concealed_seam_ao_gpt.png",
+	"tile_hand_face_micro_sculpt_gpt": "res://assets/illustrations/tile_hand_face_micro_sculpt_gpt.png",
 	"seat_plaque_jade_lacquer_gpt": "res://assets/illustrations/seat_plaque_jade_lacquer_gpt.png",
 	"table_felt_ambient_vignette_gpt": "res://assets/illustrations/table_felt_ambient_vignette_gpt.png",
 	"claim_btn_cinnabar_lacquer_gpt": "res://assets/illustrations/claim_btn_cinnabar_lacquer_gpt.png",
@@ -5265,6 +5268,19 @@ func guofeng_tile_status_jewel_bar_texture() -> Texture2D:
 	return optional_gpt_illustration_texture("tile_status_jewel_bar_gpt")
 
 
+# Wave 18: GPT double-tier wall stack, concealed inter-tile crevice AO, and standing tile edge micro-sculpt.
+func guofeng_tile_wall_double_stack_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("tile_wall_double_stack_gpt")
+
+
+func guofeng_tile_concealed_seam_ao_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("tile_concealed_seam_ao_gpt")
+
+
+func guofeng_tile_hand_face_micro_sculpt_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("tile_hand_face_micro_sculpt_gpt")
+
+
 func guofeng_seat_jade_lacquer_plaque_texture() -> Texture2D:
 	return optional_gpt_illustration_texture("seat_plaque_jade_lacquer_gpt")
 
@@ -8569,10 +8585,17 @@ func claim_color(claim: String) -> Color:
 # ===== Shared wall view helpers =====
 func make_wall_back_strip(count: int, horizontal: bool, capacity: int = -1, wall_ratio: float = 1.0, low_wall: bool = false, recent_feedback: bool = false) -> Control:
 	var strip = WallBackStrip.new()
-	# Wave 15 r2: the lower stack under each jade back is the GPT ivory tile body,
-	# so walls show a bone side band (reads clearly on the green felt).
+	# Wave 18: double-tier jade-and-ivory wall stack block + felt-grounded contact shadow
+	# beneath each untinted tile_back face so all 4 walls read as thick two-layer tiles.
+	var double_stack := guofeng_tile_wall_double_stack_texture()
 	var ivory_body := guofeng_tile_concealed_body_texture()
-	if ivory_body != null and table_tile_back_texture() == optional_gpt_illustration_texture("tile_back_jade_ivory_gpt"):
-		strip.wall_stack_pedestal_cache = ivory_body
+	if table_tile_back_texture() == optional_gpt_illustration_texture("tile_back_jade_ivory_gpt"):
+		if double_stack != null:
+			strip.wall_stack_pedestal_cache = double_stack
+		elif ivory_body != null:
+			strip.wall_stack_pedestal_cache = ivory_body
+	var felt_shadow := guofeng_tile_lying_felt_shadow_texture()
+	if felt_shadow != null:
+		strip.wall_stack_shadow_cache = felt_shadow
 	strip.configure(count, horizontal, WALL_BACK_TILE_SIZE, Color(0.20, 0.34, 0.27, 0.72), Color(0.82, 0.66, 0.36, 0.24), capacity, wall_ratio, low_wall, recent_feedback)
 	return strip

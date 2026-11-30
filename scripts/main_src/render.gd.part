@@ -13346,15 +13346,19 @@ func draw_opponent_hands(parent: Control, render_context: Dictionary) -> void:
 		host.set_meta("bitmap_source", "res://assets/tiles/tile_back.png")
 		parent.add_child(host)
 		var face_size: Vector2 = layout["face_size"]
-		var opp_shadow_tex := guofeng_tile_soft_shadow_texture()
+		var opp_felt_shadow := guofeng_tile_lying_felt_shadow_texture()
+		var opp_shadow_tex := opp_felt_shadow if opp_felt_shadow != null else guofeng_tile_soft_shadow_texture()
 		# Wave 15: the jade-ivory back bitmap already carries its own bone rim and
 		# thickness, so the separate green jade ledge underlay is not stacked on it.
 		var opp_back_has_own_body := tile_back != null and tile_back == optional_gpt_illustration_texture("tile_back_jade_ivory_gpt")
-		# Wave 15 r2: under the jade back, a GPT ivory tile body peeks out as the
-		# bone side wall so concealed tiles read as solid blocks on green felt.
+		# Wave 15 r2 + Wave 18: under the jade back, a GPT ivory tile body peeks out as
+		# the bone side wall (downward on top seat; inward toward table center on left/right
+		# seats so adjacent overlapping tiles never hide it).
 		var opp_ivory_body := guofeng_tile_concealed_body_texture() if opp_back_has_own_body else null
 		var opp_jade_tex: Texture2D = opp_ivory_body if opp_ivory_body != null else (null if opp_back_has_own_body else guofeng_tile_lying_block_texture())
-		var opp_using_soft_shadow := opp_shadow_tex != null and opp_shadow_tex == optional_gpt_illustration_texture("tile_soft_shadow_gpt")
+		var opp_using_felt_shadow := opp_felt_shadow != null and opp_shadow_tex == opp_felt_shadow
+		var opp_using_soft_shadow := opp_shadow_tex != null and (opp_using_felt_shadow or opp_shadow_tex == optional_gpt_illustration_texture("tile_soft_shadow_gpt"))
+		var ivory_band_px := clampf(face_size.y * 0.165, 2.8, 5.4) if seat == 2 else clampf(face_size.y * 0.145, 2.8, 5.2)
 		if opp_shadow_tex != null or opp_jade_tex != null:
 			var depth_host := make_layout_host(layout["rect"])
 			depth_host.name = "OpponentHandDepth_%d" % seat
@@ -13364,7 +13368,7 @@ func draw_opponent_hands(parent: Control, render_context: Dictionary) -> void:
 			parent.move_child(depth_host, maxi(0, host.get_index()))
 			var opp_rot := float(layout["rotation"])
 			var sh_shift := Vector2(1.4, 3.0) if seat == 2 else (Vector2(-2.2, 2.2) if seat == 1 else Vector2(2.2, 2.2))
-			if opp_ivory_body != null:
+			if opp_ivory_body != null and not opp_using_felt_shadow:
 				sh_shift += Vector2(0.0, 1.6)
 			var jd_shift := Vector2(0.6, 2.4) if seat == 2 else (Vector2(-1.4, 1.8) if seat == 1 else Vector2(1.4, 1.8))
 			for index in range(int(layout["count"])):
@@ -13374,33 +13378,48 @@ func draw_opponent_hands(parent: Control, render_context: Dictionary) -> void:
 					sh.name = "OpponentHandShadow_%d_%d" % [seat, index]
 					sh.texture = opp_shadow_tex
 					sh.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-					sh.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+					sh.stretch_mode = TextureRect.STRETCH_SCALE if opp_using_felt_shadow else TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 					sh.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 					sh.mouse_filter = Control.MOUSE_FILTER_IGNORE
-					var sh_size := face_size * (1.16 if opp_using_soft_shadow else 1.0)
-					sh.size = sh_size
-					sh.pivot_offset = sh_size * 0.5
-					sh.rotation = opp_rot
-					sh.position = center - sh_size * 0.5 + sh_shift
-					sh.modulate = Color(1.0, 1.0, 1.0, 0.70) if opp_using_soft_shadow else Color(0.02, 0.05, 0.04, 0.42)
+					if opp_using_felt_shadow:
+						var body_w := face_size.x
+						var body_h := face_size.y + (ivory_band_px if opp_ivory_body != null else 0.0)
+						var sh_size := Vector2(body_w * (1.0 + 0.182 + 0.200), body_h * (1.0 + 0.175 + 0.205))
+						sh.size = sh_size
+						sh.pivot_offset = sh_size * 0.5
+						sh.rotation = 0.0 if seat == 2 else -opp_rot
+						var inward_shift := Vector2(0.0, ivory_band_px * 0.5) if seat == 2 else Vector2((ivory_band_px * 0.5 if seat == 3 else -ivory_band_px * 0.5), 1.0)
+						sh.position = center - sh_size * 0.5 + inward_shift
+						sh.modulate = Color(1.0, 1.0, 1.0, 0.90)
+					else:
+						var sh_size := face_size * (1.16 if opp_using_soft_shadow else 1.0)
+						sh.size = sh_size
+						sh.pivot_offset = sh_size * 0.5
+						sh.rotation = opp_rot
+						sh.position = center - sh_size * 0.5 + sh_shift
+						sh.modulate = Color(1.0, 1.0, 1.0, 0.70) if opp_using_soft_shadow else Color(0.02, 0.05, 0.04, 0.42)
 					depth_host.add_child(sh)
 				if opp_jade_tex != null:
 					var jd := TextureRect.new()
 					jd.name = "OpponentHandJade_%d_%d" % [seat, index]
 					jd.texture = opp_jade_tex
 					jd.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-					jd.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+					jd.stretch_mode = TextureRect.STRETCH_SCALE if opp_ivory_body != null else TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 					jd.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 					jd.mouse_filter = Control.MOUSE_FILTER_IGNORE
 					var jd_size := face_size + Vector2(1.8, 1.8)
 					var jd_offset := jd_shift
 					if opp_ivory_body != null:
 						jd.name = "OpponentHandIvoryBody_%d_%d" % [seat, index]
-						var band_px := clampf(face_size.y * 0.15, 2.4, 5.0) if seat == 2 else clampf(face_size.x * 0.15, 2.0, 4.2)
-						jd_size = Vector2(face_size.x * 0.97, face_size.y)
-						jd_offset = Vector2(0.0, band_px)
-						# Top seat keeps the body upright so its side band faces the camera.
-						jd.rotation = 0.0 if seat == 2 else opp_rot
+						jd_size = Vector2(face_size.x * 0.96, face_size.y)
+						if seat == 2:
+							jd_offset = Vector2(0.0, ivory_band_px)
+							jd.rotation = 0.0
+						else:
+							# Flip side-wall orientation so the warm ivory bone band faces
+							# inward toward table center (+X for left seat 3, -X for right seat 1).
+							jd_offset = Vector2(ivory_band_px if seat == 3 else -ivory_band_px, 0.8)
+							jd.rotation = -opp_rot
 					else:
 						jd.rotation = opp_rot
 					jd.size = jd_size
@@ -13425,6 +13444,32 @@ func draw_opponent_hands(parent: Control, render_context: Dictionary) -> void:
 			var center := Vector2(float(index) * float(layout["pitch"]) + face_size.x * 0.5, face_size.y * 0.5) if seat == 2 else Vector2(face_size.y * 0.5, float(index) * float(layout["pitch"]) + face_size.x * 0.5)
 			back.position = center - face_size * 0.5
 			host.add_child(back)
+		# Wave 18: crisp inter-tile crevice AO on left/right overlapping vertical concealed
+		# racks (sibling Control at z_index=7 so OpponentHand_%d keeps only untinted backs).
+		var seam_ao_tex := guofeng_tile_concealed_seam_ao_texture()
+		var opp_count := int(layout["count"])
+		var opp_pitch := float(layout["pitch"])
+		if seam_ao_tex != null and seat != 2 and opp_count > 1:
+			var seam_host := make_layout_host(layout["rect"])
+			seam_host.name = "OpponentHandSeamOverlay_%d" % seat
+			seam_host.z_index = 7
+			seam_host.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			parent.add_child(seam_host)
+			var seam_h := clampf(opp_pitch * 0.44, 4.5, 9.5)
+			var seam_w := face_size.y + (ivory_band_px if opp_ivory_body != null else 0.0)
+			var seam_x := 0.0 if seat == 3 else -(ivory_band_px if opp_ivory_body != null else 0.0)
+			for index in range(1, opp_count):
+				var seam := TextureRect.new()
+				seam.name = "OpponentHandSeam_%d_%d" % [seat, index]
+				seam.texture = seam_ao_tex
+				seam.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				seam.stretch_mode = TextureRect.STRETCH_SCALE
+				seam.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+				seam.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				seam.position = Vector2(seam_x, float(index) * opp_pitch - seam_h * 0.45)
+				seam.size = Vector2(seam_w, seam_h)
+				seam.modulate = Color(1.0, 1.0, 1.0, 0.90)
+				seam_host.add_child(seam)
 
 
 func draw_hand(parent: Control) -> void:
@@ -23474,7 +23519,7 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 				base_occ.stretch_mode = TextureRect.STRETCH_SCALE
 				base_occ.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 				base_occ.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				base_occ.modulate = Color(1.0, 1.0, 1.0, 0.78)
+				base_occ.modulate = Color(1.0, 1.0, 1.0, 0.88 if felt_cast_shadow else 0.76)
 				apply_rect(base_occ, rect_full(-0.08, 0.82, 1.08, 1.18))
 				tile_body.add_child(base_occ)
 		if jade_body != null:
@@ -23550,6 +23595,25 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 				inner_ao.offset_right = bleed.x
 				inner_ao.offset_bottom = bleed.y
 				tile_body.add_child(inner_ao)
+			if is_standing_hand:
+				var micro_sculpt_tex := guofeng_tile_hand_face_micro_sculpt_texture()
+				if micro_sculpt_tex != null:
+					var micro_sculpt := TextureRect.new()
+					micro_sculpt.name = "TileHandMicroSculpt"
+					micro_sculpt.texture = micro_sculpt_tex
+					micro_sculpt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+					micro_sculpt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+					micro_sculpt.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+					micro_sculpt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+					# Center 80% is alpha=0 so tile glyphs stay 100% spotless & untinted;
+					# outer edge sculpts top jade-bevel seam, left/right flanks, and rosewood groove bounce.
+					micro_sculpt.modulate = Color(1.0, 1.0, 1.0, 0.86 if felt_cast_shadow else 0.54)
+					micro_sculpt.set_anchors_preset(Control.PRESET_FULL_RECT)
+					micro_sculpt.offset_left = -bleed.x
+					micro_sculpt.offset_top = -bleed.y
+					micro_sculpt.offset_right = bleed.x
+					micro_sculpt.offset_bottom = bleed.y
+					tile_body.add_child(micro_sculpt)
 			var porcelain_rim_tex := guofeng_tile_porcelain_rim_texture() if is_standing_hand else (guofeng_tile_lying_bevel_glaze_texture() if guofeng_tile_lying_bevel_glaze_texture() != null else guofeng_tile_porcelain_rim_texture())
 			if porcelain_rim_tex != null:
 				var glaze_rim := TextureRect.new()
