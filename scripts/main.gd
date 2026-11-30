@@ -16074,6 +16074,7 @@ func draw_center(parent: Control) -> void:
 		return
 	var center = make_gpt_plate_rect(CENTER_PANEL_RECT, Color.WHITE, "battle_ink_plaque_20261112")
 	center.name = "CenterConsole3DShell"
+	center.z_index = 2
 	center.self_modulate = Color.WHITE
 	center.set_meta("guofeng_surface_key", "battle_ink_plaque_20261112")
 	configure_guofeng_button_slice(center as TextureRect, true, 32, 0.25)
@@ -16122,8 +16123,8 @@ func draw_center(parent: Control) -> void:
 		dial_ring.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		dial_ring.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		dial_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		dial_ring.modulate = Color(1.0, 0.96, 0.84, 0.56) if compass_dial_w16_tex != null else Color(1.0, 0.95, 0.78, 0.32)
-		apply_rect(dial_ring, rect_full(0.15, 0.15, 0.85, 0.85) if compass_dial_w16_tex != null else rect_full(0.08, 0.08, 0.92, 0.92))
+		dial_ring.modulate = Color(1.0, 0.96, 0.84, 0.54) if compass_dial_w16_tex != null else Color(1.0, 0.95, 0.78, 0.32)
+		apply_rect(dial_ring, rect_full(0.205, 0.205, 0.795, 0.795) if compass_dial_w16_tex != null else rect_full(0.08, 0.08, 0.92, 0.92))
 		center.add_child(dial_ring)
 
 	# One quiet ink surface owns the live readings. The old painted compass
@@ -16349,7 +16350,8 @@ func draw_center(parent: Control) -> void:
 				wind_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				wind_ring.show_behind_parent = true
 				wind_ring.modulate = Color.WHITE if wind_carved_seal_tex != null else Color(1.0, 0.96, 0.84, 0.94)
-				apply_rect(wind_ring, rect_full(-0.24, -0.20, 1.24, 1.20) if wind_carved_seal_tex != null else rect_full(-0.18, -0.14, 1.18, 1.14))
+				# Stay within Label bounds so clip_text never chops the octagonal gold edges.
+				apply_rect(wind_ring, rect_full(0.0, 0.0, 1.0, 1.0) if wind_carved_seal_tex != null else rect_full(-0.18, -0.14, 1.18, 1.14))
 				wind.add_child(wind_ring)
 			else:
 				var wind_ring_tex := optional_gpt_illustration_texture("focus_ring_gold_gpt")
@@ -26277,8 +26279,8 @@ func draw_game_top_hud(parent: Control) -> void:
 			hud_cornice.anchor_right = 0.998 if hud_moulding_tex != null else 0.994
 			hud_cornice.anchor_top = 1.0
 			hud_cornice.anchor_bottom = 1.0
-			hud_cornice.offset_top = -5.0 if hud_moulding_tex != null else -3.0
-			hud_cornice.offset_bottom = 7.0 if hud_moulding_tex != null else 5.0
+			hud_cornice.offset_top = -6.0 if hud_moulding_tex != null else -3.0
+			hud_cornice.offset_bottom = 2.5 if hud_moulding_tex != null else 5.0
 			hud.add_child(hud_cornice)
 	else:
 		var hud_shadow_tex := optional_gpt_illustration_texture("ui_dark_scrim")
