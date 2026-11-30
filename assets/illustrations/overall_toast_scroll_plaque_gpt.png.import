@@ -2,6 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://dt6vh6hrd5qip"
+path="res://.godot/imported/overall_toast_scroll_plaque_gpt.png-f75a7aff83486bba722cff21041e51b3.ctex"
 metadata={
 "vram_texture": false
 }
@@ -9,6 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/illustrations/overall_toast_scroll_plaque_gpt.png"
+dest_files=["res://.godot/imported/overall_toast_scroll_plaque_gpt.png-f75a7aff83486bba722cff21041e51b3.ctex"]
 
 [params]
 

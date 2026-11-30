@@ -2,6 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://dlyawxr7rxdji"
+path="res://.godot/imported/tile_status_jewel_bar_gpt.png-a0b061c3eb85fc895dcef944cea37da8.ctex"
 metadata={
 "vram_texture": false
 }
@@ -9,6 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/illustrations/tile_status_jewel_bar_gpt.png"
+dest_files=["res://.godot/imported/tile_status_jewel_bar_gpt.png-a0b061c3eb85fc895dcef944cea37da8.ctex"]
 
 [params]
 

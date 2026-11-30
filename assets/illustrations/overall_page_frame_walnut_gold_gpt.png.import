@@ -2,6 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://bn654q4q1hils"
+path="res://.godot/imported/overall_page_frame_walnut_gold_gpt.png-002ce6f43f230363db6ede328afa7a6b.ctex"
 metadata={
 "vram_texture": false
 }
@@ -9,6 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/illustrations/overall_page_frame_walnut_gold_gpt.png"
+dest_files=["res://.godot/imported/overall_page_frame_walnut_gold_gpt.png-002ce6f43f230363db6ede328afa7a6b.ctex"]
 
 [params]
 

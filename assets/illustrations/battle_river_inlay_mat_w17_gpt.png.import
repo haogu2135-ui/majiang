@@ -2,6 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://dykp8bokw1kyv"
+path="res://.godot/imported/battle_river_inlay_mat_w17_gpt.png-fa5c0841d41301bb718120cd18488e0c.ctex"
 metadata={
 "vram_texture": false
 }
@@ -9,6 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/illustrations/battle_river_inlay_mat_w17_gpt.png"
+dest_files=["res://.godot/imported/battle_river_inlay_mat_w17_gpt.png-fa5c0841d41301bb718120cd18488e0c.ctex"]
 
 [params]
 

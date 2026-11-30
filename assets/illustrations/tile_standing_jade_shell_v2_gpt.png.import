@@ -2,6 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://bgwmu5nufh3ml"
+path="res://.godot/imported/tile_standing_jade_shell_v2_gpt.png-1bb4b65adc0af985a5f7822486f2b02e.ctex"
 metadata={
 "vram_texture": false
 }
@@ -9,6 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/illustrations/tile_standing_jade_shell_v2_gpt.png"
+dest_files=["res://.godot/imported/tile_standing_jade_shell_v2_gpt.png-1bb4b65adc0af985a5f7822486f2b02e.ctex"]
 
 [params]
 

@@ -2,6 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://23u3jdy5awa5"
+path="res://.godot/imported/overall_page_header_scroll_gpt.png-29914abea4abd5b01174b06bf670c98b.ctex"
 metadata={
 "vram_texture": false
 }
@@ -9,6 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/illustrations/overall_page_header_scroll_gpt.png"
+dest_files=["res://.godot/imported/overall_page_header_scroll_gpt.png-29914abea4abd5b01174b06bf670c98b.ctex"]
 
 [params]
 

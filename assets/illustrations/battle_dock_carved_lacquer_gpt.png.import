@@ -2,6 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://b0qox1twr6h7e"
+path="res://.godot/imported/battle_dock_carved_lacquer_gpt.png-307a44a8cfb33d126add6a6be4fd340d.ctex"
 metadata={
 "vram_texture": false
 }
@@ -9,6 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/illustrations/battle_dock_carved_lacquer_gpt.png"
+dest_files=["res://.godot/imported/battle_dock_carved_lacquer_gpt.png-307a44a8cfb33d126add6a6be4fd340d.ctex"]
 
 [params]
 

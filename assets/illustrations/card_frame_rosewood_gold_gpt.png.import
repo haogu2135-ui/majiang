@@ -2,6 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://b3fa5obxyinb7"
+path="res://.godot/imported/card_frame_rosewood_gold_gpt.png-ab7ffd6f0c27eb5725485888c90e1332.ctex"
 metadata={
 "vram_texture": false
 }
@@ -9,6 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/illustrations/card_frame_rosewood_gold_gpt.png"
+dest_files=["res://.godot/imported/card_frame_rosewood_gold_gpt.png-ab7ffd6f0c27eb5725485888c90e1332.ctex"]
 
 [params]
 

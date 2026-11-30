@@ -11210,6 +11210,8 @@ func toggle_settings_panel() -> void:
 		settings_focus_restore_name = ""
 		settings_active_section = "声音"
 	refresh_current_screen()
+	if settings_panel_open:
+		polish_settings_overlay_walnut_frame()
 
 func toggle_sfx_setting() -> void:
 	sfx_enabled = not sfx_enabled

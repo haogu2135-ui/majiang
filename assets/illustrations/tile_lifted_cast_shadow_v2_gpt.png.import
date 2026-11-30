@@ -2,6 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://luepsutehpuk"
+path="res://.godot/imported/tile_lifted_cast_shadow_v2_gpt.png-1f4338472cf18e535f7a230f3ffaec85.ctex"
 metadata={
 "vram_texture": false
 }
@@ -9,6 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/illustrations/tile_lifted_cast_shadow_v2_gpt.png"
+dest_files=["res://.godot/imported/tile_lifted_cast_shadow_v2_gpt.png-1f4338472cf18e535f7a230f3ffaec85.ctex"]
 
 [params]
 

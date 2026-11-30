@@ -2,6 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://bf65ceoen4kpd"
+path="res://.godot/imported/tile_select_aura_v2_gpt.png-aabc579bcc1b09db813bc95311489aad.ctex"
 metadata={
 "vram_texture": false
 }
@@ -9,6 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/illustrations/tile_select_aura_v2_gpt.png"
+dest_files=["res://.godot/imported/tile_select_aura_v2_gpt.png-aabc579bcc1b09db813bc95311489aad.ctex"]
 
 [params]
 
