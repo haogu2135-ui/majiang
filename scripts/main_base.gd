@@ -197,6 +197,11 @@ const GPT_ILLUSTRATION_ASSET_PATHS := {
 	"seat_active_gold_crest_gpt": "res://assets/illustrations/seat_active_gold_crest_gpt.png",
 	"center_wind_active_seal_gpt": "res://assets/illustrations/center_wind_active_seal_gpt.png",
 	"tile_hand_bottom_occlusion_gpt": "res://assets/illustrations/tile_hand_bottom_occlusion_gpt.png",
+	"tile_back_jade_ivory_gpt": "res://assets/illustrations/tile_back_jade_ivory_gpt.png",
+	"tile_face_gloss_sheen_gpt": "res://assets/illustrations/tile_face_gloss_sheen_gpt.png",
+	"tile_face_inner_ao_gpt": "res://assets/illustrations/tile_face_inner_ao_gpt.png",
+	"seat_plaque_jade_lacquer_gpt": "res://assets/illustrations/seat_plaque_jade_lacquer_gpt.png",
+	"table_felt_ambient_vignette_gpt": "res://assets/illustrations/table_felt_ambient_vignette_gpt.png",
 	"river_last_discard_ring_gpt": "res://assets/illustrations/river_last_discard_ring_gpt.png",
 	"loading_emblem_halo_gpt": "res://assets/illustrations/loading_emblem_halo_gpt.png",
 	"loading_scene_gpt_backdrop": "res://assets/illustrations/loading_scene_gpt_backdrop.png",
@@ -5146,6 +5151,24 @@ func guofeng_loading_emblem_halo_texture() -> Texture2D:
 	return optional_gpt_illustration_texture("loading_emblem_halo_gpt")
 
 
+# Wave 15: GPT-authored tile glaze / occlusion overlays, concealed jade-ivory
+# back, lacquer seat plaque and felt ambient vignette (bitmap-only layers).
+func guofeng_tile_face_gloss_sheen_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("tile_face_gloss_sheen_gpt")
+
+
+func guofeng_tile_face_inner_ao_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("tile_face_inner_ao_gpt")
+
+
+func guofeng_seat_jade_lacquer_plaque_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("seat_plaque_jade_lacquer_gpt")
+
+
+func guofeng_table_felt_ambient_vignette_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("table_felt_ambient_vignette_gpt")
+
+
 func add_guofeng_header_divider(parent: Control, divider_name: String, rect: Rect2, alpha: float = 0.86) -> TextureRect:
 	if parent == null:
 		return null
@@ -5224,6 +5247,9 @@ func attach_guofeng_elevation_shadow(target: Control, shadow_name: String, sprea
 
 
 func table_tile_back_texture() -> Texture2D:
+	var jade_ivory_back := optional_gpt_illustration_texture("tile_back_jade_ivory_gpt")
+	if jade_ivory_back != null:
+		return jade_ivory_back
 	var celadon_back := optional_gpt_illustration_texture("table_tile_back_celadon_gpt")
 	if celadon_back != null:
 		return celadon_back
@@ -7122,7 +7148,10 @@ func load_assets() -> void:
 		if texture != null:
 			optional_gpt_illustration_textures[key] = texture
 	var celadon_tile_back := optional_gpt_illustration_texture("table_tile_back_celadon_gpt")
-	if celadon_tile_back != null:
+	var jade_ivory_tile_back := optional_gpt_illustration_texture("tile_back_jade_ivory_gpt")
+	if jade_ivory_tile_back != null:
+		tile_back = jade_ivory_tile_back
+	elif celadon_tile_back != null:
 		tile_back = celadon_tile_back
 	var mic_ink_icon := optional_gpt_illustration_texture("icon_mic_ink_gpt")
 	if mic_ink_icon != null:

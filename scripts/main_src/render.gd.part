@@ -13189,7 +13189,10 @@ func draw_opponent_hands(parent: Control, render_context: Dictionary) -> void:
 		parent.add_child(host)
 		var face_size: Vector2 = layout["face_size"]
 		var opp_shadow_tex := guofeng_tile_soft_shadow_texture()
-		var opp_jade_tex := guofeng_tile_lying_block_texture()
+		# Wave 15: the jade-ivory back bitmap already carries its own bone rim and
+		# thickness, so the separate green jade ledge underlay is not stacked on it.
+		var opp_back_has_own_body := tile_back != null and tile_back == optional_gpt_illustration_texture("tile_back_jade_ivory_gpt")
+		var opp_jade_tex: Texture2D = null if opp_back_has_own_body else guofeng_tile_lying_block_texture()
 		var opp_using_soft_shadow := opp_shadow_tex != null and opp_shadow_tex == optional_gpt_illustration_texture("tile_soft_shadow_gpt")
 		if opp_shadow_tex != null or opp_jade_tex != null:
 			var depth_host := make_layout_host(layout["rect"])
@@ -17584,21 +17587,25 @@ func draw_seat(parent: Control, seat: int, rect: Rect2, side: String, seat_threa
 		return
 	if not retained.is_empty():
 		release_retained_battle_seat(seat)
-	var panel := make_gpt_center_crop_plate_rect(rect, Color.WHITE, "battle_ink_plaque_20261112", 1.0)
+	var seat_plaque_key := "seat_plaque_jade_lacquer_gpt" if guofeng_seat_jade_lacquer_plaque_texture() != null and not high_contrast_enabled else "battle_ink_plaque_20261112"
+	var panel := make_gpt_center_crop_plate_rect(rect, Color.WHITE, seat_plaque_key, 1.0)
 	panel.self_modulate = Color.WHITE
 	panel.name = "SeatPanel_%d" % seat
 	panel.clip_contents = true
-	panel.set_meta("guofeng_surface_key", "battle_ink_plaque_20261112")
+	panel.set_meta("guofeng_surface_key", seat_plaque_key)
 	panel.set_meta("seat_identity_signature", identity)
 	panel.set_meta("seat_viewport_snapshot", viewport_size)
 	panel.set_meta("seat_viewport_snapshot_policy", "one_viewport_snapshot_per_seat_draw")
 	var panel_pixel_size := (viewport_size if viewport_size.x > 1.0 else effective_viewport_size()) * (rect.size - rect.position)
 	var single_line_top := side == "top" and panel_pixel_size.y < 40.0
 	panel.set_meta("seat_layout_mode", "centered_single_line" if single_line_top else ("centered_two_line" if side == "top" and absf((rect.position.x + rect.size.x) * 0.5 - 0.5) < 0.01 else "side_slot"))
-	var seat_source := optional_gpt_illustration_texture("battle_ink_plaque_20261112")
+	var seat_source := optional_gpt_illustration_texture(seat_plaque_key)
 	if seat_source != null and panel is TextureRect:
 		(panel as TextureRect).texture = seat_source
-		configure_guofeng_button_slice(panel as TextureRect, true, 32, 0.25)
+		if seat_plaque_key == "seat_plaque_jade_lacquer_gpt":
+			configure_guofeng_button_slice(panel as TextureRect, true, 44, 0.24 if side == "top" else 0.30)
+		else:
+			configure_guofeng_button_slice(panel as TextureRect, true, 32, 0.25)
 	parent.add_child(panel)
 	if parent.get_node_or_null("SeatPanelDropShadow_%d" % seat) == null:
 		attach_guofeng_elevation_shadow(panel, "SeatPanelDropShadow_%d" % seat, Vector4(12.0, 8.0, 14.0, 16.0), 0.50, parent, true, side == "top")
@@ -23155,6 +23162,22 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 		texture.offset_bottom = bleed.y
 		tile_body.add_child(texture)
 		if size.y >= 30.0:
+			var inner_ao_tex := guofeng_tile_face_inner_ao_texture()
+			if inner_ao_tex != null:
+				var inner_ao := TextureRect.new()
+				inner_ao.name = "TileFaceInnerOcclusion"
+				inner_ao.texture = inner_ao_tex
+				inner_ao.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				inner_ao.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+				inner_ao.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+				inner_ao.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				inner_ao.modulate = Color(1.0, 1.0, 1.0, 0.62 if is_standing_hand else 0.50)
+				inner_ao.set_anchors_preset(Control.PRESET_FULL_RECT)
+				inner_ao.offset_left = -bleed.x
+				inner_ao.offset_top = -bleed.y
+				inner_ao.offset_right = bleed.x
+				inner_ao.offset_bottom = bleed.y
+				tile_body.add_child(inner_ao)
 			var porcelain_rim_tex := guofeng_tile_porcelain_rim_texture() if is_standing_hand else (guofeng_tile_lying_bevel_glaze_texture() if guofeng_tile_lying_bevel_glaze_texture() != null else guofeng_tile_porcelain_rim_texture())
 			if porcelain_rim_tex != null:
 				var glaze_rim := TextureRect.new()
@@ -23171,6 +23194,22 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 				glaze_rim.offset_right = bleed.x
 				glaze_rim.offset_bottom = bleed.y
 				tile_body.add_child(glaze_rim)
+			var gloss_sheen_tex := guofeng_tile_face_gloss_sheen_texture()
+			if gloss_sheen_tex != null:
+				var gloss_sheen := TextureRect.new()
+				gloss_sheen.name = "TileFaceGlossSheen"
+				gloss_sheen.texture = gloss_sheen_tex
+				gloss_sheen.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				gloss_sheen.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+				gloss_sheen.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+				gloss_sheen.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				gloss_sheen.modulate = Color(1.0, 1.0, 1.0, (0.78 if highlighted else 0.62) if is_standing_hand else 0.48)
+				gloss_sheen.set_anchors_preset(Control.PRESET_FULL_RECT)
+				gloss_sheen.offset_left = -bleed.x
+				gloss_sheen.offset_top = -bleed.y
+				gloss_sheen.offset_right = bleed.x
+				gloss_sheen.offset_bottom = bleed.y
+				tile_body.add_child(gloss_sheen)
 			if is_standing_hand or size.y >= 46.0:
 				var studio_sheen_tex := guofeng_tile_studio_rim_sheen_texture()
 				if studio_sheen_tex != null:

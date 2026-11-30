@@ -6138,9 +6138,9 @@ func check_compact_seat_panels(scene, viewport_size: Vector2) -> void:
 		check(panel != null and name != null and score != null and meta != null and scene.find_child("SeatAvatar_%d" % seat, true, false) == null, "seat %d has real native facts without a stacked pseudo-avatar at %s" % [seat, viewport_size])
 		if panel == null or name == null or score == null or meta == null:
 			continue
-		check(panel.get_meta("guofeng_surface_key", "") == "battle_ink_plaque_20261112" and panel.clip_contents, "seat %d uses the same authored ink and bounded reading surface at %s" % [seat, viewport_size])
+		check(str(panel.get_meta("guofeng_surface_key", "")) in ["seat_plaque_jade_lacquer_gpt", "battle_ink_plaque_20261112"] and panel.clip_contents, "seat %d uses the same authored ink and bounded reading surface at %s" % [seat, viewport_size])
 		var seat_edges := panel.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
-		check(seat_edges != null and seat_edges.texture == scene.optional_gpt_illustration_texture("battle_ink_plaque_20261112") and seat_edges.visible, "seat %d preserves the authored ink border at %s" % [seat, viewport_size])
+		check(seat_edges != null and seat_edges.texture == scene.optional_gpt_illustration_texture(str(panel.get_meta("guofeng_surface_key", ""))) and seat_edges.visible, "seat %d preserves the authored ink border at %s" % [seat, viewport_size])
 		var labels: Array[Label] = [name, score, meta]
 		for prefix in ["SeatCompactStatus_", "SeatCompactDealer_", "SeatThreatBadge_"]:
 			var optional := scene.find_child(prefix + str(seat), true, false) as Label

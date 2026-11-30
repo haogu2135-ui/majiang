@@ -291,9 +291,9 @@ func check_guofeng_battle_inputs(scene: Node, output_dir: String) -> void:
 func check_all_seat_reading(scene: Node) -> void:
 	for seat in range(4):
 		var panel := scene.find_child("SeatPanel_%d" % seat, true, false) as TextureRect
-		check(panel != null and panel.get_meta("guofeng_surface_key", "") == "battle_ink_plaque_20261112" and panel.modulate == Color.WHITE and panel.self_modulate == Color.WHITE, "seat %d uses exactly one untinted authored ink surface" % seat)
+		check(panel != null and str(panel.get_meta("guofeng_surface_key", "")) in ["seat_plaque_jade_lacquer_gpt", "battle_ink_plaque_20261112"] and panel.modulate == Color.WHITE and panel.self_modulate == Color.WHITE, "seat %d uses exactly one untinted authored ink surface" % seat)
 		var edges := panel.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect if panel != null else null
-		check(edges != null and edges.texture == scene.optional_gpt_illustration_texture("battle_ink_plaque_20261112") and edges.visible, "seat %d renders the registered authored bitmap through native nine-slice" % seat)
+		check(edges != null and edges.texture == scene.optional_gpt_illustration_texture(str(panel.get_meta("guofeng_surface_key", ""))) and edges.visible, "seat %d renders the registered authored bitmap through native nine-slice" % seat)
 		var labels: Array = []
 		for prefix in ["SeatCompactName_", "SeatCompactScore_", "SeatCompactMeta_", "SeatCompactDealer_", "SeatCompactStatus_", "SeatThreatBadge_"]:
 			var label := scene.find_child(prefix + str(seat), true, false) as Label

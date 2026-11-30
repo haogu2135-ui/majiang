@@ -1331,6 +1331,20 @@ func draw_battle_table_surface(parent: Control, current_seat: int) -> Control:
 	perspective_depth.set_anchors_preset(Control.PRESET_FULL_RECT)
 	perspective_depth.configure(current_seat, SEAT_ACCENT_COLORS[clampi(current_seat, 0, SEAT_ACCENT_COLORS.size() - 1)])
 	table.add_child(perspective_depth)
+	var felt_vignette_tex := guofeng_table_felt_ambient_vignette_texture()
+	if felt_vignette_tex != null and not high_contrast_enabled:
+		# Wave 15: GPT-authored overhead-lamp falloff so the felt reads as a lit
+		# surface with darker rims instead of one flat green plane.
+		var felt_vignette := TextureRect.new()
+		felt_vignette.name = "BattleFeltAmbientVignette"
+		felt_vignette.texture = felt_vignette_tex
+		felt_vignette.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		felt_vignette.stretch_mode = TextureRect.STRETCH_SCALE
+		felt_vignette.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		felt_vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		felt_vignette.modulate = Color(1.0, 1.0, 1.0, 0.58)
+		felt_vignette.set_anchors_preset(Control.PRESET_FULL_RECT)
+		table.add_child(felt_vignette)
 	return table
 
 
