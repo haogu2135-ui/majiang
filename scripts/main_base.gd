@@ -205,12 +205,12 @@ const GPT_ILLUSTRATION_ASSET_PATHS := {
 	"seat_plaque_jade_lacquer_gpt": "res://assets/illustrations/seat_plaque_jade_lacquer_gpt.png",
 	"table_felt_ambient_vignette_gpt": "res://assets/illustrations/table_felt_ambient_vignette_gpt.png",
 	"claim_btn_cinnabar_lacquer_gpt": "res://assets/illustrations/claim_btn_cinnabar_lacquer_gpt.png",
-	"claim_btn_amber_lacquer_gpt": "res://assets/illustrations/claim_btn_amber_lacquer_gpt.png",
+	"claim_btn_ochre_lacquer_gpt": "res://assets/illustrations/claim_btn_ochre_lacquer_gpt.png",
 	"claim_btn_jade_lacquer_gpt": "res://assets/illustrations/claim_btn_jade_lacquer_gpt.png",
 	"claim_btn_celadon_lacquer_gpt": "res://assets/illustrations/claim_btn_celadon_lacquer_gpt.png",
 	"claim_btn_ink_slate_gpt": "res://assets/illustrations/claim_btn_ink_slate_gpt.png",
 	"hud_btn_ivory_rosewood_gpt": "res://assets/illustrations/hud_btn_ivory_rosewood_gpt.png",
-	"settlement_frame_rosewood_gold_gpt": "res://assets/illustrations/settlement_frame_rosewood_gold_gpt.png",
+	"settlement_frame_walnut_gold_gpt": "res://assets/illustrations/settlement_frame_walnut_gold_gpt.png",
 	"river_last_discard_ring_gpt": "res://assets/illustrations/river_last_discard_ring_gpt.png",
 	"loading_emblem_halo_gpt": "res://assets/illustrations/loading_emblem_halo_gpt.png",
 	"loading_scene_gpt_backdrop": "res://assets/illustrations/loading_scene_gpt_backdrop.png",
@@ -5191,9 +5191,6 @@ func guofeng_tile_face_inner_ao_texture() -> Texture2D:
 
 # Wave 15 r2: GPT blank tile bodies whose bottom ~13-15% is the visible front
 # side wall (ivory for concealed backs; ivory-over-jade for face-up tiles).
-const TILE_BODY_SIDE_BAND_FRACTION := 0.14
-
-
 func guofeng_tile_concealed_body_texture() -> Texture2D:
 	return optional_gpt_illustration_texture("tile_body_ivory_block_gpt")
 

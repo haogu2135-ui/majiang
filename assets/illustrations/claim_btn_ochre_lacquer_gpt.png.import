@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bs4k6vi2b4hb6"
-path="res://.godot/imported/claim_btn_amber_lacquer_gpt.png-d03d36d172143d142935c3862b958f46.ctex"
+uid="uid://q0aordl2pgid"
+path="res://.godot/imported/claim_btn_ochre_lacquer_gpt.png-0c5b9ee986bf2d897d2f7040c2482e99.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/illustrations/claim_btn_amber_lacquer_gpt.png"
-dest_files=["res://.godot/imported/claim_btn_amber_lacquer_gpt.png-d03d36d172143d142935c3862b958f46.ctex"]
+source_file="res://assets/illustrations/claim_btn_ochre_lacquer_gpt.png"
+dest_files=["res://.godot/imported/claim_btn_ochre_lacquer_gpt.png-0c5b9ee986bf2d897d2f7040c2482e99.ctex"]
 
 [params]
 
