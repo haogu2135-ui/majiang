@@ -77,7 +77,12 @@ func check_shop_paper_layout(scene: Node) -> void:
 		if button.disabled:
 			var button_face := button.get_node_or_null("GptButtonFacePlate") as TextureRect
 			var button_edges := button_face.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect if button_face != null else null
-			check(button_edges != null and button_edges.visible and button_edges.texture == scene.optional_gpt_illustration_texture("button_face_jiangnan_gpt"), "item %s keeps the authored outlined unavailable purchase face" % item_id)
+			var shop_disabled_allowed: Array = [scene.optional_gpt_illustration_texture("button_face_jiangnan_gpt")]
+			if not scene.high_contrast_enabled:
+				var w17_shop_ivory = scene.optional_gpt_illustration_texture("hud_btn_ivory_rosewood_gpt")
+				if w17_shop_ivory != null:
+					shop_disabled_allowed.append(w17_shop_ivory)
+			check(button_edges != null and button_edges.visible and shop_disabled_allowed.has(button_edges.texture), "item %s keeps the authored outlined unavailable purchase face" % item_id)
 		check(command.get_theme_font_size("font_size") >= scene.accessibility_font_size(14), "item %s keeps its complete purchase command at a readable action font floor" % item_id)
 		check(button.get_global_rect().end.x + 4.0 <= hit_target.get_global_rect().position.x, "item %s keeps the buy action outside the scrollbar hit lane" % item_id)
 		check(scene.find_child("ShopItemTextReadabilityPanel_%s" % item_id, true, false) == null and scene.find_child("ShopItem3DCharmPlinth_%s" % item_id, true, false) == null, "item %s does not add another text pad or display plinth" % item_id)

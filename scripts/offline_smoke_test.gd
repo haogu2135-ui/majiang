@@ -1957,7 +1957,12 @@ func run() -> void:
 	check(reset_prepare_button != null, "settings exposes reset progress button for prepare press feedback")
 	var reset_face := reset_prepare_button.get_node_or_null("GptButtonFacePlate") as TextureRect if reset_prepare_button != null else null
 	var reset_edges := reset_face.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect if reset_face != null else null
-	check(reset_face != null and reset_edges != null and reset_edges.visible and reset_edges.texture == scene.optional_gpt_illustration_texture("button_face_jiangnan_gpt") and reset_face.show_behind_parent and reset_prepare_button.find_child("ResetProgressButtonArt", true, false) == null and reset_prepare_button.text == "重置" and bool(reset_prepare_button.get_meta("confirmation_is_non_destructive_until_second_click", false)), "settings reset preserves its native action and second-click confirmation without text-lane ornaments")
+	var reset_allowed_textures: Array = [scene.optional_gpt_illustration_texture("button_face_jiangnan_gpt")]
+	if not scene.high_contrast_enabled:
+		var w17_ivory = scene.optional_gpt_illustration_texture("hud_btn_ivory_rosewood_gpt")
+		if w17_ivory != null:
+			reset_allowed_textures.append(w17_ivory)
+	check(reset_face != null and reset_edges != null and reset_edges.visible and reset_allowed_textures.has(reset_edges.texture) and reset_face.show_behind_parent and reset_prepare_button.find_child("ResetProgressButtonArt", true, false) == null and reset_prepare_button.text == "重置" and bool(reset_prepare_button.get_meta("confirmation_is_non_destructive_until_second_click", false)), "settings reset preserves its native action and second-click confirmation without text-lane ornaments")
 	scene.play_reset_progress_button_feedback(reset_prepare_button, false)
 	check(reset_prepare_button.find_child("ResetProgressPressFeedback_prepare", true, false) != null and reset_prepare_button.find_child("ResetProgressPressSource_prepare", true, false) != null and reset_prepare_button.find_child("ResetProgressPressRoute_prepare", true, false) != null and reset_prepare_button.find_child("ResetProgressPressFill_prepare", true, false) != null and reset_prepare_button.find_child("ResetProgressPressGate_prepare", true, false) != null, "settings reset prepare press feedback renders warning route")
 	check(reset_prepare_button.find_child("ResetProgressPressSeal_prepare", true, false) != null and reset_prepare_button.find_child("ResetProgressPressGlyph_prepare", true, false) != null and reset_prepare_button.find_child("ResetProgressPressWarningLock", true, false) != null and count_nodes_with_name_prefix(reset_prepare_button, "ResetProgressPressTick_prepare_") == 3, "settings reset prepare press feedback renders warning seal lock and ticks")

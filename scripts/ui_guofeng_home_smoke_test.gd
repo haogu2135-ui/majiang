@@ -109,7 +109,13 @@ func check_guofeng_home(scene: Node, output_dir: String) -> void:
 			var face_key := str(button.get_meta("guofeng_button_face_key", ""))
 			var edges := face.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect if face != null else null
 			var actual_texture := edges.texture if edges != null and edges.visible else (face.texture if face != null else null)
-			check(face != null and actual_texture == scene.optional_gpt_illustration_texture(face_key) and button.size.y >= 44.0, "each settings row keeps one authored native action and a forty-four-pixel target")
+			var allowed_textures: Array = [scene.optional_gpt_illustration_texture(face_key)]
+			if not scene.high_contrast_enabled:
+				for w17_key in ["hud_btn_ivory_rosewood_gpt", "claim_btn_jade_lacquer_gpt", "claim_btn_cinnabar_lacquer_gpt"]:
+					var w17_tex = scene.optional_gpt_illustration_texture(w17_key)
+					if w17_tex != null:
+						allowed_textures.append(w17_tex)
+			check(face != null and allowed_textures.has(actual_texture) and button.size.y >= 44.0, "each settings row keeps one authored native action and a forty-four-pixel target")
 			if edges != null and edges.visible:
 				var edge_rect := edges.get_global_rect()
 				check(face.texture == null and edge_rect.position.distance_to(face.get_global_rect().position) < 0.5 and edge_rect.size.distance_to(face.get_global_rect().size) < 0.5 and edges.mouse_filter == Control.MOUSE_FILTER_IGNORE, "the single sliced bitmap fills its real native target after layout without intercepting input")

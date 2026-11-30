@@ -228,6 +228,10 @@ const GPT_ILLUSTRATION_ASSET_PATHS := {
 	"battle_dock_carved_lacquer_gpt": "res://assets/illustrations/battle_dock_carved_lacquer_gpt.png",
 	"mini_jade_plaque_btn_gpt": "res://assets/illustrations/mini_jade_plaque_btn_gpt.png",
 	"battle_river_inlay_mat_w17_gpt": "res://assets/illustrations/battle_river_inlay_mat_w17_gpt.png",
+	"overall_page_frame_walnut_gold_gpt": "res://assets/illustrations/overall_page_frame_walnut_gold_gpt.png",
+	"overall_page_header_scroll_gpt": "res://assets/illustrations/overall_page_header_scroll_gpt.png",
+	"overall_toast_scroll_plaque_gpt": "res://assets/illustrations/overall_toast_scroll_plaque_gpt.png",
+	"overall_menu_footer_rosewood_gpt": "res://assets/illustrations/overall_menu_footer_rosewood_gpt.png",
 	"river_last_discard_ring_gpt": "res://assets/illustrations/river_last_discard_ring_gpt.png",
 	"loading_emblem_halo_gpt": "res://assets/illustrations/loading_emblem_halo_gpt.png",
 	"loading_scene_gpt_backdrop": "res://assets/illustrations/loading_scene_gpt_backdrop.png",
@@ -3709,9 +3713,11 @@ func apply_guofeng_button_face(button: Button, ink_face: bool = false) -> void:
 	var is_lobby_connect := button != null and button.name == "OnlineLobbyConnectButton"
 	var is_menu_quick := button != null and button.name.begins_with("MenuQuick")
 	var is_raw_ink_contract := button != null and not is_danger_action and (button.name.begins_with("SettingRowButton_") or clean_text == "重置")
-	var use_framed_ink_slice := ink_face and button != null and not is_raw_ink_contract and not is_battle_action_role
+	var use_w17_lacquer_tablet := button != null and not high_contrast_enabled and not is_battle_action_role and not is_menu_quick and not (button.has_meta("layout_role") and str(button.get_meta("layout_role")) == "top_hud_action")
+	var use_framed_ink_slice := ink_face and button != null and (use_w17_lacquer_tablet or not is_raw_ink_contract) and not is_battle_action_role
 	var use_paper_nine_slice := not ink_face and button != null and not is_battle_action_role and not is_menu_quick
-	var danger_cinnabar_tex := optional_gpt_illustration_texture("button_face_danger_cinnabar_gpt") if is_danger_action else null
+	var w17_cinnabar_tex := optional_gpt_illustration_texture("claim_btn_cinnabar_lacquer_gpt") if (is_danger_action and use_w17_lacquer_tablet) else null
+	var danger_cinnabar_tex := w17_cinnabar_tex if w17_cinnabar_tex != null else (optional_gpt_illustration_texture("button_face_danger_cinnabar_gpt") if is_danger_action else null)
 	var filled_danger_visual := is_danger_action and (ink_face or danger_cinnabar_tex != null)
 	var paper_ink_color := Color(0.03, 0.08, 0.05) if high_contrast_enabled else Color(0.11, 0.23, 0.18)
 	var ink_text_color := Color(1.0, 0.98, 0.88) if high_contrast_enabled else Color(0.97, 0.93, 0.78)
@@ -3725,9 +3731,11 @@ func apply_guofeng_button_face(button: Button, ink_face: bool = false) -> void:
 	var base_face_modulate := Color.WHITE
 	if is_danger_action and danger_cinnabar_tex == null:
 		base_face_modulate = Color(0.68, 0.21, 0.18, 1.0) if ink_face else Color(1.0, 0.91, 0.88, 1.0)
-	var active_ink_tex := optional_gpt_illustration_texture("button_face_jiangnan_active_gpt") if use_framed_ink_slice else null
+	var w17_jade_tex := optional_gpt_illustration_texture("claim_btn_jade_lacquer_gpt") if (use_framed_ink_slice and use_w17_lacquer_tablet) else null
+	var w17_ivory_tex := optional_gpt_illustration_texture("hud_btn_ivory_rosewood_gpt") if (use_paper_nine_slice and use_w17_lacquer_tablet) else null
+	var active_ink_tex := w17_jade_tex if w17_jade_tex != null else (optional_gpt_illustration_texture("button_face_jiangnan_active_gpt") if use_framed_ink_slice else null)
 	var plaque_texture := active_ink_tex if active_ink_tex != null else (optional_gpt_illustration_texture("battle_ink_plaque_20261112") if use_framed_ink_slice else null)
-	var plaque_slice := _guofeng_chamfer_slice_params(active_ink_tex) if active_ink_tex != null else {"margin": 32, "scale": 0.25}
+	var plaque_slice := {"margin": 56, "scale": 0.20} if w17_jade_tex != null else (_guofeng_chamfer_slice_params(active_ink_tex) if active_ink_tex != null else {"margin": 32, "scale": 0.25})
 	var face := button.get_node_or_null("GptButtonFacePlate") as TextureRect
 	if face == null:
 		face = add_optional_gpt_illustration_texture(button, face_key, rect_full(0.0, 0.0, 1.0, 1.0), 1.0, false)
@@ -3739,7 +3747,7 @@ func apply_guofeng_button_face(button: Button, ink_face: bool = false) -> void:
 		var raw_texture := optional_gpt_illustration_texture(face_key)
 		if is_danger_action:
 			if danger_cinnabar_tex != null:
-				var danger_slice := _guofeng_chamfer_slice_params(danger_cinnabar_tex)
+				var danger_slice := {"margin": 56, "scale": 0.20} if w17_cinnabar_tex != null else _guofeng_chamfer_slice_params(danger_cinnabar_tex)
 				face.texture = raw_texture if is_lobby_connect else danger_cinnabar_tex
 				configure_guofeng_button_slice(face, true, int(danger_slice["margin"]), float(danger_slice["scale"]), danger_cinnabar_tex, is_lobby_connect)
 			else:
@@ -3749,6 +3757,9 @@ func apply_guofeng_button_face(button: Button, ink_face: bool = false) -> void:
 		elif plaque_texture != null:
 			face.texture = raw_texture if is_lobby_connect else plaque_texture
 			configure_guofeng_button_slice(face, true, int(plaque_slice["margin"]), float(plaque_slice["scale"]), plaque_texture, is_lobby_connect)
+		elif w17_ivory_tex != null:
+			face.texture = raw_texture if is_lobby_connect else w17_ivory_tex
+			configure_guofeng_button_slice(face, true, 56, 0.20, w17_ivory_tex, is_lobby_connect)
 		else:
 			if raw_texture != null:
 				if not ink_face or is_raw_ink_contract or is_lobby_connect:
@@ -3758,6 +3769,9 @@ func apply_guofeng_button_face(button: Button, ink_face: bool = false) -> void:
 			else:
 				face.texture = null
 			configure_guofeng_button_slice(face, use_paper_nine_slice, 96, 0.125, raw_texture, is_lobby_connect and use_paper_nine_slice)
+		var face_edges := face.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
+		if face_edges != null:
+			face_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		face.modulate = base_face_modulate
 		if not is_lobby_connect:
 			face.self_modulate = Color.WHITE
@@ -5308,6 +5322,105 @@ func guofeng_mini_jade_plaque_button_texture() -> Texture2D:
 
 func guofeng_river_inlay_mat_w17_texture() -> Texture2D:
 	return optional_gpt_illustration_texture("battle_river_inlay_mat_w17_gpt")
+
+
+# Wave 17: GPT-authored overall-UI chrome (secondary page walnut-gold frame,
+# Xuan-paper scroll header band, toast scroll plaque, home menu rosewood bar).
+func guofeng_overall_page_frame_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("overall_page_frame_walnut_gold_gpt")
+
+
+func guofeng_overall_page_header_scroll_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("overall_page_header_scroll_gpt")
+
+
+func guofeng_overall_toast_scroll_plaque_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("overall_toast_scroll_plaque_gpt")
+
+
+func guofeng_overall_menu_footer_rosewood_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("overall_menu_footer_rosewood_gpt")
+
+
+func attach_guofeng_walnut_frame(panel: Control, frame_name: String, slice_scale: float = 0.60, z_ord: int = 2) -> TextureRect:
+	if panel == null or high_contrast_enabled:
+		return null
+	var existing := panel.get_node_or_null(frame_name) as TextureRect
+	if existing != null:
+		return existing
+	var frame_tex := guofeng_overall_page_frame_texture()
+	var margin := 44
+	if frame_tex == null:
+		frame_tex = optional_gpt_illustration_texture("settlement_frame_walnut_gold_gpt")
+		margin = 24
+		slice_scale = 1.0
+	if frame_tex == null:
+		return null
+	var host := TextureRect.new()
+	host.name = frame_name
+	host.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	host.z_index = z_ord
+	apply_rect(host, rect_full(0.0, 0.0, 1.0, 1.0))
+	panel.add_child(host)
+	configure_guofeng_button_slice(host, true, margin, slice_scale, frame_tex, false)
+	var edges := host.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
+	if edges != null:
+		edges.draw_center = false
+		edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		edges.self_modulate = Color.WHITE
+	return host
+
+
+func attach_guofeng_header_scroll_band(panel: Control, band_name: String, bottom_anchor: float = 0.116, insert_after_node: Control = null) -> TextureRect:
+	if panel == null or high_contrast_enabled or bottom_anchor <= 0.01:
+		return null
+	var existing := panel.get_node_or_null(band_name) as TextureRect
+	if existing != null:
+		existing.anchor_bottom = bottom_anchor
+		return existing
+	var band_tex := guofeng_overall_page_header_scroll_texture()
+	if band_tex == null:
+		return null
+	var band := TextureRect.new()
+	band.name = band_name
+	band.texture = band_tex
+	band.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	band.stretch_mode = TextureRect.STRETCH_SCALE
+	band.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	band.self_modulate = Color(1.0, 1.0, 1.0, 0.96)
+	apply_rect(band, rect_full(0.0, 0.0, 1.0, bottom_anchor))
+	panel.add_child(band)
+	if insert_after_node != null and insert_after_node.get_parent() == panel:
+		panel.move_child(band, mini(panel.get_child_count() - 1, insert_after_node.get_index() + 1))
+	else:
+		panel.move_child(band, 0)
+	return band
+
+
+func attach_guofeng_card_rosewood_rim(target: Control, rim_name: String, margin: int = 16, alpha: float = 0.92) -> NinePatchRect:
+	if target == null or high_contrast_enabled:
+		return null
+	var existing := target.get_node_or_null(rim_name) as NinePatchRect
+	if existing != null:
+		return existing
+	var rim_tex := guofeng_card_frame_rosewood_gold_texture()
+	if rim_tex == null:
+		return null
+	var rim := NinePatchRect.new()
+	rim.name = rim_name
+	rim.texture = rim_tex
+	rim.draw_center = false
+	rim.patch_margin_left = margin
+	rim.patch_margin_right = margin
+	rim.patch_margin_top = margin
+	rim.patch_margin_bottom = margin
+	rim.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	rim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rim.self_modulate = Color(1.0, 1.0, 1.0, alpha)
+	apply_rect(rim, rect_full(0.0, 0.0, 1.0, 1.0))
+	target.add_child(rim)
+	return rim
 
 
 func add_guofeng_header_divider(parent: Control, divider_name: String, rect: Rect2, alpha: float = 0.86) -> TextureRect:
