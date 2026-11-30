@@ -210,6 +210,7 @@ const GPT_ILLUSTRATION_ASSET_PATHS := {
 	"claim_btn_celadon_lacquer_gpt": "res://assets/illustrations/claim_btn_celadon_lacquer_gpt.png",
 	"claim_btn_ink_slate_gpt": "res://assets/illustrations/claim_btn_ink_slate_gpt.png",
 	"hud_btn_ivory_rosewood_gpt": "res://assets/illustrations/hud_btn_ivory_rosewood_gpt.png",
+	"settlement_frame_rosewood_gold_gpt": "res://assets/illustrations/settlement_frame_rosewood_gold_gpt.png",
 	"river_last_discard_ring_gpt": "res://assets/illustrations/river_last_discard_ring_gpt.png",
 	"loading_emblem_halo_gpt": "res://assets/illustrations/loading_emblem_halo_gpt.png",
 	"loading_scene_gpt_backdrop": "res://assets/illustrations/loading_scene_gpt_backdrop.png",

@@ -30018,17 +30018,25 @@ func draw_round_summary(parent: Control) -> void:
 	mark_ui_optimization(panel, "F-245")
 	parent.add_child(panel)
 	var summary_gold_tex := optional_gpt_illustration_texture("focus_ring_gold_gpt")
+	# Wave-15: non-HC settlement uses a GPT rosewood + gilded-ruyi frame instead of the
+	# thin focus ring, so the account paper reads as a mounted scroll.
+	var summary_rosewood_tex := optional_gpt_illustration_texture("settlement_frame_rosewood_gold_gpt") if not high_contrast_enabled else null
+	if summary_rosewood_tex != null:
+		summary_gold_tex = summary_rosewood_tex
 	if summary_gold_tex != null:
 		var summary_gold := NinePatchRect.new()
 		summary_gold.name = "RoundSummaryGoldFrame"
 		summary_gold.texture = summary_gold_tex
 		summary_gold.draw_center = false
-		summary_gold.patch_margin_left = 8
-		summary_gold.patch_margin_right = 8
-		summary_gold.patch_margin_top = 8
-		summary_gold.patch_margin_bottom = 8
+		var summary_frame_margin := 32 if summary_rosewood_tex != null else 8
+		summary_gold.patch_margin_left = summary_frame_margin
+		summary_gold.patch_margin_right = summary_frame_margin
+		summary_gold.patch_margin_top = summary_frame_margin
+		summary_gold.patch_margin_bottom = summary_frame_margin
 		summary_gold.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		summary_gold.modulate = Color(0.86, 0.72, 0.36, 0.78)
+		summary_gold.modulate = Color.WHITE if summary_rosewood_tex != null else Color(0.86, 0.72, 0.36, 0.78)
+		if summary_rosewood_tex != null:
+			summary_gold.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		apply_rect(summary_gold, rect_full(0.0, 0.0, 1.0, 1.0))
 		panel.add_child(summary_gold)
 	var layout := round_summary_paper_layout(Vector2(panel_width_px, panel_height_px))
@@ -36100,7 +36108,7 @@ func draw_tile_depth_art(_tile_body: Control, _size: Vector2, _clickable: bool, 
 	return
 
 
-func draw_tile_external_marker(parent: Control, highlighted: bool, edge_tint: Color = Color.WHITE, vertical_lift: float = 0.0) -> Control:
+func draw_tile_external_marker(parent: Control, highlighted: bool, edge_tint: Color = Color.WHITE, vertical_lift: float = 0.0, top_extra: float = 0.0) -> Control:
 	if parent == null or not highlighted:
 		return null
 	# Crisp outer edges strictly outside the tile body so every pixel of
@@ -36113,6 +36121,9 @@ func draw_tile_external_marker(parent: Control, highlighted: bool, edge_tint: Co
 	if not is_zero_approx(vertical_lift):
 		marker.offset_top -= vertical_lift
 		marker.offset_bottom -= vertical_lift
+	# Standing tiles carry a jade cap above the face; frame the whole tile body.
+	if top_extra > 0.0:
+		marker.offset_top -= top_extra
 	parent.add_child(marker)
 	var gold_aura_tex := guofeng_tile_select_gold_aura_texture()
 	if gold_aura_tex != null and edge_tint == Color.WHITE:
@@ -36457,7 +36468,8 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 		var lying_body_tex: Texture2D = null if is_standing_hand else guofeng_tile_lying_body_texture()
 		var jade_body := guofeng_tile_standing_shell_texture() if is_standing_hand else (lying_body_tex if lying_body_tex != null else guofeng_tile_lying_block_texture())
 		# Wave 15 r2: visible front side wall (ivory over jade) of a face-up tile.
-		var lying_band_px: float = clampf(size.y * 0.15, 3.0, 8.5) if lying_body_tex != null else 0.0
+		var lying_band_px: float = clampf(size.y * 0.19, 3.5, 10.0) if lying_body_tex != null else 0.0
+		var standing_crest_px: float = clampf(size.y * 0.12, 6.0, 11.0) if is_standing_hand else 0.0
 		var lifted_shadow := guofeng_tile_lifted_cast_shadow_texture() if (is_standing_hand and highlighted) else null
 		var soft_shadow := lifted_shadow if lifted_shadow != null else guofeng_tile_soft_shadow_texture()
 		var using_soft_shadow := soft_shadow != null and (soft_shadow == lifted_shadow or soft_shadow == optional_gpt_illustration_texture("tile_soft_shadow_gpt"))
@@ -36471,7 +36483,7 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 			contact_shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			contact_shadow.set_anchors_preset(Control.PRESET_FULL_RECT)
 			if using_soft_shadow:
-				contact_shadow.modulate = Color(1.0, 1.0, 1.0, 0.92 if lifted_shadow != null else (0.84 if is_standing_hand else (0.68 if not lightweight_static_tile else 0.62)))
+				contact_shadow.modulate = Color(1.0, 1.0, 1.0, 0.92 if lifted_shadow != null else (0.84 if is_standing_hand else (0.78 if lying_body_tex != null else (0.68 if not lightweight_static_tile else 0.62))))
 				if lifted_shadow != null:
 					var sh_x := clampf(size.x * 0.145, 4.0, 10.2)
 					var sh_y := clampf(size.y * 0.165, 6.0, 14.5)
@@ -36528,7 +36540,10 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 			if is_standing_hand:
 				# Shell matches the face width exactly so its ivory flank no longer
 				# shows as a second frame beside the face PNG's own bevel.
-				var top_crest: float = clampf(size.y * 0.105, 5.2, 9.2)
+				var top_crest: float = standing_crest_px
+				# Explicit scale (not keep-aspect) so the full jade cap rises above
+				# the face instead of being re-centred behind it.
+				jade_pedestal.stretch_mode = TextureRect.STRETCH_SCALE
 				jade_pedestal.offset_left = -bleed.x
 				jade_pedestal.offset_top = -bleed.y - top_crest
 				jade_pedestal.offset_right = bleed.x
@@ -36537,7 +36552,9 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 				# Full GPT tile body scaled so its top surface sits under the face and
 				# only the bottom side wall (ivory + jade layers) shows below it.
 				jade_pedestal.stretch_mode = TextureRect.STRETCH_SCALE
-				jade_pedestal.modulate = Color(1.0, 1.0, 1.0, 1.0)
+				# The body's top surface is hidden under the face; only its side wall
+				# shows, kept in shade so it reads as thickness (decor asset, not a face).
+				jade_pedestal.modulate = Color(0.82, 0.78, 0.70, 1.0)
 				jade_pedestal.offset_left = -bleed.x + size.x * 0.022
 				jade_pedestal.offset_top = -bleed.y + 0.5
 				jade_pedestal.offset_right = bleed.x - size.x * 0.022
@@ -36641,7 +36658,8 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 		if highlighted:
 			draw_tile_depth_art(tile_body, size, clickable, highlighted, risk_text, true)
 			var marker_tint := Color(0.98, 0.36, 0.26) if hint_badge == "确认" else (Color(0.98, 0.82, 0.30) if hint_badge == "荐" else Color.WHITE)
-			var marker = draw_tile_external_marker(visual_parent, true, marker_tint, highlight_lift if frame != null else 0.0)
+			var marker_crest: float = clampf(size.y * 0.12, 6.0, 11.0) * 0.82 if (clickable or size.y >= 64.0) and guofeng_tile_standing_shell_texture() != null else 0.0
+			var marker = draw_tile_external_marker(visual_parent, true, marker_tint, highlight_lift if frame != null else 0.0, marker_crest)
 			if marker != null and fx_enabled_effective() and DisplayServer.get_name().to_lower() != "headless":
 				var marker_tw := create_screen_tween_for_owner(visual_parent)
 				marker_tw.set_loops(48)
