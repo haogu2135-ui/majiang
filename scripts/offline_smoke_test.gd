@@ -86,6 +86,7 @@ const VISUAL_NODE_REFERENCE_BACKFILL := [
 	"HandTrayActionPathTarget",
 	"OnlineHandReadOnlyBadge",
 	"OnlineLobbyEmptyStateGptPlate",
+	"OnlineLobbyFormCardSilkPlate",
 	"HandProgressInkFill",
 	"HandProgressInkRail",
 	"HandProgressRoundSeal",
