@@ -2,6 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://ci2braqkcovwo"
+path="res://.godot/imported/tile_hand_jade_glaze_gpt.png-2af9f1f7a9905a0bc87068815d72286e.ctex"
 metadata={
 "vram_texture": false
 }
@@ -9,6 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/illustrations/tile_hand_jade_glaze_gpt.png"
+dest_files=["res://.godot/imported/tile_hand_jade_glaze_gpt.png-2af9f1f7a9905a0bc87068815d72286e.ctex"]
 
 [params]
 

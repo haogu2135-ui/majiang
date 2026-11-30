@@ -243,6 +243,9 @@ const GPT_ILLUSTRATION_ASSET_PATHS := {
 	"overall_inner_card_silk_gpt": "res://assets/illustrations/overall_inner_card_silk_gpt.png",
 	"overall_featured_card_jade_gpt": "res://assets/illustrations/overall_featured_card_jade_gpt.png",
 	"overall_section_rule_gold_gpt": "res://assets/illustrations/overall_section_rule_gold_gpt.png",
+	"overall_input_field_rosewood_gpt": "res://assets/illustrations/overall_input_field_rosewood_gpt.png",
+	"overall_chat_bubble_silk_gpt": "res://assets/illustrations/overall_chat_bubble_silk_gpt.png",
+	"overall_loading_medallion_tray_gpt": "res://assets/illustrations/overall_loading_medallion_tray_gpt.png",
 	"seat_active_jade_gold_glow_gpt": "res://assets/illustrations/seat_active_jade_gold_glow_gpt.png",
 	"hand_prompt_jade_ribbon_gpt": "res://assets/illustrations/hand_prompt_jade_ribbon_gpt.png",
 	"meld_inlay_feathered_mat_gpt": "res://assets/illustrations/meld_inlay_feathered_mat_gpt.png",
@@ -5147,6 +5150,10 @@ func guofeng_daily_milestone_frame_texture() -> Texture2D:
 
 
 func guofeng_chat_bubble_texture() -> Texture2D:
+	if not high_contrast_enabled:
+		var silk_bubble := optional_gpt_illustration_texture("overall_chat_bubble_silk_gpt")
+		if silk_bubble != null:
+			return silk_bubble
 	return optional_gpt_illustration_texture("chat_bubble_guofeng_gpt")
 
 
@@ -5268,6 +5275,10 @@ func guofeng_river_last_discard_ring_texture() -> Texture2D:
 
 
 func guofeng_loading_emblem_halo_texture() -> Texture2D:
+	if not high_contrast_enabled:
+		var tray_tex := optional_gpt_illustration_texture("overall_loading_medallion_tray_gpt")
+		if tray_tex != null:
+			return tray_tex
 	return optional_gpt_illustration_texture("loading_emblem_halo_gpt")
 
 
@@ -5452,6 +5463,26 @@ func guofeng_overall_featured_card_jade_texture() -> Texture2D:
 
 func guofeng_overall_section_rule_gold_texture() -> Texture2D:
 	return optional_gpt_illustration_texture("overall_section_rule_gold_gpt")
+
+
+# Wave 19: GPT-authored recessed Song Xuan-paper & rosewood input field cartouche.
+func guofeng_overall_input_field_rosewood_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("overall_input_field_rosewood_gpt")
+
+
+func apply_guofeng_input_field_plate(plate: TextureRect, focused: bool = false, keep_plate_texture: bool = true) -> bool:
+	if plate == null or high_contrast_enabled:
+		return false
+	var field_tex := guofeng_overall_input_field_rosewood_texture()
+	if field_tex == null:
+		return false
+	configure_guofeng_button_slice(plate, true, 24, 0.38, field_tex, keep_plate_texture)
+	var edges := plate.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
+	if edges != null:
+		edges.draw_center = true
+		edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		edges.self_modulate = Color(1.03, 1.00, 0.93, 1.0) if focused else Color(0.99, 0.98, 0.95, 1.0)
+	return true
 
 
 func apply_guofeng_silk_card_plate(plate: TextureRect, slice_scale: float = 0.36, tint: Color = Color.WHITE, keep_plate_texture: bool = false, preserve_plate_modulate: bool = false) -> bool:

@@ -2,6 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://ipywrkstkvhh"
+path="res://.godot/imported/tile_wall_continuous_shadow_gpt.png-d38dfc68ed146531e0dca23555c2db79.ctex"
 metadata={
 "vram_texture": false
 }
@@ -9,6 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/illustrations/tile_wall_continuous_shadow_gpt.png"
+dest_files=["res://.godot/imported/tile_wall_continuous_shadow_gpt.png-d38dfc68ed146531e0dca23555c2db79.ctex"]
 
 [params]
 

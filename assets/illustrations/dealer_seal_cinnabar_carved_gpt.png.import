@@ -2,6 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://cceac3vl28fga"
+path="res://.godot/imported/dealer_seal_cinnabar_carved_gpt.png-e9cb4d9a80ae0fd4dbac553ef4f745df.ctex"
 metadata={
 "vram_texture": false
 }
@@ -9,6 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/illustrations/dealer_seal_cinnabar_carved_gpt.png"
+dest_files=["res://.godot/imported/dealer_seal_cinnabar_carved_gpt.png-e9cb4d9a80ae0fd4dbac553ef4f745df.ctex"]
 
 [params]
 

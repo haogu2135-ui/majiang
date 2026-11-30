@@ -2,6 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://c6ahl4gum0vbi"
+path="res://.godot/imported/tile_last_discard_liuli_halo_gpt.png-32246f5b20e3ff7ba4b44d21270721bb.ctex"
 metadata={
 "vram_texture": false
 }
@@ -9,6 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/illustrations/tile_last_discard_liuli_halo_gpt.png"
+dest_files=["res://.godot/imported/tile_last_discard_liuli_halo_gpt.png-32246f5b20e3ff7ba4b44d21270721bb.ctex"]
 
 [params]
 

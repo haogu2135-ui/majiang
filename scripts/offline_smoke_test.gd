@@ -87,6 +87,8 @@ const VISUAL_NODE_REFERENCE_BACKFILL := [
 	"OnlineHandReadOnlyBadge",
 	"OnlineLobbyEmptyStateGptPlate",
 	"OnlineLobbyFormCardSilkPlate",
+	"ChatHeaderSectionRule",
+	"LoadingTipSilkPlate",
 	"HandProgressInkFill",
 	"HandProgressInkRail",
 	"HandProgressRoundSeal",

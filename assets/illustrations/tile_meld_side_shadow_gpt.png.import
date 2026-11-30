@@ -2,6 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://dxgsjn23hptf1"
+path="res://.godot/imported/tile_meld_side_shadow_gpt.png-a8f111f13d29a34151d6155c8daace2b.ctex"
 metadata={
 "vram_texture": false
 }
@@ -9,6 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/illustrations/tile_meld_side_shadow_gpt.png"
+dest_files=["res://.godot/imported/tile_meld_side_shadow_gpt.png-a8f111f13d29a34151d6155c8daace2b.ctex"]
 
 [params]
 

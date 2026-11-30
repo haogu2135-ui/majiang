@@ -1406,7 +1406,18 @@ func add_lobby_line_edit(parent: Control, label_text: String, value: String, max
 		input_art.show_behind_parent = true
 		var lobby_field_normal := optional_gpt_illustration_texture("input_field_paper_normal_gpt")
 		var lobby_field_focus := optional_gpt_illustration_texture("input_field_paper_focus_gpt")
-		if lobby_field_normal != null:
+		if apply_guofeng_input_field_plate(input_art, false, true):
+			# Preserve LobbyFieldPaperFace.texture == menu_card_readable_gpt for smoke contract
+			# while rendering the Wave-19 recessed rosewood & Xuan-paper cartouche on AuthoredBitmapEdges.
+			edit.focus_entered.connect(func() -> void:
+				if is_instance_valid(input_art):
+					apply_guofeng_input_field_plate(input_art, true, true)
+			)
+			edit.focus_exited.connect(func() -> void:
+				if is_instance_valid(input_art):
+					apply_guofeng_input_field_plate(input_art, false, true)
+			)
+		elif lobby_field_normal != null:
 			# Preserve LobbyFieldPaperFace.texture == menu_card_readable_gpt for smoke contract
 			# while rendering the crisp 9-sliced recessed paper frame on AuthoredBitmapEdges.
 			configure_guofeng_button_slice(input_art, true, 40, 0.25, lobby_field_normal, true)
@@ -5536,7 +5547,11 @@ func show_telemetry_data_sheet() -> void:
 	sheet.add_child(card)
 	attach_guofeng_elevation_shadow(card, "TelemetryDataSheetShadow", Vector4(22.0, 14.0, 26.0, 30.0), 0.64, sheet, true)
 	attach_guofeng_walnut_frame(card, "TelemetryWalnutGoldFrame", 0.56, 2)
-	add_guofeng_header_divider(card, "TelemetryHeaderDivider", rect_full(0.055, 0.118, 0.945, 0.142), 0.80)
+	attach_guofeng_header_scroll_band(card, "TelemetryHeaderScrollBand", 0.136)
+	if not high_contrast_enabled and guofeng_overall_section_rule_gold_texture() != null:
+		add_guofeng_section_rule(card, "TelemetryHeaderDivider", rect_full(0.055, 0.128, 0.945, 0.142), 0.84)
+	else:
+		add_guofeng_header_divider(card, "TelemetryHeaderDivider", rect_full(0.055, 0.118, 0.945, 0.142), 0.80)
 	var summary_frame_key: String = "guofeng_card_frame_gpt" if optional_gpt_illustration_texture("guofeng_card_frame_gpt") != null else "button_face_jiangnan_gpt"
 	var summary_frame := add_optional_gpt_illustration_texture(card, summary_frame_key, rect_full(0.055, 0.145, 0.945, 0.565), 1.0, false)
 	if summary_frame != null:
@@ -5839,6 +5854,12 @@ func refresh_update_dialog() -> void:
 		if update_rim != null and guofeng_overall_page_frame_texture() != null:
 			update_rim.visible = false
 		attach_guofeng_walnut_frame(update_panel, "UpdateWalnutGoldFrame", 0.56, 2)
+		attach_guofeng_header_scroll_band(update_panel, "UpdateHeaderScrollBand", 0.138)
+		add_guofeng_section_rule(update_panel, "UpdateHeaderSectionRule", rect_full(0.055, 0.132, 0.945, 0.144), 0.84)
+		if update_release_notes_art != null and is_instance_valid(update_release_notes_art):
+			var notes_surface := update_release_notes_art.get_node_or_null("UpdateReleaseNotesCardSurface") as TextureRect
+			if notes_surface != null:
+				apply_guofeng_silk_card_plate(notes_surface, 0.34, Color(1.0, 0.99, 0.96, 1.0), true)
 	var viewport := effective_viewport_size()
 	var compact_layout := update_dialog_compact_layout()
 	var layout_token := "%d|%d|%s|%d|%d|%d" % [int(round(viewport.x)), int(round(viewport.y)), ui_layout_density(), safe_area_layout_revision, resize_refresh_revision, int(large_text_enabled)]
@@ -6216,15 +6237,18 @@ func layout_chat_reading_lanes(panel: Control, title: Label, message_range: Labe
 		title.size.x = title_width
 		var badge_plate := count_badge.get_node_or_null("GptPanelPlate") as TextureRect
 		if badge_plate != null:
-			var pill_tex: Texture2D = optional_gpt_illustration_texture("battle_ink_plaque_20261112")
-			if pill_tex != null:
-				badge_plate.texture = pill_tex
-				configure_guofeng_button_slice(badge_plate, true, 32, 0.22, pill_tex, false)
-				var pill_edges: NinePatchRect = badge_plate.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
-				if pill_edges != null:
-					pill_edges.self_modulate = Color.WHITE
+			if apply_guofeng_featured_jade_plate(badge_plate, 0.20, Color.WHITE):
+				pass
 			else:
-				badge_plate.self_modulate = Color(0.14, 0.28, 0.22, 0.96)
+				var pill_tex: Texture2D = optional_gpt_illustration_texture("battle_ink_plaque_20261112")
+				if pill_tex != null:
+					badge_plate.texture = pill_tex
+					configure_guofeng_button_slice(badge_plate, true, 32, 0.22, pill_tex, false)
+					var pill_edges: NinePatchRect = badge_plate.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
+					if pill_edges != null:
+						pill_edges.self_modulate = Color.WHITE
+				else:
+					badge_plate.self_modulate = Color(0.14, 0.28, 0.22, 0.96)
 			badge_plate.modulate = Color.WHITE
 		for child in count_badge.get_children():
 			if child is Label:
@@ -6250,14 +6274,31 @@ func layout_chat_reading_lanes(panel: Control, title: Label, message_range: Labe
 		history.position = Vector2(history_left, edge_top)
 		history.size = Vector2(target, target)
 	var effective_header_h: float = maxf(header_height, close.get_combined_minimum_size().y)
+	var chat_header_band_bottom: float = clampf((edge_top + effective_header_h + (4.0 if compact else 8.0)) / maxf(panel.size.y, 1.0), 0.14, 0.34)
+	attach_guofeng_header_scroll_band(panel, "ChatHeaderScrollBand", chat_header_band_bottom)
 	var header_divider_gap: float = 0.0
 	if not compact:
-		var chat_divider := make_brush_stroke_divider(panel, rect_full(0.0, 0.0, 0.0, 0.0))
-		if chat_divider != null:
-			chat_divider.position = Vector2(edge_x, edge_top + effective_header_h + 6.0)
-			chat_divider.size = Vector2(maxf(40.0, panel.size.x - edge_x * 2.0), 6.0)
-			chat_divider.modulate = Color(0.74, 0.64, 0.40, 0.70)
+		var chat_rule_tex: Texture2D = guofeng_overall_section_rule_gold_texture() if not high_contrast_enabled else null
+		if chat_rule_tex != null:
+			var chat_divider := TextureRect.new()
+			chat_divider.name = "ChatHeaderSectionRule"
+			chat_divider.texture = chat_rule_tex
+			chat_divider.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			chat_divider.stretch_mode = TextureRect.STRETCH_SCALE
+			chat_divider.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			chat_divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			chat_divider.position = Vector2(edge_x, edge_top + effective_header_h + 4.0)
+			chat_divider.size = Vector2(maxf(40.0, panel.size.x - edge_x * 2.0), 8.0)
+			chat_divider.modulate = Color(1.0, 1.0, 1.0, 0.86)
+			panel.add_child(chat_divider)
 			header_divider_gap = 12.0
+		else:
+			var chat_divider := make_brush_stroke_divider(panel, rect_full(0.0, 0.0, 0.0, 0.0))
+			if chat_divider != null:
+				chat_divider.position = Vector2(edge_x, edge_top + effective_header_h + 6.0)
+				chat_divider.size = Vector2(maxf(40.0, panel.size.x - edge_x * 2.0), 6.0)
+				chat_divider.modulate = Color(0.74, 0.64, 0.40, 0.70)
+				header_divider_gap = 12.0
 	var body := ScrollContainer.new()
 	body.name = "ChatPanelBodyScroll"
 	configure_scroll_container(body, "上下滚动查看消息、快捷消息和完整发送区")
@@ -6605,18 +6646,20 @@ func show_chat_panel() -> void:
 	chat_scroll.mouse_filter = Control.MOUSE_FILTER_STOP
 	chat_scroll.set_meta("content_lane_contract", "messages_above_quick_and_input_lanes")
 	if not compact_chat and chat_frame_tex != null:
+		var chat_silk_tex: Texture2D = guofeng_overall_inner_card_silk_texture() if not high_contrast_enabled else null
 		var scroll_box := StyleBoxTexture.new()
-		scroll_box.texture = chat_frame_tex
-		scroll_box.texture_margin_left = 14.0
-		scroll_box.texture_margin_right = 14.0
-		scroll_box.texture_margin_top = 14.0
-		scroll_box.texture_margin_bottom = 14.0
+		scroll_box.texture = chat_silk_tex if chat_silk_tex != null else chat_frame_tex
+		var sb_margin: float = 18.0 if chat_silk_tex != null else 14.0
+		scroll_box.texture_margin_left = sb_margin
+		scroll_box.texture_margin_right = sb_margin
+		scroll_box.texture_margin_top = sb_margin
+		scroll_box.texture_margin_bottom = sb_margin
 		var inset_frame_margins: bool = mode != "online_game"
 		scroll_box.content_margin_left = 14.0 if inset_frame_margins else 10.0
 		scroll_box.content_margin_right = 14.0 if inset_frame_margins else 8.0
 		scroll_box.content_margin_top = 14.0 if inset_frame_margins else 0.0
 		scroll_box.content_margin_bottom = 14.0 if inset_frame_margins else 0.0
-		scroll_box.modulate_color = Color(0.95, 0.91, 0.84, 0.72)
+		scroll_box.modulate_color = Color(1.0, 0.99, 0.96, 0.98) if chat_silk_tex != null else Color(0.95, 0.91, 0.84, 0.72)
 		chat_scroll.add_theme_stylebox_override("panel", scroll_box)
 		chat_scroll.clip_contents = true
 	apply_rect(chat_scroll, rect_full(0.060, 0.145 if compact_chat else 0.285, 0.940, 0.300 if compact_chat else 0.775))
@@ -6758,21 +6801,31 @@ func show_chat_panel() -> void:
 	if chat_input_art != null:
 		var chat_field_plate := chat_input_art.find_child("LineEditGptFieldPlate_*", true, false) as TextureRect
 		if chat_field_plate != null:
-			var chat_field_edges: NinePatchRect = chat_field_plate.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
-			if chat_field_edges != null:
-				chat_field_edges.self_modulate = Color(0.95, 0.91, 0.83, 1.0)
-			chat_input.focus_entered.connect(func() -> void:
-				if is_instance_valid(chat_field_plate):
-					var fe: NinePatchRect = chat_field_plate.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
-					if fe != null:
-						fe.self_modulate = Color.WHITE
-			)
-			chat_input.focus_exited.connect(func() -> void:
-				if is_instance_valid(chat_field_plate):
-					var fe: NinePatchRect = chat_field_plate.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
-					if fe != null:
-						fe.self_modulate = Color(0.95, 0.91, 0.83, 1.0)
-			)
+			if apply_guofeng_input_field_plate(chat_field_plate, false, true):
+				chat_input.focus_entered.connect(func() -> void:
+					if is_instance_valid(chat_field_plate):
+						apply_guofeng_input_field_plate(chat_field_plate, true, true)
+				)
+				chat_input.focus_exited.connect(func() -> void:
+					if is_instance_valid(chat_field_plate):
+						apply_guofeng_input_field_plate(chat_field_plate, false, true)
+				)
+			else:
+				var chat_field_edges: NinePatchRect = chat_field_plate.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
+				if chat_field_edges != null:
+					chat_field_edges.self_modulate = Color(0.95, 0.91, 0.83, 1.0)
+				chat_input.focus_entered.connect(func() -> void:
+					if is_instance_valid(chat_field_plate):
+						var fe: NinePatchRect = chat_field_plate.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
+						if fe != null:
+							fe.self_modulate = Color.WHITE
+				)
+				chat_input.focus_exited.connect(func() -> void:
+					if is_instance_valid(chat_field_plate):
+						var fe: NinePatchRect = chat_field_plate.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
+						if fe != null:
+							fe.self_modulate = Color(0.95, 0.91, 0.83, 1.0)
+				)
 	chat_input.text_submitted.connect(func(_value: String) -> void:
 		send_chat_input()
 	)
@@ -7536,6 +7589,8 @@ func show_diagnostic_dialog(lines: Array) -> void:
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	root_layer.add_child(panel)
 	attach_guofeng_walnut_frame(panel, "DiagnosticWalnutGoldFrame", 0.58, 2)
+	attach_guofeng_header_scroll_band(panel, "DiagnosticHeaderScrollBand", 0.124)
+	add_guofeng_section_rule(panel, "DiagnosticHeaderSectionRule", rect_full(0.045, 0.118, 0.955, 0.128), 0.84)
 	var diagnostic_ok := 0
 	var diagnostic_errors := 0
 	var diagnostic_warnings := 0
@@ -8392,6 +8447,7 @@ func show_loading_screen(view_state: Dictionary = {}) -> void:
 	bg.add_child(center_panel)
 	attach_guofeng_elevation_shadow(center_panel, "LoadingCenterPanelShadow", Vector4(22.0, 14.0, 26.0, 30.0), 0.64, bg, true)
 	attach_guofeng_walnut_frame(center_panel, "LoadingWalnutGoldFrame", 0.56, 2)
+	attach_guofeng_header_scroll_band(center_panel, "LoadingHeaderScrollBand", 0.244)
 	var loading_inner_frame := add_optional_gpt_illustration_texture(center_panel, "guofeng_card_frame_gpt", rect_full(0.024, 0.028, 0.976, 0.972), 1.0, false)
 	if loading_inner_frame != null:
 		loading_inner_frame.name = "LoadingCardInnerBorder"
@@ -8416,7 +8472,10 @@ func show_loading_screen(view_state: Dictionary = {}) -> void:
 	style_guofeng_label(title)
 	title.add_theme_color_override("font_color", Color(0.08, 0.16, 0.12))
 	title.set_meta("preserve_semantic_color", true)
-	add_guofeng_header_divider(center_panel, "LoadingTitleDivider", rect_full(0.18, 0.228, 0.82, 0.254), 0.82)
+	if not high_contrast_enabled and guofeng_overall_section_rule_gold_texture() != null:
+		add_guofeng_section_rule(center_panel, "LoadingTitleDivider", rect_full(0.16, 0.236, 0.84, 0.252), 0.86)
+	else:
+		add_guofeng_header_divider(center_panel, "LoadingTitleDivider", rect_full(0.18, 0.228, 0.82, 0.254), 0.82)
 
 	# 副标题
 	var subtitle = make_label(center_panel, "国风雅韵 · 智慧博弈", 18, Color(0.14, 0.23, 0.19), false)
@@ -8530,6 +8589,16 @@ func show_loading_screen(view_state: Dictionary = {}) -> void:
 	style_guofeng_label(tip_label)
 	tip_label.add_theme_color_override("font_color", Color(0.15, 0.24, 0.19))
 	tip_label.set_meta("preserve_semantic_color", true)
+	if not high_contrast_enabled and guofeng_overall_inner_card_silk_texture() != null:
+		var tip_plate := TextureRect.new()
+		tip_plate.name = "LoadingTipSilkPlate"
+		tip_plate.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tip_plate.stretch_mode = TextureRect.STRETCH_SCALE
+		tip_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tip_plate.show_behind_parent = true
+		apply_rect(tip_plate, rect_full(-0.02, -0.06, 1.02, 1.06))
+		tip_label.add_child(tip_plate)
+		apply_guofeng_silk_card_plate(tip_plate, 0.28, Color(1.0, 0.99, 0.95, 0.94))
 	tip_label.move_to_front()
 	if loading_error:
 		tip_label.visible = false
@@ -8725,18 +8794,28 @@ func _show_replay_import_screen_impl() -> void:
 		input_paper.name = "ReplayFieldPaperFace"
 		input_paper.show_behind_parent = true
 		input_paper.self_modulate = Color.WHITE
-		configure_guofeng_button_slice(input_paper, true, 96 if input_frame_key == "button_face_jiangnan_gpt" else 40, 0.125 if input_frame_key == "button_face_jiangnan_gpt" else 0.25)
-		var input_focus_tex := optional_gpt_illustration_texture("input_field_paper_focus_gpt")
-		var input_normal_tex := optional_gpt_illustration_texture("input_field_paper_normal_gpt")
-		if input_focus_tex != null and input_normal_tex != null:
+		if apply_guofeng_input_field_plate(input_paper, false, true):
 			input.focus_entered.connect(func() -> void:
 				if is_instance_valid(input_paper):
-					configure_guofeng_button_slice(input_paper, true, 40, 0.25, input_focus_tex)
+					apply_guofeng_input_field_plate(input_paper, true, true)
 			)
 			input.focus_exited.connect(func() -> void:
 				if is_instance_valid(input_paper):
-					configure_guofeng_button_slice(input_paper, true, 40, 0.25, input_normal_tex)
+					apply_guofeng_input_field_plate(input_paper, false, true)
 			)
+		else:
+			configure_guofeng_button_slice(input_paper, true, 96 if input_frame_key == "button_face_jiangnan_gpt" else 40, 0.125 if input_frame_key == "button_face_jiangnan_gpt" else 0.25)
+			var input_focus_tex := optional_gpt_illustration_texture("input_field_paper_focus_gpt")
+			var input_normal_tex := optional_gpt_illustration_texture("input_field_paper_normal_gpt")
+			if input_focus_tex != null and input_normal_tex != null:
+				input.focus_entered.connect(func() -> void:
+					if is_instance_valid(input_paper):
+						configure_guofeng_button_slice(input_paper, true, 40, 0.25, input_focus_tex)
+				)
+				input.focus_exited.connect(func() -> void:
+					if is_instance_valid(input_paper):
+						configure_guofeng_button_slice(input_paper, true, 40, 0.25, input_normal_tex)
+				)
 	input.add_theme_color_override("font_color", Color(0.11, 0.23, 0.18))
 	input.add_theme_color_override("font_placeholder_color", Color(0.32, 0.40, 0.34))
 	input.add_theme_color_override("caret_color", Color(0.11, 0.23, 0.18))
@@ -8853,6 +8932,8 @@ func _show_replay_import_screen_impl() -> void:
 		archive_pane_plate.name = "ReplaySavedListFrame"
 		archive_pane_plate.self_modulate = Color(0.98, 0.96, 0.91)
 		configure_guofeng_button_slice(archive_pane_plate, true, 96 if pane_frame_key == "button_face_jiangnan_gpt" else 104, 0.125 if pane_frame_key == "button_face_jiangnan_gpt" else 0.22)
+		apply_guofeng_silk_card_plate(archive_pane_plate, 0.34, Color(1.0, 0.99, 0.96, 1.0))
+	add_guofeng_section_rule(panel, "ReplayHeaderSectionRule", rect_full(0.055, panes_top - 0.012, 0.945, panes_top - 0.002), 0.78)
 	var archive_title := make_label(archive_pane, "本地归档", commercial_ui_font_size(14, 3), Color(0.11, 0.23, 0.18), true)
 	archive_title.name = "ReplayArchiveTitle"
 	archive_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -8888,18 +8969,28 @@ func _show_replay_import_screen_impl() -> void:
 		search_paper.name = "ReplayFieldPaperFace"
 		search_paper.show_behind_parent = true
 		search_paper.self_modulate = Color.WHITE
-		configure_guofeng_button_slice(search_paper, true, 96 if input_frame_key == "button_face_jiangnan_gpt" else 40, 0.125 if input_frame_key == "button_face_jiangnan_gpt" else 0.25)
-		var search_focus_tex := optional_gpt_illustration_texture("input_field_paper_focus_gpt")
-		var search_normal_tex := optional_gpt_illustration_texture("input_field_paper_normal_gpt")
-		if search_focus_tex != null and search_normal_tex != null:
+		if apply_guofeng_input_field_plate(search_paper, false, true):
 			search.focus_entered.connect(func() -> void:
 				if is_instance_valid(search_paper):
-					configure_guofeng_button_slice(search_paper, true, 40, 0.25, search_focus_tex)
+					apply_guofeng_input_field_plate(search_paper, true, true)
 			)
 			search.focus_exited.connect(func() -> void:
 				if is_instance_valid(search_paper):
-					configure_guofeng_button_slice(search_paper, true, 40, 0.25, search_normal_tex)
+					apply_guofeng_input_field_plate(search_paper, false, true)
 			)
+		else:
+			configure_guofeng_button_slice(search_paper, true, 96 if input_frame_key == "button_face_jiangnan_gpt" else 40, 0.125 if input_frame_key == "button_face_jiangnan_gpt" else 0.25)
+			var search_focus_tex := optional_gpt_illustration_texture("input_field_paper_focus_gpt")
+			var search_normal_tex := optional_gpt_illustration_texture("input_field_paper_normal_gpt")
+			if search_focus_tex != null and search_normal_tex != null:
+				search.focus_entered.connect(func() -> void:
+					if is_instance_valid(search_paper):
+						configure_guofeng_button_slice(search_paper, true, 40, 0.25, search_focus_tex)
+				)
+				search.focus_exited.connect(func() -> void:
+					if is_instance_valid(search_paper):
+						configure_guofeng_button_slice(search_paper, true, 40, 0.25, search_normal_tex)
+				)
 	search.add_theme_color_override("font_color", Color(0.11, 0.23, 0.18))
 	search.add_theme_color_override("font_placeholder_color", Color(0.32, 0.40, 0.34))
 	search.add_theme_color_override("caret_color", Color(0.11, 0.23, 0.18))
@@ -8992,6 +9083,7 @@ func _show_replay_import_screen_impl() -> void:
 		timeline_pane_plate.name = "ReplayImportTimelineFrame"
 		timeline_pane_plate.self_modulate = Color(0.98, 0.96, 0.91)
 		configure_guofeng_button_slice(timeline_pane_plate, true, 96 if pane_frame_key == "button_face_jiangnan_gpt" else 104, 0.125 if pane_frame_key == "button_face_jiangnan_gpt" else 0.22)
+		apply_guofeng_silk_card_plate(timeline_pane_plate, 0.34, Color(1.0, 0.99, 0.96, 1.0))
 	var timeline_title := make_label(timeline, "事件时间线", commercial_ui_font_size(14, 3), Color(0.11, 0.23, 0.18), true)
 	timeline_title.name = "ReplayImportTimelineTitle"
 	timeline_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -9581,6 +9673,7 @@ func make_replay_archive_row(entry: Dictionary, archive_date_text_snapshot: Stri
 		row_plate.name = "ReplaySavedRowFrame"
 		row_plate.self_modulate = Color(0.99, 0.97, 0.93)
 		configure_guofeng_button_slice(row_plate, true, 96 if row_frame_key == "button_face_jiangnan_gpt" else 104, 0.125 if row_frame_key == "button_face_jiangnan_gpt" else 0.15)
+		apply_guofeng_silk_card_plate(row_plate, 0.30, Color(1.0, 0.99, 0.95, 1.0))
 	# Keep metadata and a compact 44px action lane in one scan-friendly row. The
 	# visible labels make favorite state discoverable without relying on a glyph.
 	# Keep the row height stable while confirmation text occupies the metadata

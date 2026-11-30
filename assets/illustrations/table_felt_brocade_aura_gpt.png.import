@@ -2,6 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://byccamsgj65um"
+path="res://.godot/imported/table_felt_brocade_aura_gpt.png-c9ffae0d40ad574a53a7cbf36237564c.ctex"
 metadata={
 "vram_texture": false
 }
@@ -9,6 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/illustrations/table_felt_brocade_aura_gpt.png"
+dest_files=["res://.godot/imported/table_felt_brocade_aura_gpt.png-c9ffae0d40ad574a53a7cbf36237564c.ctex"]
 
 [params]
 
