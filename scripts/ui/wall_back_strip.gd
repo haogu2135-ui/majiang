@@ -10,6 +10,7 @@ const WALL_STACK_PEDESTAL_PATH := "res://assets/illustrations/tile_wall_double_s
 const WALL_STACK_PEDESTAL_FALLBACK_PATH := "res://assets/illustrations/tile_lying_jade_block_gpt.png"
 const WALL_STACK_SHADOW_PATH := "res://assets/illustrations/tile_lying_felt_shadow_gpt.png"
 const WALL_STACK_SHADOW_FALLBACK_PATH := "res://assets/illustrations/tile_soft_shadow_gpt.png"
+const WALL_CONTINUOUS_SHADOW_PATH := "res://assets/illustrations/tile_wall_continuous_shadow_gpt.png"
 const SOFT_FLASH_PATH := "res://assets/illustrations/ui_soft_flash.png"
 const WARNING_PATH := "res://assets/illustrations/center_wall_gpt_warning.png"
 const WARNING_FALLBACK_PATH := "res://assets/illustrations/top_hud_wall_gpt_warning.png"
@@ -38,8 +39,10 @@ var wall_strip_texture_cache: Texture2D
 var wall_back_texture_cache: Texture2D
 var wall_stack_pedestal_cache: Texture2D
 var wall_stack_shadow_cache: Texture2D
+var wall_continuous_shadow_cache: Texture2D
 var wall_back_corner_material_cache: ShaderMaterial
 var wall_shadow_host: Control
+var wall_continuous_shadow_rect: TextureRect
 var wall_shadow_pool: Array[TextureRect] = []
 var wall_pedestal_pool: Array[TextureRect] = []
 var wall_face_pool: Array[TextureRect] = []
@@ -100,6 +103,7 @@ func sync_wall_faces() -> void:
 	var back := get_wall_back_texture()
 	var pedestal_tex := get_wall_stack_pedestal_texture()
 	var shadow_tex := get_wall_stack_shadow_texture()
+	var continuous_shadow_tex := get_wall_continuous_shadow_texture()
 	var using_soft_shadow := shadow_tex != null and shadow_tex != pedestal_tex
 	var using_double_stack := pedestal_tex != null and pedestal_tex.resource_path.ends_with("tile_wall_double_stack_gpt.png")
 	var using_felt_shadow := shadow_tex != null and shadow_tex.resource_path.ends_with("tile_lying_felt_shadow_gpt.png")
@@ -113,6 +117,17 @@ func sync_wall_faces() -> void:
 			wall_shadow_host.set_anchors_preset(Control.PRESET_FULL_RECT)
 			add_child(wall_shadow_host)
 		move_child(wall_shadow_host, 0)
+		if continuous_shadow_tex != null:
+			if wall_continuous_shadow_rect == null or not is_instance_valid(wall_continuous_shadow_rect):
+				wall_continuous_shadow_rect = TextureRect.new()
+				wall_continuous_shadow_rect.name = "WallContinuousGroundShadow"
+				wall_continuous_shadow_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				wall_continuous_shadow_rect.stretch_mode = TextureRect.STRETCH_SCALE
+				wall_continuous_shadow_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+				wall_continuous_shadow_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				wall_shadow_host.add_child(wall_continuous_shadow_rect)
+			wall_continuous_shadow_rect.texture = continuous_shadow_tex
+			wall_shadow_host.move_child(wall_continuous_shadow_rect, 0)
 		while wall_shadow_pool.size() < visible_count:
 			var sh := TextureRect.new()
 			sh.name = "WallTileShadow_%d" % wall_shadow_pool.size()
@@ -151,6 +166,31 @@ func sync_wall_faces() -> void:
 	var shadow_offset := Vector2(clampf(tile_size.x * 0.09, 1.4, 3.0), clampf(tile_size.y * 0.19, 3.2, 5.8))
 	var shadow_pad := Vector2(tile_size.x * 0.14, tile_size.y * 0.14) if using_soft_shadow else Vector2.ZERO
 	var double_extra_y := clampf(tile_size.y * (0.33 if horizontal else 0.25), 5.8 if horizontal else 4.6, 7.6 if horizontal else 5.6)
+	if wall_continuous_shadow_rect != null and is_instance_valid(wall_continuous_shadow_rect):
+		if visible_count >= 2:
+			var first_c := face_center_for_layout(0, capacity_count, horizontal, size, tile_size, visible_count)
+			var last_c := face_center_for_layout(visible_count - 1, capacity_count, horizontal, size, tile_size, visible_count)
+			wall_continuous_shadow_rect.visible = true
+			if horizontal:
+				var span_w := absf(last_c.x - first_c.x) + tile_size.x * 1.48
+				var band_h := tile_size.y + double_extra_y + 11.0
+				var mid_x := (first_c.x + last_c.x) * 0.5
+				wall_continuous_shadow_rect.rotation = 0.0
+				wall_continuous_shadow_rect.size = Vector2(span_w, band_h)
+				wall_continuous_shadow_rect.pivot_offset = wall_continuous_shadow_rect.size * 0.5
+				wall_continuous_shadow_rect.position = Vector2(mid_x - span_w * 0.5 + 1.5, first_c.y - tile_size.y * 0.34)
+				wall_continuous_shadow_rect.modulate = Color(1.0, 1.0, 1.0, 0.72)
+			else:
+				var span_h := absf(last_c.y - first_c.y) + tile_size.y + double_extra_y + 10.0
+				var band_w := tile_size.x + 16.0
+				var mid_y := (first_c.y + last_c.y) * 0.5 + double_extra_y * 0.40
+				wall_continuous_shadow_rect.rotation = PI * 0.5
+				wall_continuous_shadow_rect.size = Vector2(span_h, band_w)
+				wall_continuous_shadow_rect.pivot_offset = wall_continuous_shadow_rect.size * 0.5
+				wall_continuous_shadow_rect.position = Vector2(first_c.x - span_h * 0.5 + 2.0, mid_y - band_w * 0.5)
+				wall_continuous_shadow_rect.modulate = Color(1.0, 1.0, 1.0, 0.64)
+		else:
+			wall_continuous_shadow_rect.visible = false
 	for index in range(wall_face_pool.size()):
 		var face := wall_face_pool[index]
 		face.visible = index < visible_count
@@ -175,9 +215,11 @@ func sync_wall_faces() -> void:
 			if using_felt_shadow:
 				var body_w := ped_size.x
 				var body_h := ped_size.y
-				var bot_mul := 0.210 if horizontal else 0.145
-				sh.position = Vector2(ped_pos.x - body_w * 0.182, ped_pos.y - body_h * 0.170)
-				sh.size = Vector2(body_w * (1.0 + 0.182 + 0.200), body_h * (1.0 + 0.170 + bot_mul))
+				var bot_mul := 0.215 if horizontal else 0.165
+				var side_l := 0.240 if horizontal else 0.195
+				var side_r := 0.265 if horizontal else 0.220
+				sh.position = Vector2(ped_pos.x - body_w * side_l, ped_pos.y - body_h * 0.170)
+				sh.size = Vector2(body_w * (1.0 + side_l + side_r), body_h * (1.0 + 0.170 + bot_mul))
 			else:
 				sh.position = base_pos + shadow_offset - shadow_pad * 0.5
 				sh.size = tile_size + shadow_pad
@@ -210,6 +252,13 @@ func get_wall_stack_shadow_texture() -> Texture2D:
 	if wall_stack_shadow_cache == null:
 		wall_stack_shadow_cache = get_wall_stack_pedestal_texture()
 	return wall_stack_shadow_cache
+
+
+func get_wall_continuous_shadow_texture() -> Texture2D:
+	if wall_continuous_shadow_cache != null:
+		return wall_continuous_shadow_cache
+	wall_continuous_shadow_cache = load_wall_texture(WALL_CONTINUOUS_SHADOW_PATH)
+	return wall_continuous_shadow_cache
 
 
 func get_wall_back_corner_material() -> ShaderMaterial:

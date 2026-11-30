@@ -210,6 +210,11 @@ const GPT_ILLUSTRATION_ASSET_PATHS := {
 	"tile_wall_double_stack_gpt": "res://assets/illustrations/tile_wall_double_stack_gpt.png",
 	"tile_concealed_seam_ao_gpt": "res://assets/illustrations/tile_concealed_seam_ao_gpt.png",
 	"tile_hand_face_micro_sculpt_gpt": "res://assets/illustrations/tile_hand_face_micro_sculpt_gpt.png",
+	"tile_meld_side_body_gpt": "res://assets/illustrations/tile_meld_side_body_gpt.png",
+	"tile_meld_side_shadow_gpt": "res://assets/illustrations/tile_meld_side_shadow_gpt.png",
+	"tile_wall_continuous_shadow_gpt": "res://assets/illustrations/tile_wall_continuous_shadow_gpt.png",
+	"tile_last_discard_liuli_halo_gpt": "res://assets/illustrations/tile_last_discard_liuli_halo_gpt.png",
+	"tile_hand_jade_glaze_gpt": "res://assets/illustrations/tile_hand_jade_glaze_gpt.png",
 	"seat_plaque_jade_lacquer_gpt": "res://assets/illustrations/seat_plaque_jade_lacquer_gpt.png",
 	"table_felt_ambient_vignette_gpt": "res://assets/illustrations/table_felt_ambient_vignette_gpt.png",
 	"claim_btn_cinnabar_lacquer_gpt": "res://assets/illustrations/claim_btn_cinnabar_lacquer_gpt.png",
@@ -683,6 +688,9 @@ var tile_back: Texture2D
 # Wave 15: set only around battle-felt make_tile_view calls (hand/river/melds)
 # so the displaced cast shadow never smudges tiles on paper panels.
 var tile_view_felt_cast_shadow := false
+# Wave 19: set around rotated meld tiles whose unrotated holder owns the unified
+# screen-down thickness body & top-left-lit felt cast shadow.
+var tile_view_external_body_shadow := false
 # Legacy helper aliases retained for smoke-test and extension compatibility.
 # The active table renderer uses Commercial3DStage textures directly.
 var felt_texture: Texture2D
@@ -5288,6 +5296,28 @@ func guofeng_tile_hand_face_micro_sculpt_texture() -> Texture2D:
 	return optional_gpt_illustration_texture("tile_hand_face_micro_sculpt_gpt")
 
 
+# Wave 19: unified screen-down rotated meld body/shadow, continuous wall rampart shadow,
+# warm amber-gold liuli last-discard corona, and standing tile porcelain shoulder glaze.
+func guofeng_tile_meld_side_body_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("tile_meld_side_body_gpt")
+
+
+func guofeng_tile_meld_side_shadow_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("tile_meld_side_shadow_gpt")
+
+
+func guofeng_tile_wall_continuous_shadow_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("tile_wall_continuous_shadow_gpt")
+
+
+func guofeng_tile_last_discard_liuli_halo_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("tile_last_discard_liuli_halo_gpt")
+
+
+func guofeng_tile_hand_jade_glaze_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("tile_hand_jade_glaze_gpt")
+
+
 func guofeng_seat_jade_lacquer_plaque_texture() -> Texture2D:
 	return optional_gpt_illustration_texture("seat_plaque_jade_lacquer_gpt")
 
@@ -8690,5 +8720,8 @@ func make_wall_back_strip(count: int, horizontal: bool, capacity: int = -1, wall
 	var felt_shadow := guofeng_tile_lying_felt_shadow_texture()
 	if felt_shadow != null:
 		strip.wall_stack_shadow_cache = felt_shadow
+	var continuous_shadow := guofeng_tile_wall_continuous_shadow_texture()
+	if continuous_shadow != null:
+		strip.wall_continuous_shadow_cache = continuous_shadow
 	strip.configure(count, horizontal, WALL_BACK_TILE_SIZE, Color(0.20, 0.34, 0.27, 0.72), Color(0.82, 0.66, 0.36, 0.24), capacity, wall_ratio, low_wall, recent_feedback)
 	return strip
