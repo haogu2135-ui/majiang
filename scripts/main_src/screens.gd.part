@@ -263,7 +263,7 @@ func _show_achievements_screen_impl() -> void:
 		achievements_scroll_gutter.add_child(achievements_scroll_thumb)
 	achievements_scroll_thumb.name = "AchievementsScrollThumb"
 	achievements_scroll_thumb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var ach_thumb_art: Texture2D = optional_gpt_illustration_texture("ui_scrollbar_guofeng_thumb_gpt")
+	var ach_thumb_art: Texture2D = guofeng_scrollbar_thumb_texture()
 	if ach_thumb_art != null:
 		configure_guofeng_button_slice(achievements_scroll_thumb, true, 10, 0.35, ach_thumb_art, true)
 		var at_edges := achievements_scroll_thumb.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
@@ -572,6 +572,20 @@ func _show_menu_impl() -> void:
 	header.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	apply_rect(header, rect_full(0.085, 0.075, 0.420, 0.205))
 	root_layer.add_child(header)
+	if not high_contrast_enabled:
+		var veil_tex := optional_gpt_illustration_texture("ui_soft_elevation_shadow_gpt")
+		if veil_tex != null:
+			var title_veil := TextureRect.new()
+			title_veil.name = "MenuTitleInkAtmosphere"
+			title_veil.texture = veil_tex
+			title_veil.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			title_veil.stretch_mode = TextureRect.STRETCH_SCALE
+			title_veil.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			title_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			title_veil.show_behind_parent = true
+			title_veil.modulate = Color(0.04, 0.09, 0.07, 0.40)
+			apply_rect(title_veil, rect_full(-0.08, -0.10, 0.92, 1.12))
+			header.add_child(title_veil)
 
 	var title = make_heading(header, "云桌麻将", commercial_ui_font_size(48 if compact_home else 64, 12), Color(0.98, 0.94, 0.80), true)
 	title.name = "MenuTitleLabel"
@@ -615,25 +629,26 @@ func _show_menu_impl() -> void:
 		title.offset_right = clampf(ceilf(title_text_w) + (72.0 if content_size.x >= 1600.0 else 48.0), 180.0, content_size.x * 0.335)
 	title.offset_top = 8.0
 	title.offset_bottom = title.offset_top + title_height
-	var title_orn_tex := guofeng_menu_title_ornament_rule_texture()
+	var title_gold_w18_tex := guofeng_overall_section_rule_gold_texture() if not high_contrast_enabled else null
+	var title_orn_tex := title_gold_w18_tex if title_gold_w18_tex != null else guofeng_menu_title_ornament_rule_texture()
 	var title_rule_tex := title_orn_tex if title_orn_tex != null else optional_gpt_illustration_texture("yaku_chip_plaque_gpt")
 	if title_rule_tex != null:
 		var title_gold_rule := TextureRect.new()
 		title_gold_rule.name = "MenuTitleGoldRule"
 		title_gold_rule.texture = title_rule_tex
 		title_gold_rule.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		title_gold_rule.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED if title_orn_tex != null else TextureRect.STRETCH_SCALE
+		title_gold_rule.stretch_mode = TextureRect.STRETCH_SCALE if title_gold_w18_tex != null else (TextureRect.STRETCH_KEEP_ASPECT_CENTERED if title_orn_tex != null else TextureRect.STRETCH_SCALE)
 		title_gold_rule.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		title_gold_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		title_gold_rule.modulate = Color(1.0, 0.96, 0.84, 0.96) if title_orn_tex != null else Color(1.0, 0.92, 0.64, 0.86)
+		title_gold_rule.modulate = Color(1.0, 0.96, 0.84, 0.94) if title_orn_tex != null else Color(1.0, 0.92, 0.64, 0.86)
 		title_gold_rule.anchor_left = 0.0
 		title_gold_rule.anchor_right = 0.0
 		title_gold_rule.anchor_top = 0.0
 		title_gold_rule.anchor_bottom = 0.0
 		title_gold_rule.offset_left = 0.0 if title_orn_tex != null else 2.0
-		title_gold_rule.offset_right = (148.0 if compact_home else 192.0) if title_orn_tex != null else (116.0 if compact_home else 148.0)
-		title_gold_rule.offset_top = title.offset_bottom - 4.0 if title_orn_tex != null else title.offset_bottom + 2.0
-		title_gold_rule.offset_bottom = title.offset_bottom + 10.0 if title_orn_tex != null else title.offset_bottom + 5.0
+		title_gold_rule.offset_right = (188.0 if compact_home else 248.0) if title_gold_w18_tex != null else ((148.0 if compact_home else 192.0) if title_orn_tex != null else (116.0 if compact_home else 148.0))
+		title_gold_rule.offset_top = (title.offset_bottom - 1.0) if title_gold_w18_tex != null else (title.offset_bottom - 4.0 if title_orn_tex != null else title.offset_bottom + 2.0)
+		title_gold_rule.offset_bottom = (title.offset_bottom + 8.0) if title_gold_w18_tex != null else (title.offset_bottom + 10.0 if title_orn_tex != null else title.offset_bottom + 5.0)
 		header.add_child(title_gold_rule)
 		if fx_enabled_effective() and not high_contrast_enabled and DisplayServer.get_name().to_lower() != "headless":
 			apply_gold_foil_shader(title_gold_rule, 0.45, 0.25)
@@ -999,6 +1014,32 @@ func _show_menu_impl() -> void:
 	stats_chip.set_meta("visible_summary_contract", "field_names_visible_in_compact_chip")
 	mark_ui_optimization(stats_chip, "F-071")
 	mark_ui_optimization(stats_chip, "F-094")
+	if not high_contrast_enabled:
+		var footer_div_tex := guofeng_top_hud_vertical_divider_texture()
+		if footer_div_tex != null:
+			var div_xs: Array[float] = [
+				(version_right + currency_left) * 0.5,
+				(currency_right + (0.444 if compact_large_footer else 0.420)) * 0.5,
+				(0.584 + 0.592) * 0.5,
+			]
+			for d_idx in range(div_xs.size()):
+				var fdiv := TextureRect.new()
+				fdiv.name = "MenuFooterDivider_%d" % d_idx
+				fdiv.texture = footer_div_tex
+				fdiv.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				fdiv.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+				fdiv.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+				fdiv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				fdiv.modulate = Color(1.0, 0.94, 0.78, 0.78)
+				fdiv.anchor_left = div_xs[d_idx]
+				fdiv.anchor_right = div_xs[d_idx]
+				fdiv.anchor_top = 0.250
+				fdiv.anchor_bottom = 0.770
+				fdiv.offset_left = -4.0
+				fdiv.offset_right = 4.0
+				fdiv.offset_top = 0.0
+				fdiv.offset_bottom = 0.0
+				footer.add_child(fdiv)
 
 	# 设置按钮 - 更大的触摸目标，右边缘与商店卡片严格齐平
 	var settings = make_small_button("设置", Color(0.26, 0.44, 0.58), func() -> void:
@@ -3210,7 +3251,7 @@ func _show_rules_screen_impl() -> void:
 	var rules_scroll_thumb = make_gpt_center_crop_plate_rect(rect_full(thumb_left, 0.050, thumb_right, 0.580), Color.WHITE, "menu_ink_primary", 0.60)
 	rules_scroll_thumb.name = "RulesContentScrollThumb"
 	rules_scroll_thumb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var rules_thumb_art: Texture2D = optional_gpt_illustration_texture("ui_scrollbar_guofeng_thumb_gpt")
+	var rules_thumb_art: Texture2D = guofeng_scrollbar_thumb_texture()
 	if rules_thumb_art != null:
 		# Keep menu_ink_primary AtlasTexture on rules_scroll_thumb.texture for smoke contract
 		# while visibly rendering beveled Song jade-and-gold ART-W5-03 on AuthoredBitmapEdges.
@@ -3385,6 +3426,11 @@ func _show_rules_screen_impl() -> void:
 		"当前规则档案：%s（可在设置中随时切换）" % rule_variant_label(),
 		"单机牌局与联机好友房均遵循上述完整牌型、番数与结算规则",
 	], 5)
+	if not high_contrast_enabled and guofeng_overall_section_rule_gold_texture() != null:
+		for ch_sep_idx in range(mini(5, rules_section_controls.size())):
+			var sec_node := rules_section_controls[ch_sep_idx]
+			if sec_node != null and is_instance_valid(sec_node):
+				add_guofeng_section_rule(sec_node, "RuleSectionGoldDivider_%d" % ch_sep_idx, rect_full(0.024, 0.968, 0.976, 0.996), 0.72)
 	var rules_tail_spacer := Control.new()
 	rules_tail_spacer.name = "RulesBottomTailSpacer"
 	rules_tail_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -5156,9 +5202,9 @@ func show_latest_stats_round() -> void:
 
 
 func _apply_wave5_guofeng_meter_skin(rail: Control, fill: Control, is_negative: bool = false, is_gold: bool = false) -> void:
-	# ART-W5-02: Carved bronze-jade progress trough + velvety Song celadon-jade fill.
-	var rail_tex: Texture2D = optional_gpt_illustration_texture("ui_meter_guofeng_rail_gpt")
-	var fill_tex: Texture2D = optional_gpt_illustration_texture("ui_meter_guofeng_fill_jade_gpt")
+	# Wave 20: Carved antique-bronze progress trough + luminous Song imperial-jade enamel fill.
+	var rail_tex: Texture2D = guofeng_meter_rail_texture()
+	var fill_tex: Texture2D = guofeng_meter_fill_jade_texture()
 	if rail != null and is_instance_valid(rail) and rail is TextureRect and rail_tex != null:
 		var rail_rect := rail as TextureRect
 		rail_rect.texture = rail_tex

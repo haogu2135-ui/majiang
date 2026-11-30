@@ -2,6 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://c7lk7vw2ouw1e"
+path="res://.godot/imported/tile_lifted_groove_void_gpt.png-997ff404648bbc667e62f29aadcdd9d8.ctex"
 metadata={
 "vram_texture": false
 }
@@ -9,6 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/illustrations/tile_lifted_groove_void_gpt.png"
+dest_files=["res://.godot/imported/tile_lifted_groove_void_gpt.png-997ff404648bbc667e62f29aadcdd9d8.ctex"]
 
 [params]
 

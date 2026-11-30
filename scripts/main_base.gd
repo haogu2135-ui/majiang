@@ -250,6 +250,9 @@ const GPT_ILLUSTRATION_ASSET_PATHS := {
 	"overall_input_field_rosewood_gpt": "res://assets/illustrations/overall_input_field_rosewood_gpt.png",
 	"overall_chat_bubble_silk_gpt": "res://assets/illustrations/overall_chat_bubble_silk_gpt.png",
 	"overall_loading_medallion_tray_gpt": "res://assets/illustrations/overall_loading_medallion_tray_gpt.png",
+	"overall_meter_bronze_rail_gpt": "res://assets/illustrations/overall_meter_bronze_rail_gpt.png",
+	"overall_meter_jade_fill_gpt": "res://assets/illustrations/overall_meter_jade_fill_gpt.png",
+	"overall_scrollbar_jade_thumb_gpt": "res://assets/illustrations/overall_scrollbar_jade_thumb_gpt.png",
 	"seat_active_jade_gold_glow_gpt": "res://assets/illustrations/seat_active_jade_gold_glow_gpt.png",
 	"hand_prompt_jade_ribbon_gpt": "res://assets/illustrations/hand_prompt_jade_ribbon_gpt.png",
 	"meld_inlay_feathered_mat_gpt": "res://assets/illustrations/meld_inlay_feathered_mat_gpt.png",
@@ -3363,7 +3366,7 @@ func style_guofeng_scrollbar(scroll_bar: ScrollBar) -> void:
 	var inset: float = maxf(0.0, (effective_width - thumb_visual_w) * 0.5)
 	var track_inset: float = maxf(0.0, (effective_width - track_visual_w) * 0.5)
 	var track_raw: Texture2D = optional_gpt_illustration_texture("battle_ink_plaque_20261112")
-	var authored_thumb: Texture2D = optional_gpt_illustration_texture("ui_scrollbar_guofeng_thumb_gpt") if is_vertical else null
+	var authored_thumb: Texture2D = guofeng_scrollbar_thumb_texture() if is_vertical else null
 	var use_authored_thumb: bool = authored_thumb != null
 	var track_tex: Texture2D = gpt_center_crop_texture(track_raw, "scrollbar_track_quiet", 0.42) if track_raw != null else null
 	var grabber_style: StyleBox
@@ -5057,6 +5060,15 @@ func apply_wide_menu_scale(menu_root: Control) -> void:
 		["rank", "MenuRankBadge", 0.452, 0.616],
 		["stats", "MenuStatsBadge", 0.632, 0.796],
 	]
+	if footer != null and not high_contrast_enabled:
+		var wide_div_xs: Array[float] = [0.186, 0.444, 0.624]
+		for d_idx in range(wide_div_xs.size()):
+			var div_node: Control = footer.get_node_or_null("MenuFooterDivider_%d" % d_idx) as Control
+			if div_node != null:
+				div_node.anchor_left = wide_div_xs[d_idx]
+				div_node.anchor_right = wide_div_xs[d_idx]
+				div_node.offset_left = -4.0
+				div_node.offset_right = 4.0
 	for entry in footer_chips:
 		var chip_id: String = str(entry[0])
 		var badge_name: String = str(entry[1])
@@ -5154,14 +5166,26 @@ func guofeng_menu_hero_play_vignette_texture() -> Texture2D:
 
 
 func guofeng_meter_rail_texture() -> Texture2D:
+	if not high_contrast_enabled:
+		var w20_rail := optional_gpt_illustration_texture("overall_meter_bronze_rail_gpt")
+		if w20_rail != null:
+			return w20_rail
 	return optional_gpt_illustration_texture("ui_meter_guofeng_rail_gpt")
 
 
 func guofeng_meter_fill_jade_texture() -> Texture2D:
+	if not high_contrast_enabled:
+		var w20_fill := optional_gpt_illustration_texture("overall_meter_jade_fill_gpt")
+		if w20_fill != null:
+			return w20_fill
 	return optional_gpt_illustration_texture("ui_meter_guofeng_fill_jade_gpt")
 
 
 func guofeng_scrollbar_thumb_texture() -> Texture2D:
+	if not high_contrast_enabled:
+		var w20_thumb := optional_gpt_illustration_texture("overall_scrollbar_jade_thumb_gpt")
+		if w20_thumb != null:
+			return w20_thumb
 	return optional_gpt_illustration_texture("ui_scrollbar_guofeng_thumb_gpt")
 
 

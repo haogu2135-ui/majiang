@@ -2,6 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://ey5omyox738d"
+path="res://.godot/imported/tile_lying_bottom_lip_crease_gpt.png-9497ccdf1a3d0d9705ad637a7661a685.ctex"
 metadata={
 "vram_texture": false
 }
@@ -9,6 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/illustrations/tile_lying_bottom_lip_crease_gpt.png"
+dest_files=["res://.godot/imported/tile_lying_bottom_lip_crease_gpt.png-9497ccdf1a3d0d9705ad637a7661a685.ctex"]
 
 [params]
 

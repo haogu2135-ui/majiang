@@ -2,6 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://ddd1p04ll3m2o"
+path="res://.godot/imported/tile_paper_contact_shadow_gpt.png-6a0fd32c9f545a3db1d595a372bec63a.ctex"
 metadata={
 "vram_texture": false
 }
@@ -9,6 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/illustrations/tile_paper_contact_shadow_gpt.png"
+dest_files=["res://.godot/imported/tile_paper_contact_shadow_gpt.png-6a0fd32c9f545a3db1d595a372bec63a.ctex"]
 
 [params]
 
