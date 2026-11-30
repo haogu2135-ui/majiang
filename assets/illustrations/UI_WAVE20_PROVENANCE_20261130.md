@@ -1,0 +1,44 @@
+# Wave 20 Full-Scene Tile Materiality, Battle Depth & Master Control Craftsmanship Asset Provenance (2026-11-30)
+
+All Wave 20 visual assets were generated via `gpt-image-2` (configured via `.gateway.env`) and post-processed (white/black luminance-to-alpha shadow & sheen extraction, rounded tile silhouette masking, edge feathering, and mipmapped Godot import with `mipmaps/generate=true` and unique Godot-assigned UIDs) from `build/qa/art_candidates_wave20_20261130/`.
+
+## Wave 20 (`tiles-2`) — Xuan-Paper Warm Contact Shadow, River Bottom Lip Crease, Top Opponent Jade Sheen & Lifted Groove Void (4 assets)
+
+| Asset | Dimensions | Purpose | SHA-256 |
+| --- | --- | --- | --- |
+| `assets/illustrations/tile_paper_contact_shadow_gpt.png` | `400x560` RGBA | Crisp warm sandalwood-brown Xuan-paper contact shadow (`TileContactShadow` when `tile_view_felt_cast_shadow == false` in `make_tile_view`), with zero top/left haze and clean bottom-right desk contact for settlement (`13_round_summary`), win detail (`16_win_detail`), and rules (`04_rules`) display tiles | `b026744b8e8b433550fb1ebc3860ca81c4c29364c3c67df9748f99863a2162bd` |
+| `assets/illustrations/tile_lying_bottom_lip_crease_gpt.png` | `400x112` RGBA | Deep wool-felt contact crease (`TileLyingLipCrease` in `make_tile_view`, gated on `tile_view_felt_cast_shadow == true`, `not is_standing_hand`, `not external_body_shadow`) tucked tightly beneath the lower jade lip of river discards & bottom melds alongside warmed `TileJadePedestal` lip brightness | `53af18a0016bf71eec9f9241ec71f61b05c28d6f04d83f67607bc57e3ca3758d` |
+| `assets/illustrations/tile_opp_top_jade_sheen_gpt.png` | `400x560` RGBA | Light-only silky upper-shoulder imperial jade glaze sheen (`OpponentHandSheen_2_*` inside sibling `OpponentHandSheenOverlay_2` at `z_index=7` in `draw_opponent_hands`, non-HC) restoring overhead studio highlight along top-seat concealed backs while keeping `OpponentHand_2` direct children 100% untinted `tile_back` faces | `5e2f79c07124999e5a4c4533457fe61daa8542a6d5ae4cf581ff43c8a07d1e86` |
+| `assets/illustrations/tile_lifted_groove_void_gpt.png` | `384x128` RGBA | Dark recessed rosewood-rail void pocket (`TileLiftedGrooveVoid` anchored on the unlifted `frame` behind `tile_body` in `make_tile_view` when `is_standing_hand and highlighted and felt_cast_shadow`) showing the physical empty slot beneath lifted hand tiles, paired with tightened `TileStatusRoute` bottom anchor (`1.008..1.082`) | `8ee3e287012feb4bbdde722beab50202c574dd130eff14a1f7eeb186f0450914` |
+
+- Wave 20 tiles scripts, manifest & review crops: `build/qa/art_candidates_wave20_20261130/gen_wave20.py`, `build/qa/art_candidates_wave20_20261130/postprocess_wave20.py`, `build/qa/art_candidates_wave20_20261130/processed/manifest.json`, `build/qa/ui_review/wave20_20261130/w20_candidates_preview.jpg`
+- Constraints upheld: Zero programmatic UI drawing (`ColorRect` / `StyleBoxFlat` / `Image.fill`), pure 2D untinted `assets/tiles/*.png`, high-contrast mode preserved, version locked at `1.0.180`.
+
+
+## Wave 20 (`table`) — Recessed Wooden Rim Inner Shadow, Carved Porcelain-Jade Yaku Plaque & Battle-Chrome Refinements (2 assets)
+
+| Asset | Dimensions | Purpose | SHA-256 |
+| --- | --- | --- | --- |
+| `assets/illustrations/table_rim_inner_shadow_gpt.png` | `1024x576` RGBA | Hollow inner-recess cast shadow (`center_max_a=0`, top-left overhead directional depth) mounted as `BattleTableRimInnerShadow` in `add_battle_background` (non-HC, `rect_full(0.0155, 0.0275, 0.9845, 0.9725)`, alpha `0.78`, above `BattleFeltBrocadeOverlay` & below `TableCornerBrassMounts`) hugging the exact inner bevel of the carved rosewood rim so the emerald felt reads deeply sunken inside | `cc1b0300efd6fb02fcfb291d989b8197fb3212dd84228b80813112567713d1f3` |
+| `assets/illustrations/yaku_chip_carved_jade_gpt.png` | `384x96` RGBA | Carved dark rosewood-bronze bezel + antique-gold inner hairline + celadon-gold ruyi corner flourishes over a luminous warm ivory-celadon porcelain glaze (WCAG AAA `8.14:1` cinnabar / `11.79:1` forest ink), wired into `draw_win_detail_section` (`WinDetailYakuChipBg_%d`, 9-slice `36px @ 0.22` with mipmaps, non-HC only; HC preserves `yaku_chip_plaque_gpt`) | `801f0d7194e15cf7b7a461815576104a631337511777580c76ad2be5451cf638` |
+
+- Wave 20 battle-chrome refinements (`scripts/main_src/render.gd.part`, non-HC gated; HC & 960/1280/1920 preserved):
+  - `HandTrayPromptBackdrop` (`draw_hand`): pixel-calibrated vertical offsets (`offset_top = 1.5` wide / `2.0` standard+compact, `offset_bottom = -5.0` compact / `-3.0` standard+wide) centering prompt glyphs (`<=0.5px`) between the two antique-gold hairlines with `6.5–10px` clean green felt above standing tiles.
+  - `TableLogHeaderDivider` (`draw_table_log`): whisper-fine antique-gold divider (`overall_section_rule_gold_gpt`, fallback `guofeng_modal_header_divider_texture()`, alpha `0.62`, mipmaps) separating title/count from the latest event row inside `TableLogLedgerPanel`.
+  - Online disconnect recovery (`30_online_game_disconnect`): unified `ActionIntentBrassFrame` to `card_frame_rosewood_gold_gpt` (`16px @ 1.0`, `draw_center=false`, mipmaps); upgraded `OnlineReconnectGameButton` (normal & focused) to `hud_btn_ivory_rosewood_gpt` (`56px @ 0.22`, warm champagne edge); upgraded `OnlineDisconnectedLobbyButton` (`返回大厅`) to `claim_btn_ink_slate_gpt` (`56px @ 0.22`, mipmaps) with warm-ivory text `Color(0.97, 0.94, 0.84)` across all button states.
+- Wave 20 table scripts & preview sheet: `build/qa/art_candidates_wave20_20261130/gen_table_wave20.py`, `build/qa/art_candidates_wave20_20261130/postprocess_table_wave20.py`, `build/qa/art_candidates_wave20_20261130/w20_table_preview.jpg`
+
+
+## Wave 20 (`overall`) — Home Facade Finish, Carved Bronze/Jade Progress Meters, Jade Gold-Finial Scrollbar Grip & Rules Chapter Dividers (3 assets)
+
+| Asset | Dimensions | Purpose | SHA-256 |
+| --- | --- | --- | --- |
+| `assets/illustrations/overall_meter_bronze_rail_gpt.png` | `512x64` RGBA | Carved Song antique-bronze & dark rosewood 100% empty recessed meter trough housing with gilded ruyi end clasps, wired via `guofeng_meter_rail_texture()` & `_apply_wave5_guofeng_meter_skin()` across Achievements (`06_achievements`), Stats (`05_stats`), Shop (`07_shop`), Daily Login (`09_daily_login`), Loading (`10_loading`), and Update Dialog (`18_update_dialog`) (non-HC; HC keeps `ui_meter_guofeng_rail_gpt`) | `48d6109a0b111ea2730a3676f5bba96ad66a08486d9c39deac53866d9b866554` |
+| `assets/illustrations/overall_meter_jade_fill_gpt.png` | `512x64` RGBA | Luminous Song imperial-jade porcelain enamel horizontal fill bar with silky upper specular catchlight and fine burnished-gold rim luster, wired via `guofeng_meter_fill_jade_texture()` & `_apply_wave5_guofeng_meter_skin()` across all progress meters (non-HC; HC keeps `ui_meter_guofeng_fill_jade_gpt`) | `8ab19e11496250c19d0da82c90b764ec440c88aa7dae5c24c8f69a8480d23ebd` |
+| `assets/illustrations/overall_scrollbar_jade_thumb_gpt.png` | `64x256` RGBA | Slender carved imperial-jade vertical scroll/slider grip bar capped with gleaming antique-gold beaded end finials, wired via `guofeng_scrollbar_thumb_texture()` into `style_guofeng_scrollbar()`, `RulesContentScrollThumb` (`04_rules`), and `AchievementsScrollThumb` (`06_achievements`) (non-HC; HC keeps `ui_scrollbar_guofeng_thumb_gpt`) | `2d2be7007d2d2f139c68b98817c51eaae043119f58404c7011c16229a56cbbd2` |
+
+- Wave 20 overall refinements (`scripts/main_base.gd`, `scripts/main_src/screens.gd.part`, non-HC gated; HC & 960/1280/1920 preserved):
+  - Home menu (`01_menu`): added 3 slender vertical antique-bronze divider pins (`MenuFooterDivider_0..2`, reusing `top_hud_vertical_divider_gpt`, synchronized across 960/1280 and `apply_menu_1080p_polish` 1920) between footer data segments (`版本` | `铜钱·玉符` | `青铜·0分` | `对局·胜率`); upgraded `MenuTitleGoldRule` to crisp `overall_section_rule_gold_gpt` and added feathered ink atmosphere (`MenuTitleInkAtmosphere`, `ui_soft_elevation_shadow_gpt` alpha `0.40`, `show_behind_parent`, zero box edge) behind `MenuTitleTextLayer`.
+  - Rules page (`04_rules`): added delicate antique-gold chapter dividers (`RuleSectionGoldDivider_0..4`, `overall_section_rule_gold_gpt`) in the bottom breathing margin of chapters 0..4 (`_show_rules_screen_impl`), zero layout shift.
+- Wave 20 overall scripts, manifest & preview: `build/qa/art_candidates_wave20_20261130/gen_overall_wave20.py`, `build/qa/art_candidates_wave20_20261130/postprocess_overall_wave20.py`, `build/qa/art_candidates_wave20_20261130/processed/manifest_overall.json`, `build/qa/art_candidates_wave20_20261130/w20_overall_preview.jpg`
+- Constraints upheld: Zero programmatic UI drawing (`ColorRect` / `StyleBoxFlat` / `Image.fill`), pure 2D untinted `assets/tiles/*.png`, high-contrast mode preserved, version locked at `1.0.180`.
