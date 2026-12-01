@@ -115,6 +115,7 @@ const GPT_ILLUSTRATION_ASSET_PATHS := {
 	# Preserve the previous authored assets in the registry for archive/provenance checks.
 	"menu_ink_ornate_archive": "res://assets/illustrations/menu_jade_ink_gpt_20261015.png",
 	"table_scholar_archive": "res://assets/illustrations/table_scholar_jade_gpt_20261015.png",
+	"table_scholar_archive_composed": "res://assets/illustrations/table_scholar_jade_composed_gpt.png",
 	"quiet_gold_accent": "res://assets/illustrations/gold_paper_gpt_20261109.png",
 	"menu_guofeng_moonlit": "res://assets/illustrations/menu_jiangnan_ink_gpt_20261023.png",
 	"menu_entry_offline_gpt": "res://assets/illustrations/menu_offline_jiangnan_20261023.png",
@@ -2145,7 +2146,13 @@ func add_rules_background(parent: Control) -> void:
 func add_battle_background(parent: Control) -> void:
 	# Keep the authored wooden rim in frame even when the viewport is wider than
 	# the artwork. The interior remains a quiet, continuous surface under play.
-	var table = add_optional_gpt_illustration_texture(parent, "table_scholar_archive", rect_full(0.0, 0.0, 1.0, 1.0), 1.0, false)
+	var use_composed_table := false
+	var table: TextureRect = null
+	if not high_contrast_enabled:
+		table = add_optional_gpt_illustration_texture(parent, "table_scholar_archive_composed", rect_full(0.0, 0.0, 1.0, 1.0), 1.0, false)
+		use_composed_table = table != null
+	if table == null:
+		table = add_optional_gpt_illustration_texture(parent, "table_scholar_archive", rect_full(0.0, 0.0, 1.0, 1.0), 1.0, false)
 	if table == null:
 		table = add_optional_gpt_illustration_texture(parent, "table_gpt_backdrop_bright", rect_full(0.0, 0.0, 1.0, 1.0), 1.0, false)
 	if table != null:
@@ -2163,6 +2170,10 @@ func add_battle_background(parent: Control) -> void:
 			table_mat.set_shader_parameter("shadow_tint", Vector3(0.015, 0.045, 0.035))
 			table.material = table_mat
 			table.set_meta("cinematic_lighting_shader", true)
+		if use_composed_table:
+			# Wave 21 perf: table_scholar_jade_composed_gpt.png pre-composites the 4 static
+			# GPT tabletop overlays offline, removing ~4x screen software overdraw per frame.
+			return
 		var felt_vignette_tex := guofeng_table_felt_ambient_vignette_texture()
 		if felt_vignette_tex != null and not high_contrast_enabled:
 			# Wave 15 / Wave 20 perf: GPT overhead-lamp falloff over the felt perimeter
