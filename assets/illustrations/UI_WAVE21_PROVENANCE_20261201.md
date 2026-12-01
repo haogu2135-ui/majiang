@@ -1,0 +1,26 @@
+# Wave 21 Flagship Tile Sculpting, Battle Details & All-State UI Craftsmanship Asset Provenance (2026-12-01)
+
+All Wave 21 visual assets were generated via `gpt-image-2` (configured via `.gateway.env`) and post-processed (white/black luminance-to-alpha bevel/sheen/shadow extraction, strict 0-alpha center glyph protection, rounded tile silhouette masking, edge feathering, and mipmapped Godot import with `mipmaps/generate=true` and unique Godot-assigned UIDs, wired with `TEXTURE_FILTER_LINEAR` to preserve 1920x1080 software-render performance) from `build/qa/art_candidates_wave21_20261201/`.
+
+## Wave 21 (`tiles-2`) — Hand Porcelain Chamfer Bevel, Lying Tile Overhead Sheen & Interlocking Meld Joint Crease (3 assets)
+
+| Asset | Dimensions | Purpose | SHA-256 |
+| --- | --- | --- | --- |
+| `assets/illustrations/tile_hand_porcelain_bevel_gpt.png` | `400x560` RGBA | Hand-polished standing porcelain chamfer bevel reflection (`TileHandJadeGlaze` in `make_tile_view`, replacing `tile_hand_jade_glaze_gpt` in-place with 0 extra nodes, `TEXTURE_FILTER_LINEAR`, strictly 0% alpha over inner 82% glyph zone) adding pearl-ivory top shoulder & left chamfer luster plus warm rosewood-groove bottom bounce | `53813f1662ed72de0be700b087cc4f1ca8064211dd8045892b0654df1b835816` |
+| `assets/illustrations/tile_lying_porcelain_sheen_gpt.png` | `400x560` RGBA | Crisp overhead studio porcelain glaze sheen (`TileFaceGlossSheen` on lying river & meld tiles in `make_tile_view`, replacing `tile_face_gloss_sheen_gpt` in-place with 0 extra nodes, `TEXTURE_FILTER_LINEAR`, 0% center alpha) | `d016742ede62ea78de7a68de3e31816242b51f054defcd29aa63260177fd4d1d` |
+| `assets/illustrations/tile_meld_joint_ao_gpt.png` | `400x80` RGBA | Tight interlocking inter-tile contact seam shadow (`TileMeldJointCrease`, `TEXTURE_FILTER_LINEAR`, placed after `tile_view` in `make_meld_group_view` preserving `holder.get_child(0) == tile_view`) between adjacent meld tiles alongside tightened full-capacity vertical side-meld body insets (`0.048` / `0.135`) | `3563ea7df487ec60f00c413423f551fa50c55530d20bac5a01e6d5382284257d` |
+
+- Wave 21 tiles scripts, manifest & review crops: `build/qa/art_candidates_wave21_20261201/gen_wave21.py`, `build/qa/art_candidates_wave21_20261201/postprocess_wave21.py`, `build/qa/art_candidates_wave21_20261201/processed/manifest.json`, `build/qa/ui_review/wave21_20261201/w21_candidates_preview.jpg`
+- Constraints upheld: Zero programmatic UI drawing (`ColorRect` / `StyleBoxFlat` / `Image.fill`), pure 2D untinted `assets/tiles/*.png`, zero trilinear/overdraw perf regression, high-contrast mode preserved, version locked at `1.0.180`.
+
+
+## Wave 21 (`table`) — Compass Well Cloud-Scroll Medallion, Imperial Settlement Handscroll Crest & Top-Seat Bronze Dividers (2 assets)
+
+| Asset | Dimensions | Purpose | SHA-256 |
+| --- | --- | --- | --- |
+| `assets/illustrations/center_compass_well_medallion_gpt.png` | `512x512` RGBA | Low-contrast Song antique-gold lotus & ruyi cloud-scroll wreath (`core_max_a=0`) mounted as `CenterWellCrest` (`rect_full(0.270, 0.270, 0.730, 0.730)`, alpha `0.46`, `TEXTURE_FILTER_LINEAR`, non-HC) cradling the remaining-wall count inside `CenterConsole3DShell`, paired with widened & softened `CenterCompassBrassDial` (`0.186..0.814`, alpha `0.40`, `TEXTURE_FILTER_LINEAR`) for balanced breathing room around `牌墙充足` / `64` / `上·北` and all four winds | `075e150084f0c75ed5e42054563eaa2fb81cfe07917e1c613e9ae2aa7af194c0` |
+| `assets/illustrations/settlement_header_scroll_crest_gpt.png` | `1024x112` RGBA | Luminous Xuan-paper silk & antique-gold imperial handscroll with carved rosewood scroll rollers & ruyi clasps (WCAG AAA `12.90:1` vs dark forest ink), mounted as `RoundSummaryHeaderCrest` (`HeaderCrestNinePatch`, uniformly aspect-scaled `NinePatchRect` with `84/84/24/24` margins, `TEXTURE_FILTER_LINEAR`, non-HC) behind centered `RoundSummaryTitle` (`本局结算` / `荒庄结算` / `全场结算`) in `draw_round_summary` | `5d0e6174beef1addaf1c6954f7362d49e909980e2740925373438b0f1a98b639` |
+
+- Wave 21 battle-chrome refinement (`scripts/main_src/render.gd.part`, non-HC gated; HC & 960/1280/1920 preserved):
+  - `SeatTopDivider_0`, `SeatTopDivider_1` (`draw_seat`): subtle antique-bronze vertical divider pins (reusing `top_hud_vertical_divider_gpt`, alpha `0.52`, `TEXTURE_FILTER_LINEAR`) echoing `TopHud` between name/dealer, hand-flower-discard metadata, and score inside `SeatPanel_2` across both `single_line_top` (`960x540` / `1280x720`) and `centered_two_line` (`1920x1080`) layouts.
+- Wave 21 table scripts & preview sheet: `build/qa/art_candidates_wave21_20261201/gen_table_wave21.py`, `build/qa/art_candidates_wave21_20261201/postprocess_table_wave21.py`, `build/qa/art_candidates_wave21_20261201/w21_table_preview.jpg`
