@@ -2224,7 +2224,7 @@ func add_battle_background(parent: Control) -> void:
 			var brass_edges := brass_host.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
 			if brass_edges != null:
 				brass_edges.draw_center = false
-				brass_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+				brass_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 				brass_edges.self_modulate = Color(1.06, 1.00, 0.88, 0.92)
 		return
 	var battle_key := "gpt_jade_felt" if optional_gpt_illustration_texture("gpt_jade_felt") != null else "table_gpt_backdrop"
@@ -3947,7 +3947,7 @@ func make_top_hud_button(text: String, color: Color, callback: Callable) -> Butt
 			configure_guofeng_button_slice(hud_face, true, 56, 0.20, hud_tablet, true)
 			var hud_edges := hud_face.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
 			if hud_edges != null:
-				hud_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+				hud_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 			button.set_meta("guofeng_button_face_key", "hud_btn_ivory_rosewood_gpt")
 		else:
 			hud_face.texture = optional_gpt_illustration_texture("button_face_jiangnan_gpt")
@@ -3985,7 +3985,7 @@ func draw_top_hud_button_art(button: Button, text: String, _color: Color) -> Con
 			configure_guofeng_button_slice(hud_focus_plate, true, 56, 0.20, jade_focus_source, true)
 			var hud_focus_edges := hud_focus_plate.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
 			if hud_focus_edges != null:
-				hud_focus_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+				hud_focus_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		elif plaque_source != null:
 			hud_focus_plate.texture = plaque_source
 			configure_guofeng_button_slice(hud_focus_plate, true, 32, 0.25)

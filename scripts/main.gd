@@ -13843,7 +13843,7 @@ func apply_claim_lacquer_edge_filter(plate: TextureRect) -> void:
 	# hairline and ruyi corners from shimmering.
 	var edges := plate.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
 	if edges != null:
-		edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 
 
 func draw_action_button_art(button: Button, _text: String, _color: Color) -> Control:
@@ -14263,7 +14263,7 @@ func draw_action_dock(parent: Control, disconnected: bool = false, pending_claim
 			configure_guofeng_button_slice(dock, true, 84, 0.24, carved_dock_tex, false)
 			var dock_carved_edges := dock.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
 			if dock_carved_edges != null:
-				dock_carved_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+				dock_carved_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		else:
 			configure_guofeng_button_slice(dock, true, 60 if lacquer_key == "battle_dock_lacquer_gpt" else 44, 0.22, lacquer_tex, false)
 	elif not action_bar.has_meta("normal_action_groups") and optional_gpt_illustration_texture("button_face_jiangnan_gpt") != null:
@@ -14293,7 +14293,7 @@ func draw_action_dock(parent: Control, disconnected: bool = false, pending_claim
 			var dock_frame_edges := dock_frame.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
 			if dock_frame_edges != null:
 				dock_frame_edges.draw_center = false
-				dock_frame_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+				dock_frame_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 			dock_brass_tex = null
 		if dock_brass_tex != null:
 			var dock_brass := TextureRect.new()
@@ -14411,7 +14411,7 @@ func draw_action_intent_dock(parent: Control, count: int, force_icon_fallback :=
 			var intent_brass_edges := intent_brass.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
 			if intent_brass_edges != null:
 				intent_brass_edges.draw_center = false
-				intent_brass_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+				intent_brass_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 				intent_brass_edges.self_modulate = Color(1.0, 0.98, 0.92, 0.92) if intent_rosewood_tex != null else Color(1.0, 0.96, 0.84, 0.78)
 	var ink := Color(0.98, 0.94, 0.82, 1.0) if use_dark_intent else Color(0.11, 0.23, 0.18)
 	var intent_fs := 13 if intent_vp.x >= 1600.0 else (11 if intent_vp.x >= 1150.0 else 10)
@@ -15524,7 +15524,7 @@ func draw_advisor_panel(parent: Control, force_visible: bool = false) -> void:
 			var advisor_border_edges := advisor_border.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
 			if advisor_border_edges != null:
 				advisor_border_edges.draw_center = false
-				advisor_border_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+				advisor_border_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		else:
 			configure_guofeng_button_slice(advisor_border, true, 104, 0.14)
 	var advisor_tile_left_offset: float = 0.0
@@ -15739,7 +15739,7 @@ func draw_advisor_detail_panel(parent: Control) -> void:
 		detail_frame.patch_margin_right = SETTLEMENT_FRAME_MARGIN
 		detail_frame.patch_margin_top = SETTLEMENT_FRAME_MARGIN
 		detail_frame.patch_margin_bottom = SETTLEMENT_FRAME_MARGIN
-		detail_frame.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		detail_frame.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		detail_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		apply_rect(detail_frame, rect_full(0.0, 0.0, 1.0, 1.0))
 		panel.add_child(detail_frame)
@@ -16123,7 +16123,7 @@ func draw_center(parent: Control) -> void:
 				medallion.texture = felt_medallion_tex
 				medallion.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 				medallion.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-				medallion.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+				medallion.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 				medallion.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				medallion.modulate = Color(1.0, 0.98, 0.90, 0.36)
 				apply_rect(medallion, rect_full(CENTER_PANEL_RECT.position.x - 0.068, CENTER_PANEL_RECT.position.y - 0.112, CENTER_PANEL_RECT.size.x + 0.068, CENTER_PANEL_RECT.size.y + 0.112))
@@ -16155,7 +16155,7 @@ func draw_center(parent: Control) -> void:
 			medallion.texture = felt_medallion_tex
 			medallion.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			medallion.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			medallion.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			medallion.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 			medallion.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			medallion.modulate = Color(1.0, 0.98, 0.90, 0.36)
 			apply_rect(medallion, rect_full(CENTER_PANEL_RECT.position.x - 0.068, CENTER_PANEL_RECT.position.y - 0.112, CENTER_PANEL_RECT.size.x + 0.068, CENTER_PANEL_RECT.size.y + 0.112))
@@ -16172,7 +16172,7 @@ func draw_center(parent: Control) -> void:
 		compass_inlay.texture = compass_inlay_tex
 		compass_inlay.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		compass_inlay.stretch_mode = TextureRect.STRETCH_SCALE
-		compass_inlay.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		compass_inlay.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		compass_inlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		compass_inlay.self_modulate = Color(1.0, 1.0, 1.0, 0.98)
 		apply_rect(compass_inlay, rect_full(0.0, 0.0, 1.0, 1.0))
@@ -16428,7 +16428,7 @@ func draw_center(parent: Control) -> void:
 				wind_ring.texture = wind_seal_tex
 				wind_ring.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 				wind_ring.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-				wind_ring.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+				wind_ring.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 				wind_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				wind_ring.show_behind_parent = true
 				wind_ring.modulate = Color.WHITE if wind_carved_seal_tex != null else Color(1.0, 0.96, 0.84, 0.94)
@@ -25545,7 +25545,7 @@ func draw_discard_river_art(parent: Control, seat: int, zone_rect: Rect2, discar
 		river_mat.patch_margin_top = 36 if river_inlay_w17_tex != null else 34
 		river_mat.patch_margin_bottom = 36 if river_inlay_w17_tex != null else 34
 		if river_inlay_w17_tex != null:
-			river_mat.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			river_mat.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		river_mat.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		river_mat.modulate = Color(1.0, 1.0, 1.0, (0.78 if is_last_source else (0.60 if discard_count > 0 else 0.36)) if river_inlay_w17_tex != null else (0.68 if is_last_source else (0.50 if discard_count > 0 else 0.30)))
 		apply_rect(river_mat, rect_full(0.0, 0.0, 1.0, 1.0))
@@ -26347,7 +26347,7 @@ func draw_game_top_hud(parent: Control) -> void:
 		hud_scroll.texture = hud_scroll_tex
 		hud_scroll.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		hud_scroll.stretch_mode = TextureRect.STRETCH_SCALE
-		hud_scroll.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		hud_scroll.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		hud_scroll.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		apply_rect(hud_scroll, rect_full(0.0, 0.0, 1.0, 1.0))
 		hud.add_child(hud_scroll)
@@ -26363,7 +26363,7 @@ func draw_game_top_hud(parent: Control) -> void:
 			hud_cornice.texture = hud_brass_tex
 			hud_cornice.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			hud_cornice.stretch_mode = TextureRect.STRETCH_SCALE
-			hud_cornice.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			hud_cornice.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 			hud_cornice.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			hud_cornice.modulate = Color.WHITE if hud_moulding_tex != null else Color(1.0, 0.96, 0.86, 0.88)
 			hud_cornice.anchor_left = 0.002 if hud_moulding_tex != null else 0.006
@@ -26522,7 +26522,7 @@ func draw_game_top_hud(parent: Control) -> void:
 				ribbon.patch_margin_right = 26
 				ribbon.patch_margin_top = 7
 				ribbon.patch_margin_bottom = 7
-				ribbon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+				ribbon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 				ribbon.modulate = Color(1.0, 1.0, 1.0, 0.98)
 				apply_rect(ribbon, rect_full(0.10, -0.10, 0.90, 1.12))
 			else:
@@ -26591,7 +26591,7 @@ func draw_game_top_hud(parent: Control) -> void:
 				vdiv.texture = vdiv_tex
 				vdiv.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 				vdiv.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-				vdiv.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+				vdiv.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 				vdiv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				vdiv.modulate = Color(1.0, 1.0, 1.0, 0.84)
 				var ax := float(spec[1])
@@ -26940,7 +26940,7 @@ func draw_hand(parent: Control) -> void:
 			if carved_edges != null:
 				carved_edges.patch_margin_top = 38
 				carved_edges.patch_margin_bottom = 38
-				carved_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+				carved_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		else:
 			configure_guofeng_button_slice(wood_deck, true, 56, 0.25, wood_deck_tex, false)
 		attach_guofeng_elevation_shadow(wood_deck, "HandTrayWoodDeckDropShadow", Vector4(16.0, 8.0, 16.0, 18.0), 0.58)
@@ -26952,7 +26952,7 @@ func draw_hand(parent: Control) -> void:
 			rail_groove.texture = groove_tex
 			rail_groove.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			rail_groove.stretch_mode = TextureRect.STRETCH_SCALE
-			rail_groove.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			rail_groove.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 			rail_groove.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			rail_groove.modulate = Color(1.0, 1.0, 1.0, 0.58) if groove_w16_tex != null else Color(1.0, 1.0, 1.0, 0.88)
 			apply_rect(rail_groove, rect_full(0.032, 0.24, 0.968, 0.82) if groove_w16_tex != null else rect_full(0.016, 0.56, 0.984, 0.92))
@@ -27079,7 +27079,7 @@ func draw_hand(parent: Control) -> void:
 			prompt_bg.texture = prompt_ribbon_tex
 			prompt_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			prompt_bg.stretch_mode = TextureRect.STRETCH_SCALE
-			prompt_bg.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			prompt_bg.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 			prompt_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			prompt_bg.z_index = 2
 			prompt_bg.modulate = Color(1.0, 1.0, 1.0, 0.68)
@@ -27697,7 +27697,7 @@ func draw_loading_shuffle_art(parent: Control) -> Control:
 		silk_mat.texture = silk_mat_tex
 		silk_mat.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		silk_mat.stretch_mode = TextureRect.STRETCH_SCALE
-		silk_mat.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		silk_mat.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		silk_mat.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		silk_mat.modulate = Color(1.0, 1.0, 1.0, 0.88)
 		apply_rect(silk_mat, rect_full(-0.04, -0.14, 1.04, 1.16))
@@ -28199,7 +28199,7 @@ func draw_melds(parent: Control, render_context: Dictionary = {}) -> void:
 			meld_mat.patch_margin_top = 40 if meld_mat_w18_tex != null else (36 if meld_mat_w17_tex != null else 30)
 			meld_mat.patch_margin_bottom = 40 if meld_mat_w18_tex != null else (36 if meld_mat_w17_tex != null else 30)
 			if using_w17_or_w18:
-				meld_mat.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+				meld_mat.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 			meld_mat.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			meld_mat.modulate = Color(1.0, 1.0, 1.0, 0.62 if meld_mat_w18_tex != null else (0.48 if meld_mat_w17_tex != null else 0.36))
 			apply_rect(meld_mat, rect_full(0.0, 0.0, 1.0, 1.0))
@@ -29725,7 +29725,7 @@ func draw_pending_claim_illustration(parent: Control) -> void:
 		context_frame.patch_margin_top = claim_frame_margin
 		context_frame.patch_margin_bottom = claim_frame_margin
 		if claim_rosewood_tex != null:
-			context_frame.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			context_frame.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		context_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		context_frame.modulate = Color.WHITE if claim_rosewood_tex != null else Color(0.84, 0.70, 0.36, 0.86)
 		apply_rect(context_frame, rect_full(0.0, 0.0, 1.0, 1.0))
@@ -29836,7 +29836,7 @@ func draw_pending_claim_timer_art(parent: Control, root_slot: bool = false) -> C
 		timer_frame.patch_margin_top = timer_frame_margin
 		timer_frame.patch_margin_bottom = timer_frame_margin
 		if timer_rosewood_tex != null:
-			timer_frame.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			timer_frame.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		timer_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		timer_frame.modulate = Color.WHITE if timer_rosewood_tex != null else Color(0.84, 0.70, 0.36, 0.86)
 		apply_rect(timer_frame, rect_full(0.0, 0.0, 1.0, 1.0))
@@ -30340,7 +30340,7 @@ func draw_round_summary(parent: Control) -> void:
 		summary_gold.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		summary_gold.modulate = Color.WHITE if summary_rosewood_tex != null else Color(0.86, 0.72, 0.36, 0.78)
 		if summary_rosewood_tex != null:
-			summary_gold.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			summary_gold.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		apply_rect(summary_gold, rect_full(0.0, 0.0, 1.0, 1.0))
 		panel.add_child(summary_gold)
 	var layout := round_summary_paper_layout(Vector2(panel_width_px, panel_height_px))
@@ -31361,7 +31361,7 @@ func draw_seat(parent: Control, seat: int, rect: Rect2, side: String, seat_threa
 			active_frame.texture = active_jade_glow_tex
 			active_frame.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			active_frame.stretch_mode = TextureRect.STRETCH_SCALE
-			active_frame.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			active_frame.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 			active_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			active_frame.modulate = Color(1.0, 0.98, 0.92, 0.96)
 			apply_rect(active_frame, rect_full(0.0, 0.0, 1.0, 1.0))
@@ -31429,7 +31429,7 @@ func draw_seat(parent: Control, seat: int, rect: Rect2, side: String, seat_threa
 		if seal_tex != null:
 			dealer_seal_plate.texture = seal_tex
 			if dealer_carved_tex != null:
-				dealer_seal_plate.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+				dealer_seal_plate.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 				dealer_seal_plate.self_modulate = Color.WHITE
 			else:
 				dealer_seal_plate.self_modulate = Color(1.08, 1.04, 1.02, 1.0)
@@ -33586,7 +33586,7 @@ func draw_table_log(parent: Control) -> void:
 				var ledger_rim_edges := ledger_rim.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
 				if ledger_rim_edges != null:
 					ledger_rim_edges.draw_center = false
-					ledger_rim_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+					ledger_rim_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 			else:
 				ledger_rim.self_modulate = guofeng_high_contrast_card_tint() if high_contrast_enabled else Color(0.99, 0.97, 0.92, 0.96)
 				configure_guofeng_button_slice(ledger_rim, true, 104, 0.15, ledger_frame_tex, false)
@@ -33626,7 +33626,7 @@ func draw_table_log(parent: Control) -> void:
 			ledger_divider.texture = ledger_rule_tex
 			ledger_divider.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			ledger_divider.stretch_mode = TextureRect.STRETCH_SCALE
-			ledger_divider.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			ledger_divider.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 			ledger_divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			ledger_divider.modulate = Color(0.96, 0.88, 0.68, 0.62)
 			apply_rect(ledger_divider, rect_full(0.048, 0.0, 0.695, 0.0))
@@ -33748,7 +33748,7 @@ func draw_table_log_archive_panel(parent: Control) -> void:
 				var archive_walnut_edges := archive_brass.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
 				if archive_walnut_edges != null:
 					archive_walnut_edges.draw_center = false
-					archive_walnut_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+					archive_walnut_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 			else:
 				configure_guofeng_button_slice(archive_brass, true, 56, 0.22, archive_brass_tex, false)
 				var archive_brass_edges := archive_brass.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
@@ -35328,7 +35328,7 @@ func draw_win_detail_showcase(parent: Control, win_tile: String, self_draw: bool
 			reliquary.texture = win_frame_tex
 			reliquary.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			reliquary.stretch_mode = TextureRect.STRETCH_SCALE
-			reliquary.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			reliquary.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 			reliquary.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			reliquary.modulate = Color(1.0, 0.98, 0.92, 0.94)
 			reliquary.set_anchors_preset(Control.PRESET_FULL_RECT)
