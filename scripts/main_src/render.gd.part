@@ -13789,12 +13789,12 @@ func draw_hand(parent: Control) -> void:
 			prompt_bg.modulate = Color(1.0, 1.0, 1.0, 0.68)
 			var prompt_right := 0.460 if hand_has_pending_claim_window else 0.988
 			apply_rect(prompt_bg, rect_full(0.012, header_top, prompt_right, header_bottom))
-			# Wave 20: pixel-calibrated vertical offsets across 960/1280/1920 so prompt glyphs
-			# sit dead-centered (<=0.5px error) between the two fine gold hairlines with clean
-			# green felt clearance (6.5-10px) above standing tiles.
+			# Wave 22: pixel-calibrated vertical offsets across 960/1280/1920 so prompt glyphs
+			# sit dead-centered (<=0.5px error, >=4px clearance top & bottom) between the two
+			# fine gold hairlines with clean green felt clearance (6-11px) above standing tiles.
 			var compact_hand_rail := hand_viewport_size.y <= 560.0
-			prompt_bg.offset_top = 1.5 if wide_hand_rail else 2.0
-			prompt_bg.offset_bottom = -5.0 if compact_hand_rail else -3.0
+			prompt_bg.offset_top = 1.5
+			prompt_bg.offset_bottom = 1.0 if wide_hand_rail else (-2.5 if compact_hand_rail else -1.5)
 			tray.add_child(prompt_bg)
 
 	# 新手提示：仅在首次出牌和收尾 checkpoint 展示；完成/跳过后永久收起。

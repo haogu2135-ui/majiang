@@ -272,6 +272,7 @@ const GPT_ILLUSTRATION_ASSET_PATHS := {
 	"yaku_chip_carved_jade_gpt": "res://assets/illustrations/yaku_chip_carved_jade_gpt.png",
 	"center_compass_well_medallion_gpt": "res://assets/illustrations/center_compass_well_medallion_gpt.png",
 	"settlement_header_scroll_crest_gpt": "res://assets/illustrations/settlement_header_scroll_crest_gpt.png",
+	"claim_timer_cinnabar_fill_gpt": "res://assets/illustrations/claim_timer_cinnabar_fill_gpt.png",
 	"river_last_discard_ring_gpt": "res://assets/illustrations/river_last_discard_ring_gpt.png",
 	"loading_emblem_halo_gpt": "res://assets/illustrations/loading_emblem_halo_gpt.png",
 	"loading_scene_gpt_backdrop": "res://assets/illustrations/loading_scene_gpt_backdrop.png",
@@ -5563,6 +5564,11 @@ func guofeng_center_compass_well_medallion_texture() -> Texture2D:
 
 func guofeng_settlement_header_scroll_crest_texture() -> Texture2D:
 	return optional_gpt_illustration_texture("settlement_header_scroll_crest_gpt")
+
+
+# Wave 22: GPT Song cinnabar-vermilion & antique-gold enamel fill bar for pending-claim countdowns.
+func guofeng_claim_timer_cinnabar_fill_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("claim_timer_cinnabar_fill_gpt")
 
 
 # Wave 17: GPT-authored overall-UI chrome (secondary page walnut-gold frame,
