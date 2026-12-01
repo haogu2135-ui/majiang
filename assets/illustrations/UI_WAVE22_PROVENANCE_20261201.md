@@ -27,3 +27,16 @@ All Wave 22 visual assets were generated via `gpt-image-2` (configured via `.gat
 
 - Wave 22 4-wall gloss consistency (`scripts/ui/wall_back_strip.gd`, `scripts/main_base.gd`): wired existing `tile_opp_top_jade_sheen_gpt.png` into `WallTopGlossHost` (non-`TextureRect` `Control` placed last, `TEXTURE_FILTER_LINEAR`, alpha `0.44`, non-HC, preserving all direct `WallTileBack_*` smoke contracts) so all 4 walls match `OpponentHand_2`'s glossy imperial jade finish.
 - Wave 22 tiles scripts, manifest & review crops: `build/qa/art_candidates_wave22_20261201/gen_wave22.py`, `build/qa/art_candidates_wave22_20261201/postprocess_wave22.py`, `build/qa/art_candidates_wave22_20261201/processed/manifest.json`, `build/qa/ui_review/wave22_20261201/w22_candidates_preview.jpg`
+
+
+## Wave 22 (`table-2`) — Hand-Tray Prompt Alignment Fix, Sculpted Pending-Claim Countdown Gauge & Settlement Dividers (1 asset)
+
+| Asset | Dimensions | Purpose | SHA-256 |
+| --- | --- | --- | --- |
+| `assets/illustrations/claim_timer_cinnabar_fill_gpt.png` | `512x64` RGBA | Carved Song cinnabar-vermilion & burnished antique-gold lacquer countdown fill capsule (`guofeng_claim_timer_cinnabar_fill_texture()` in `scripts/main_base.gd`, `TEXTURE_FILTER_LINEAR`, non-HC) paired with carved antique-bronze trough (`overall_meter_bronze_rail_gpt.png`) and emerald jade fill (`overall_meter_jade_fill_gpt.png`, calm >55%) inside `PendingClaimTimeTrack` / `PendingClaimTimeBar` (`PendingClaimTimeLacquer` `NinePatchRect`, `draw_pending_claim_timer_art` on `15_pending_claim_full` & `28_online_game_pending`) | `543c986c47bd998ff2125112f9e54e3ad2476f89e6d2e1ee88261fbb1d9df2f9` |
+
+- Wave 22 battle-chrome alignment & ritual refinements (`scripts/main_src/render.gd.part`, `scripts/main_base.gd`, non-HC gated; HC & 960/1280/1920 preserved):
+  - `HandTrayPromptBackdrop` (`draw_hand`): pixel-calibrated vertical offsets (`offset_top = 1.5`, `offset_bottom = 1.0` wide / `-1.5` standard / `-2.5` compact) verified across `960x540` (`gap_top=5px, gap_bot=4px`), `1280x720` (`gap_top=4px, gap_bot=5px`), and `1920x1080` (`gap_top=6px, gap_bot=6px`) with clean green felt clearance above standing tiles.
+  - `draw_round_summary` / `draw_round_summary_rank_header` / `draw_round_summary_rank_row` (`13_round_summary`, `16_win_detail`): upgraded `RoundSummaryColumnDivider` to antique-bronze `top_hud_vertical_divider_gpt`, `RoundSummaryRankDivider` to antique-gold `overall_section_rule_gold_gpt`, `RoundSummaryWinnerHighlight_%d` to warm champagne-silk `overall_inner_card_silk_gpt` inside `daily_milestone_gold_frame_gpt`, and added `RoundSummaryFooterRule` (`overall_section_rule_gold_gpt`) cleanly separating Row 4 from `RoundSummaryNextDealer`.
+- Wave 22 table scripts & preview sheet: `build/qa/art_candidates_wave22_20261201/gen_table_wave22.py`, `build/qa/art_candidates_wave22_20261201/postprocess_table_wave22.py`, `build/qa/art_candidates_wave22_20261201/w22_table_preview.jpg`
+- Constraints upheld: Zero programmatic UI drawing (`ColorRect` / `StyleBoxFlat` / `Image.fill`), pure 2D untinted `assets/tiles/*.png`, pre-composited `table_scholar_jade_composed_gpt.png` intact, `TEXTURE_FILTER_LINEAR` on all battle chrome, high-contrast mode preserved, version locked at `1.0.180`.
