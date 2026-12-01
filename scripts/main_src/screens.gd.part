@@ -5407,7 +5407,7 @@ func _polish_stats_detail_rows_wave5(content: Control, stats_source: Dictionary,
 			var val_lbl := row.find_child("StatsRowValueLabel_累计净分", true, false) as Label
 			if val_lbl != null:
 				val_lbl.set_meta("preserve_semantic_color", true)
-				val_lbl.add_theme_color_override("font_color", Color(0.62, 0.16, 0.12))
+				val_lbl.add_theme_color_override("font_color", Color(0.50, 0.10, 0.08))
 
 
 func _show_stats_screen_impl() -> void:
