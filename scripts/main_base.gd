@@ -223,6 +223,9 @@ const GPT_ILLUSTRATION_ASSET_PATHS := {
 	"tile_hand_porcelain_bevel_gpt": "res://assets/illustrations/tile_hand_porcelain_bevel_gpt.png",
 	"tile_lying_porcelain_sheen_gpt": "res://assets/illustrations/tile_lying_porcelain_sheen_gpt.png",
 	"tile_meld_joint_ao_gpt": "res://assets/illustrations/tile_meld_joint_ao_gpt.png",
+	"tile_lying_porcelain_domed_v2_gpt": "res://assets/illustrations/tile_lying_porcelain_domed_v2_gpt.png",
+	"tile_hand_micro_sculpt_v2_gpt": "res://assets/illustrations/tile_hand_micro_sculpt_v2_gpt.png",
+	"tile_hand_porcelain_bevel_v2_gpt": "res://assets/illustrations/tile_hand_porcelain_bevel_v2_gpt.png",
 	"seat_plaque_jade_lacquer_gpt": "res://assets/illustrations/seat_plaque_jade_lacquer_gpt.png",
 	"table_felt_ambient_vignette_gpt": "res://assets/illustrations/table_felt_ambient_vignette_gpt.png",
 	"claim_btn_cinnabar_lacquer_gpt": "res://assets/illustrations/claim_btn_cinnabar_lacquer_gpt.png",
@@ -5391,6 +5394,9 @@ func guofeng_tile_concealed_seam_ao_texture() -> Texture2D:
 
 
 func guofeng_tile_hand_face_micro_sculpt_texture() -> Texture2D:
+	var v2 := optional_gpt_illustration_texture("tile_hand_micro_sculpt_v2_gpt")
+	if v2 != null:
+		return v2
 	return optional_gpt_illustration_texture("tile_hand_face_micro_sculpt_gpt")
 
 
@@ -5413,16 +5419,22 @@ func guofeng_tile_last_discard_liuli_halo_texture() -> Texture2D:
 
 
 func guofeng_tile_hand_jade_glaze_texture() -> Texture2D:
-	# Wave 21: unified hand-polished porcelain bevel catchlight + warm rosewood bounce
-	# replaces the previous top-shoulder glaze in place (zero extra nodes/overdraw).
+	# Wave 22: refined hand-buffed porcelain shoulder & lower-chamfer bevel catchlight
+	# replaces previous glaze in-place (zero extra nodes/overdraw).
+	var bevel_v2 := optional_gpt_illustration_texture("tile_hand_porcelain_bevel_v2_gpt")
+	if bevel_v2 != null:
+		return bevel_v2
 	var bevel := optional_gpt_illustration_texture("tile_hand_porcelain_bevel_gpt")
 	if bevel != null:
 		return bevel
 	return optional_gpt_illustration_texture("tile_hand_jade_glaze_gpt")
 
 
-# Wave 21: dedicated lying porcelain glaze sheen & interlocking meld joint crease.
+# Wave 21–22: convex bone-porcelain domed sheen for lying river/meld tiles & interlocking meld joint crease.
 func guofeng_tile_lying_porcelain_sheen_texture() -> Texture2D:
+	var domed_v2 := optional_gpt_illustration_texture("tile_lying_porcelain_domed_v2_gpt")
+	if domed_v2 != null:
+		return domed_v2
 	return optional_gpt_illustration_texture("tile_lying_porcelain_sheen_gpt")
 
 
@@ -8931,5 +8943,9 @@ func make_wall_back_strip(count: int, horizontal: bool, capacity: int = -1, wall
 	var continuous_shadow := guofeng_tile_wall_continuous_shadow_texture()
 	if continuous_shadow != null:
 		strip.wall_continuous_shadow_cache = continuous_shadow
+	if not high_contrast_enabled:
+		var top_sheen := guofeng_tile_opp_top_jade_sheen_texture()
+		if top_sheen != null:
+			strip.wall_top_sheen_cache = top_sheen
 	strip.configure(count, horizontal, WALL_BACK_TILE_SIZE, Color(0.20, 0.34, 0.27, 0.72), Color(0.82, 0.66, 0.36, 0.24), capacity, wall_ratio, low_wall, recent_feedback)
 	return strip

@@ -24007,8 +24007,8 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 					micro_sculpt.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 					micro_sculpt.mouse_filter = Control.MOUSE_FILTER_IGNORE
 					# Center 80% is alpha=0 so tile glyphs stay 100% spotless & untinted;
-					# outer edge sculpts top jade-bevel seam, left/right flanks, and rosewood groove bounce.
-					micro_sculpt.modulate = Color(1.0, 1.0, 1.0, 0.86 if felt_cast_shadow else 0.54)
+					# outer edge sculpts convex flanks, top jade-bevel seam, and rosewood bottom chamfer.
+					micro_sculpt.modulate = Color(1.0, 1.0, 1.0, 0.72 if felt_cast_shadow else 0.44)
 					micro_sculpt.set_anchors_preset(Control.PRESET_FULL_RECT)
 					micro_sculpt.offset_left = -bleed.x
 					micro_sculpt.offset_top = -bleed.y
@@ -24043,7 +24043,7 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 				gloss_sheen.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 				gloss_sheen.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 				gloss_sheen.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				gloss_sheen.modulate = Color(1.0, 1.0, 1.0, (0.86 if (highlighted or hint_badge == "摸") else 0.72) if is_standing_hand else (0.64 if lying_sheen_tex != null else 0.56))
+				gloss_sheen.modulate = Color(1.0, 1.0, 1.0, (0.86 if (highlighted or hint_badge == "摸") else 0.72) if is_standing_hand else (0.70 if lying_sheen_tex != null else 0.56))
 				gloss_sheen.set_anchors_preset(Control.PRESET_FULL_RECT)
 				gloss_sheen.offset_left = -bleed.x
 				gloss_sheen.offset_top = -bleed.y
@@ -24060,7 +24060,7 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 				hand_glaze.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				# 0% alpha over inner 82% glyph area; highlights top porcelain shoulder,
 				# left chamfer, and warm rosewood bottom bounce, brighter on drawn tile.
-				hand_glaze.modulate = Color(1.0, 1.0, 1.0, 0.72 if hint_badge == "摸" else 0.54)
+				hand_glaze.modulate = Color(1.0, 1.0, 1.0, 0.84 if hint_badge == "摸" else 0.58)
 				hand_glaze.set_anchors_preset(Control.PRESET_FULL_RECT)
 				hand_glaze.offset_left = -bleed.x
 				hand_glaze.offset_top = -bleed.y
@@ -24102,7 +24102,7 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 				drawn_shimmer.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 				drawn_shimmer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				drawn_shimmer.z_index = 10
-				drawn_shimmer.self_modulate = Color(0.92, 0.98, 0.80, 0.34)
+				drawn_shimmer.self_modulate = Color(0.96, 0.94, 0.72, 0.44)
 				apply_rect(drawn_shimmer, rect_full(-0.125, -0.098, 1.125, 1.106))
 				if standing_marker_crest > 0.0:
 					drawn_shimmer.offset_top -= standing_marker_crest

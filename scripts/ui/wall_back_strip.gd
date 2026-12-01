@@ -40,12 +40,15 @@ var wall_back_texture_cache: Texture2D
 var wall_stack_pedestal_cache: Texture2D
 var wall_stack_shadow_cache: Texture2D
 var wall_continuous_shadow_cache: Texture2D
+var wall_top_sheen_cache: Texture2D
 var wall_back_corner_material_cache: ShaderMaterial
 var wall_shadow_host: Control
+var wall_top_gloss_host: Control
 var wall_continuous_shadow_rect: TextureRect
 var wall_shadow_pool: Array[TextureRect] = []
 var wall_pedestal_pool: Array[TextureRect] = []
 var wall_face_pool: Array[TextureRect] = []
+var wall_sheen_pool: Array[TextureRect] = []
 var soft_flash_texture_cache: Texture2D
 var warning_texture_cache: Texture2D
 
@@ -162,6 +165,28 @@ func sync_wall_faces() -> void:
 			face.material = corner_mat
 		add_child(face)
 		wall_face_pool.append(face)
+	# Wave 22: glossy imperial-jade top sheen matching OpponentHand_2 (non-TextureRect
+	# Control placed last so direct WallTileBack_* TextureRect checks stay 100% intact).
+	var top_sheen_tex := wall_top_sheen_cache
+	if top_sheen_tex != null:
+		if wall_top_gloss_host == null or not is_instance_valid(wall_top_gloss_host):
+			wall_top_gloss_host = Control.new()
+			wall_top_gloss_host.name = "WallTopGlossHost"
+			wall_top_gloss_host.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			wall_top_gloss_host.set_anchors_preset(Control.PRESET_FULL_RECT)
+			add_child(wall_top_gloss_host)
+		move_child(wall_top_gloss_host, get_child_count() - 1)
+		while wall_sheen_pool.size() < visible_count:
+			var shn := TextureRect.new()
+			shn.name = "WallTileTopSheen_%d" % wall_sheen_pool.size()
+			shn.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			shn.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			shn.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+			shn.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			shn.texture = top_sheen_tex
+			shn.modulate = Color(1.0, 1.0, 1.0, 0.44)
+			wall_top_gloss_host.add_child(shn)
+			wall_sheen_pool.append(shn)
 	var ped_offset := Vector2(clampf(tile_size.x * 0.05, 0.8, 2.0), clampf(tile_size.y * 0.145, 2.4, 4.6))
 	var shadow_offset := Vector2(clampf(tile_size.x * 0.09, 1.4, 3.0), clampf(tile_size.y * 0.19, 3.2, 5.8))
 	var shadow_pad := Vector2(tile_size.x * 0.14, tile_size.y * 0.14) if using_soft_shadow else Vector2.ZERO
@@ -198,6 +223,8 @@ func sync_wall_faces() -> void:
 			wall_shadow_pool[index].visible = face.visible
 		if index < wall_pedestal_pool.size():
 			wall_pedestal_pool[index].visible = face.visible
+		if index < wall_sheen_pool.size():
+			wall_sheen_pool[index].visible = face.visible and top_sheen_tex != null
 		if not face.visible:
 			continue
 		# Center remaining stacks along the wall track around the table compass.
@@ -205,6 +232,10 @@ func sync_wall_faces() -> void:
 		var base_pos := center - tile_size * 0.5
 		face.position = base_pos
 		face.size = tile_size
+		if index < wall_sheen_pool.size():
+			var shn := wall_sheen_pool[index]
+			shn.position = base_pos
+			shn.size = tile_size
 		var ped_pos := base_pos + Vector2(-0.3, 1.0) if using_double_stack else (base_pos + ped_offset - Vector2(1.0, 0.8))
 		var ped_size := Vector2(tile_size.x + 0.6, tile_size.y + double_extra_y) if using_double_stack else (tile_size + Vector2(2.0, 1.8))
 		if index < wall_shadow_pool.size():
