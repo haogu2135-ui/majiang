@@ -39784,7 +39784,7 @@ func _show_menu_impl() -> void:
 			title_veil.texture = veil_tex
 			title_veil.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			title_veil.stretch_mode = TextureRect.STRETCH_SCALE
-			title_veil.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			title_veil.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 			title_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			title_veil.show_behind_parent = true
 			title_veil.modulate = Color(0.04, 0.09, 0.07, 0.40)
@@ -45535,7 +45535,7 @@ func layout_chat_reading_lanes(panel: Control, title: Label, message_range: Labe
 			chat_divider.texture = chat_rule_tex
 			chat_divider.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			chat_divider.stretch_mode = TextureRect.STRETCH_SCALE
-			chat_divider.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			chat_divider.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 			chat_divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			chat_divider.position = Vector2(edge_x, edge_top + effective_header_h + 4.0)
 			chat_divider.size = Vector2(maxf(40.0, panel.size.x - edge_x * 2.0), 8.0)
@@ -45826,7 +45826,7 @@ func show_chat_panel() -> void:
 		var chat_frame_edges: NinePatchRect = chat_frame_host.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
 		if chat_frame_edges != null:
 			chat_frame_edges.draw_center = false
-			chat_frame_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			chat_frame_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 			chat_frame_edges.self_modulate = Color.WHITE if chat_w17_frame != null else (Color(0.96, 0.91, 0.78, 1.0) if high_contrast_enabled else Color(0.95, 0.90, 0.80, 0.94))
 	chat_panel.z_index = 85
 	chat_panel.set_meta("layout_role", route_name)

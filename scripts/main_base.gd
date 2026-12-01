@@ -3840,7 +3840,7 @@ func apply_guofeng_button_face(button: Button, ink_face: bool = false) -> void:
 			configure_guofeng_button_slice(face, use_paper_nine_slice, 96, 0.125, raw_texture, is_lobby_connect and use_paper_nine_slice)
 		var face_edges := face.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
 		if face_edges != null:
-			face_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			face_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		face.modulate = base_face_modulate
 		if not is_lobby_connect:
 			face.self_modulate = Color.WHITE
@@ -5559,7 +5559,7 @@ func apply_guofeng_input_field_plate(plate: TextureRect, focused: bool = false, 
 	var edges := plate.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
 	if edges != null:
 		edges.draw_center = true
-		edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		edges.self_modulate = Color(1.03, 1.00, 0.93, 1.0) if focused else Color(0.99, 0.98, 0.95, 1.0)
 	return true
 
@@ -5576,7 +5576,7 @@ func apply_guofeng_silk_card_plate(plate: TextureRect, slice_scale: float = 0.36
 	var edges := plate.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
 	if edges != null:
 		edges.draw_center = true
-		edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		edges.self_modulate = tint
 	return true
 
@@ -5593,7 +5593,7 @@ func apply_guofeng_featured_jade_plate(plate: TextureRect, slice_scale: float = 
 		edges.patch_margin_top = 42
 		edges.patch_margin_bottom = 42
 		edges.draw_center = true
-		edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		edges.self_modulate = tint
 	return true
 
@@ -5614,7 +5614,7 @@ func add_guofeng_section_rule(parent: Control, rule_name: String, rect: Rect2, a
 	rule.texture = rule_tex
 	rule.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	rule.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	rule.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	rule.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	rule.modulate = Color(1.0, 1.0, 1.0, alpha)
 	apply_rect(rule, rect)
@@ -5646,7 +5646,7 @@ func attach_guofeng_walnut_frame(panel: Control, frame_name: String, slice_scale
 	var edges := host.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
 	if edges != null:
 		edges.draw_center = false
-		edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		edges.self_modulate = Color.WHITE
 	return host
 
@@ -5666,7 +5666,7 @@ func attach_guofeng_header_scroll_band(panel: Control, band_name: String, bottom
 	band.texture = band_tex
 	band.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	band.stretch_mode = TextureRect.STRETCH_SCALE
-	band.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	band.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	band.self_modulate = Color(1.0, 1.0, 1.0, 0.96)
 	apply_rect(band, rect_full(0.0, 0.0, 1.0, bottom_anchor))
@@ -5695,7 +5695,7 @@ func attach_guofeng_card_rosewood_rim(target: Control, rim_name: String, margin:
 	rim.patch_margin_right = margin
 	rim.patch_margin_top = margin
 	rim.patch_margin_bottom = margin
-	rim.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	rim.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	rim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	rim.self_modulate = Color(1.0, 1.0, 1.0, alpha)
 	apply_rect(rim, rect_full(0.0, 0.0, 1.0, 1.0))
@@ -5743,11 +5743,13 @@ func attach_guofeng_elevation_shadow(target: Control, shadow_name: String, sprea
 		tex_shadow.texture = shadow_tex
 		tex_shadow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		tex_shadow.stretch_mode = TextureRect.STRETCH_SCALE
-		tex_shadow.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		tex_shadow.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		shadow = tex_shadow
 	else:
 		var nine_shadow := NinePatchRect.new()
 		nine_shadow.texture = shadow_tex
+		nine_shadow.draw_center = false
+		nine_shadow.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		nine_shadow.patch_margin_left = 72
 		nine_shadow.patch_margin_right = 72
 		nine_shadow.patch_margin_top = 72
