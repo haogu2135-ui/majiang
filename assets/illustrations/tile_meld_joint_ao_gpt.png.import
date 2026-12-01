@@ -2,6 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://b183gqekbsgb2"
+path="res://.godot/imported/tile_meld_joint_ao_gpt.png-33494f27c052b8c35cbb061812e5dc53.ctex"
 metadata={
 "vram_texture": false
 }
@@ -9,6 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/illustrations/tile_meld_joint_ao_gpt.png"
+dest_files=["res://.godot/imported/tile_meld_joint_ao_gpt.png-33494f27c052b8c35cbb061812e5dc53.ctex"]
 
 [params]
 

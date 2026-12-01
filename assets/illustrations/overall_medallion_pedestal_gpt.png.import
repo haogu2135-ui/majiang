@@ -2,7 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-path="res://.godot/imported/overall_medallion_pedestal_gpt.png-098749b56212681a4f3498fc85b48812.ctex"
+uid="uid://hymxgmyqrqph"
+path="res://.godot/imported/overall_medallion_pedestal_gpt.png-b842aadc215bb258dd30c392b59bc17b.ctex"
 metadata={
 "vram_texture": false
 }
@@ -10,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/illustrations/overall_medallion_pedestal_gpt.png"
-dest_files=["res://.godot/imported/overall_medallion_pedestal_gpt.png-098749b56212681a4f3498fc85b48812.ctex"]
+dest_files=["res://.godot/imported/overall_medallion_pedestal_gpt.png-b842aadc215bb258dd30c392b59bc17b.ctex"]
 
 [params]
 

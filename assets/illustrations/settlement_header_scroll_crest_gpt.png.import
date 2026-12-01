@@ -2,6 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://cbiw3txy60kv4"
+path="res://.godot/imported/settlement_header_scroll_crest_gpt.png-d33c278c324ec9c383568293208a807d.ctex"
 metadata={
 "vram_texture": false
 }
@@ -9,6 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/illustrations/settlement_header_scroll_crest_gpt.png"
+dest_files=["res://.godot/imported/settlement_header_scroll_crest_gpt.png-d33c278c324ec9c383568293208a807d.ctex"]
 
 [params]
 
