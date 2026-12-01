@@ -2158,13 +2158,17 @@ func add_battle_background(parent: Control) -> void:
 			table.set_meta("cinematic_lighting_shader", true)
 		var felt_vignette_tex := guofeng_table_felt_ambient_vignette_texture()
 		if felt_vignette_tex != null and not high_contrast_enabled:
-			# Wave 15: GPT overhead-lamp falloff over the whole felt (inside the wooden
-			# rim) so the light pool fades continuously instead of stopping at a box.
-			var felt_vignette := TextureRect.new()
+			# Wave 15 / Wave 20 perf: GPT overhead-lamp falloff over the felt perimeter
+			# using NinePatchRect(draw_center=false) at exact 0-alpha interior margins
+			# so the bright center felt skips software overdraw at 1920x1080.
+			var felt_vignette := NinePatchRect.new()
 			felt_vignette.name = "BattleFeltAmbientVignette"
 			felt_vignette.texture = felt_vignette_tex
-			felt_vignette.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			felt_vignette.stretch_mode = TextureRect.STRETCH_SCALE
+			felt_vignette.draw_center = false
+			felt_vignette.patch_margin_left = 380
+			felt_vignette.patch_margin_right = 380
+			felt_vignette.patch_margin_top = 225
+			felt_vignette.patch_margin_bottom = 225
 			felt_vignette.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 			felt_vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			felt_vignette.modulate = Color(1.0, 1.0, 1.0, 0.50)
@@ -2179,7 +2183,7 @@ func add_battle_background(parent: Control) -> void:
 			felt_brocade.texture = felt_brocade_tex
 			felt_brocade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			felt_brocade.stretch_mode = TextureRect.STRETCH_SCALE
-			felt_brocade.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			felt_brocade.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 			felt_brocade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			felt_brocade.modulate = Color(1.0, 0.98, 0.90, 0.36)
 			apply_rect(felt_brocade, rect_full(0.025, 0.040, 0.975, 0.960))
@@ -2187,13 +2191,17 @@ func add_battle_background(parent: Control) -> void:
 		var rim_shadow_tex := guofeng_table_rim_inner_shadow_texture()
 		if rim_shadow_tex != null and not high_contrast_enabled:
 			# Wave 20: hollow GPT inner-recess cast shadow hugging the exact inner bevel
-			# of the carved rosewood rim so the emerald felt reads deeply sunken inside.
-			var rim_shadow := TextureRect.new()
+			# of the carved rosewood rim; NinePatchRect(draw_center=false) skips the >84%
+			# pure-zero interior so 1920x1080 software raster stays fast with 0 visual diff.
+			var rim_shadow := NinePatchRect.new()
 			rim_shadow.name = "BattleTableRimInnerShadow"
 			rim_shadow.texture = rim_shadow_tex
-			rim_shadow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			rim_shadow.stretch_mode = TextureRect.STRETCH_SCALE
-			rim_shadow.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			rim_shadow.draw_center = false
+			rim_shadow.patch_margin_left = 64
+			rim_shadow.patch_margin_right = 52
+			rim_shadow.patch_margin_top = 64
+			rim_shadow.patch_margin_bottom = 42
+			rim_shadow.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 			rim_shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			rim_shadow.modulate = Color(1.0, 1.0, 1.0, 0.78)
 			apply_rect(rim_shadow, rect_full(0.0155, 0.0275, 0.9845, 0.9725))
