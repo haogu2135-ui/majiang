@@ -256,6 +256,8 @@ const GPT_ILLUSTRATION_ASSET_PATHS := {
 	"overall_meter_bronze_rail_gpt": "res://assets/illustrations/overall_meter_bronze_rail_gpt.png",
 	"overall_meter_jade_fill_gpt": "res://assets/illustrations/overall_meter_jade_fill_gpt.png",
 	"overall_scrollbar_jade_thumb_gpt": "res://assets/illustrations/overall_scrollbar_jade_thumb_gpt.png",
+	"overall_medallion_pedestal_gpt": "res://assets/illustrations/overall_medallion_pedestal_gpt.png",
+	"overall_warning_card_cinnabar_gpt": "res://assets/illustrations/overall_warning_card_cinnabar_gpt.png",
 	"seat_active_jade_gold_glow_gpt": "res://assets/illustrations/seat_active_jade_gold_glow_gpt.png",
 	"hand_prompt_jade_ribbon_gpt": "res://assets/illustrations/hand_prompt_jade_ribbon_gpt.png",
 	"meld_inlay_feathered_mat_gpt": "res://assets/illustrations/meld_inlay_feathered_mat_gpt.png",
@@ -264,6 +266,8 @@ const GPT_ILLUSTRATION_ASSET_PATHS := {
 	"table_felt_brocade_aura_gpt": "res://assets/illustrations/table_felt_brocade_aura_gpt.png",
 	"table_rim_inner_shadow_gpt": "res://assets/illustrations/table_rim_inner_shadow_gpt.png",
 	"yaku_chip_carved_jade_gpt": "res://assets/illustrations/yaku_chip_carved_jade_gpt.png",
+	"center_compass_well_medallion_gpt": "res://assets/illustrations/center_compass_well_medallion_gpt.png",
+	"settlement_header_scroll_crest_gpt": "res://assets/illustrations/settlement_header_scroll_crest_gpt.png",
 	"river_last_discard_ring_gpt": "res://assets/illustrations/river_last_discard_ring_gpt.png",
 	"loading_emblem_halo_gpt": "res://assets/illustrations/loading_emblem_halo_gpt.png",
 	"loading_scene_gpt_backdrop": "res://assets/illustrations/loading_scene_gpt_backdrop.png",
@@ -5529,6 +5533,15 @@ func guofeng_yaku_chip_carved_jade_texture() -> Texture2D:
 	return optional_gpt_illustration_texture("yaku_chip_carved_jade_gpt")
 
 
+# Wave 21: GPT Song cloud-scroll compass inner-well medallion + imperial Xuan-paper settlement header scroll crest.
+func guofeng_center_compass_well_medallion_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("center_compass_well_medallion_gpt")
+
+
+func guofeng_settlement_header_scroll_crest_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("settlement_header_scroll_crest_gpt")
+
+
 # Wave 17: GPT-authored overall-UI chrome (secondary page walnut-gold frame,
 # Xuan-paper scroll header band, toast scroll plaque, home menu rosewood bar).
 func guofeng_overall_page_frame_texture() -> Texture2D:
@@ -5564,6 +5577,30 @@ func guofeng_overall_section_rule_gold_texture() -> Texture2D:
 # Wave 19: GPT-authored recessed Song Xuan-paper & rosewood input field cartouche.
 func guofeng_overall_input_field_rosewood_texture() -> Texture2D:
 	return optional_gpt_illustration_texture("overall_input_field_rosewood_gpt")
+
+
+# Wave 21: GPT-authored carved imperial-jade medallion pedestal & cinnabar alert folio.
+func guofeng_overall_medallion_pedestal_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("overall_medallion_pedestal_gpt")
+
+
+func guofeng_overall_warning_card_cinnabar_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("overall_warning_card_cinnabar_gpt")
+
+
+func apply_guofeng_warning_card_plate(plate: TextureRect, slice_scale: float = 0.28, tint: Color = Color.WHITE, keep_plate_texture: bool = false) -> bool:
+	if plate == null or high_contrast_enabled:
+		return false
+	var warn_tex := guofeng_overall_warning_card_cinnabar_texture()
+	if warn_tex == null:
+		return false
+	configure_guofeng_button_slice(plate, true, 36, slice_scale, warn_tex, keep_plate_texture)
+	var edges := plate.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
+	if edges != null:
+		edges.draw_center = true
+		edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		edges.self_modulate = tint
+	return true
 
 
 func apply_guofeng_input_field_plate(plate: TextureRect, focused: bool = false, keep_plate_texture: bool = true) -> bool:

@@ -2891,11 +2891,27 @@ func draw_center(parent: Control) -> void:
 		dial_ring.texture = compass_dial_tex
 		dial_ring.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		dial_ring.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		dial_ring.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		dial_ring.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		dial_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		dial_ring.modulate = Color(1.0, 0.96, 0.84, 0.54) if compass_dial_w16_tex != null else Color(1.0, 0.95, 0.78, 0.32)
-		apply_rect(dial_ring, rect_full(0.205, 0.205, 0.795, 0.795) if compass_dial_w16_tex != null else rect_full(0.08, 0.08, 0.92, 0.92))
+		# Wave 21: slightly widen and soften the brass dial so 牌墙充足 & 上·北 breathe cleanly
+		# inside the well while all four winds remain clear outside.
+		dial_ring.modulate = Color(1.0, 0.96, 0.84, 0.40) if compass_dial_w16_tex != null else Color(1.0, 0.95, 0.78, 0.30)
+		apply_rect(dial_ring, rect_full(0.186, 0.186, 0.814, 0.814) if compass_dial_w16_tex != null else rect_full(0.08, 0.08, 0.92, 0.92))
 		center.add_child(dial_ring)
+	var well_medallion_tex := guofeng_center_compass_well_medallion_texture() if not high_contrast_enabled else null
+	if well_medallion_tex != null:
+		# Wave 21: whisper-low-contrast Song antique-gold cloud-scroll wreath tucked inside
+		# the compass well with a 100% open center cradling the remaining-wall count.
+		var well_crest := TextureRect.new()
+		well_crest.name = "CenterWellCrest"
+		well_crest.texture = well_medallion_tex
+		well_crest.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		well_crest.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		well_crest.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		well_crest.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		well_crest.modulate = Color(1.0, 0.96, 0.82, 0.46)
+		apply_rect(well_crest, rect_full(0.270, 0.270, 0.730, 0.730))
+		center.add_child(well_crest)
 
 	# One quiet ink surface owns the live readings. The old painted compass
 	# competed with the native winds and numbers at the smallest table size.
@@ -17034,11 +17050,39 @@ func draw_round_summary(parent: Control) -> void:
 	var layout := round_summary_paper_layout(Vector2(panel_width_px, panel_height_px))
 	panel.set_meta("guofeng_summary_layout", layout)
 	var summary_title := "荒庄结算" if round_result_kind == "wall_draw" else ("全场结算" if is_offline_match_finished() else "本局结算")
+	var header_crest_tex := guofeng_settlement_header_scroll_crest_texture() if not high_contrast_enabled else null
+	if header_crest_tex != null:
+		# Wave 21: imperial Xuan-paper & antique-gold ruyi handscroll crest behind the settlement heading,
+		# uniformly scaled so carved rosewood scroll rollers keep exact 1:1 native aspect at all viewports.
+		var title_rect: Rect2 = layout["title"]
+		var crest_rect := Rect2(title_rect.position.x - 4.0, title_rect.position.y - 4.0, title_rect.size.x + 8.0, title_rect.size.y + 8.0)
+		var header_crest := Control.new()
+		header_crest.name = "RoundSummaryHeaderCrest"
+		header_crest.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		panel.add_child(header_crest)
+		place_round_summary_control(header_crest, crest_rect)
+		var crest_scale := maxf(0.18, crest_rect.size.y / 112.0)
+		var crest_patch := NinePatchRect.new()
+		crest_patch.name = "HeaderCrestNinePatch"
+		crest_patch.texture = header_crest_tex
+		crest_patch.draw_center = true
+		crest_patch.patch_margin_left = 84
+		crest_patch.patch_margin_right = 84
+		crest_patch.patch_margin_top = 24
+		crest_patch.patch_margin_bottom = 24
+		crest_patch.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		crest_patch.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		crest_patch.position = Vector2.ZERO
+		crest_patch.size = Vector2(crest_rect.size.x / crest_scale, 112.0)
+		crest_patch.scale = Vector2(crest_scale, crest_scale)
+		crest_patch.modulate = Color(1.0, 1.0, 1.0, 0.96)
+		header_crest.add_child(crest_patch)
 	var title := make_heading(panel, summary_title, int(layout.get("title_fs", 26)), Color.WHITE, true)
 	title.name = "RoundSummaryTitle"
 	style_guofeng_label(title)
 	place_round_summary_control(title, layout["title"])
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if header_crest_tex != null else HORIZONTAL_ALIGNMENT_LEFT
+	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	title.clip_text = false
 	title.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
 	if fx_enabled_effective() and DisplayServer.get_name().to_lower() != "headless":
@@ -18136,6 +18180,36 @@ func draw_seat(parent: Control, seat: int, rect: Rect2, side: String, seat_threa
 			if threat != null:
 				apply_rect(threat, rect_full(0.815, 0.52, 0.945, 0.92))
 		score.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		if not high_contrast_enabled:
+			var seat_div_tex := guofeng_top_hud_vertical_divider_texture()
+			if seat_div_tex != null:
+				# Wave 21: pair of subtle antique-bronze vertical pins echoing TopHud dividers
+				# between name/dealer, hand-flower-discard metadata, and score on the top seat plaque.
+				var pin_specs: Array = []
+				if single_line_top:
+					pin_specs = [
+						[0.366 if dealer != null else 0.340, 0.22, 0.78, 3.0],
+						[0.817, 0.22, 0.78, 3.0],
+					]
+				else:
+					pin_specs = [
+						[0.642, 0.14, 0.44, 3.5],
+						[0.605, 0.56, 0.86, 3.5],
+					]
+				for pin_idx in range(pin_specs.size()):
+					var spec: Array = pin_specs[pin_idx]
+					var pin := TextureRect.new()
+					pin.name = "SeatTopDivider_%d" % pin_idx
+					pin.texture = seat_div_tex
+					pin.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+					pin.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+					pin.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+					pin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+					pin.modulate = Color(1.0, 0.94, 0.78, 0.52)
+					apply_rect(pin, rect_full(float(spec[0]), float(spec[1]), float(spec[0]), float(spec[2])))
+					pin.offset_left = -float(spec[3])
+					pin.offset_right = float(spec[3])
+					panel.add_child(pin)
 	else:
 		apply_rect(name, rect_full(0.115, 0.085, 0.715 if dealer != null else 0.900, 0.285))
 		if dealer != null:

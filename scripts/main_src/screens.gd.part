@@ -337,6 +337,20 @@ func _show_achievements_screen_impl() -> void:
 				if old_wash != null:
 					old_wash.modulate.a = 0.14
 				attach_guofeng_card_rosewood_rim(row, "AchievementUnlockedRosewoodRim_%s" % key_text, 14, 0.72)
+			var ped_tex := guofeng_overall_medallion_pedestal_texture()
+			var medal_node := row.get_node_or_null("AchievementRowMedalTexture_%s" % key_text) as Control
+			if ped_tex != null and medal_node != null and medal_node.get_node_or_null("AchievementMedalSetting_%s" % key_text) == null:
+				var ped := TextureRect.new()
+				ped.name = "AchievementMedalSetting_%s" % key_text
+				ped.texture = ped_tex
+				ped.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				ped.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+				ped.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+				ped.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				ped.show_behind_parent = true
+				ped.modulate = Color.WHITE if unlocked_flag else Color(0.84, 0.84, 0.80, 0.72)
+				apply_rect(ped, rect_full(-0.14, -0.10, 1.14, 1.10))
+				medal_node.add_child(ped)
 		if unlocked_flag:
 			var seal_stamp := row.find_child("AchievementRowUnlockedSeal_%s" % key_text, true, false) as TextureRect
 			var seal_glyph := row.find_child("AchievementRowUnlockedGlyph_%s" % key_text, true, false) as Label
@@ -704,12 +718,31 @@ func _show_menu_impl() -> void:
 		tutorial_banner.offset_right = minf(learning_width, content_size.x * (0.965 - learning_left))
 		tutorial_banner.offset_top = learning_top
 		tutorial_banner.offset_bottom = learning_top + learning_height
-		var tutorial_frame_tex := optional_gpt_illustration_texture("guofeng_card_frame_gpt")
-		if tutorial_frame_tex != null:
-			configure_guofeng_button_slice(tutorial_banner, true, 104, 0.22, tutorial_frame_tex, true)
+		if not high_contrast_enabled and apply_guofeng_silk_card_plate(tutorial_banner, 0.32, Color(1.0, 0.98, 0.93, 1.0), true):
+			pass
+		else:
+			var tutorial_frame_tex := optional_gpt_illustration_texture("guofeng_card_frame_gpt")
+			if tutorial_frame_tex != null:
+				configure_guofeng_button_slice(tutorial_banner, true, 104, 0.22, tutorial_frame_tex, true)
 		root_layer.add_child(tutorial_banner)
 		attach_guofeng_card_rosewood_rim(tutorial_banner, "MenuTutorialRosewoodRim", 16, 0.90)
 		attach_guofeng_elevation_shadow(tutorial_banner, "MenuTutorialBannerShadow", Vector4(12.0, 6.0, 14.0, 16.0), 0.48, root_layer, true, true)
+		if not high_contrast_enabled:
+			var tut_div_tex := guofeng_top_hud_vertical_divider_texture()
+			if tut_div_tex != null:
+				var tut_div := TextureRect.new()
+				tut_div.name = "MenuTutorialDivider"
+				tut_div.texture = tut_div_tex
+				tut_div.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				tut_div.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+				tut_div.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+				tut_div.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				tut_div.modulate = Color(0.88, 0.76, 0.46, 0.72)
+				apply_rect(tut_div, rect_full(1.0, 0.18, 1.0, 0.82))
+				var tut_action_w_div: float = 108.0 if tutorial_step == TUTORIAL_STEP_NEW else 88.0
+				tut_div.offset_left = -(72.0 + 16.0 + tut_action_w_div + 12.0)
+				tut_div.offset_right = -(72.0 + 16.0 + tut_action_w_div + 4.0)
+				tutorial_banner.add_child(tut_div)
 		tutorial_banner.set_meta("message_slot", "menu_tutorial_status_before_cards")
 		tutorial_banner.set_meta("status_owner", "MenuTutorialEntryStatus")
 		tutorial_banner.set_meta("action_owner", "MenuTutorialStartButton")
@@ -2467,12 +2500,40 @@ func _tint_online_lobby_roster_row_wave5(roster_row: Node, entry: Dictionary) ->
 		return
 	var active := not entry.is_empty()
 	var is_ready := active and bool(entry.get("ready", false))
-	var target_tint := Color(0.92, 0.98, 0.93, 1.0) if is_ready else (Color(0.99, 0.96, 0.90, 1.0) if active else Color(0.89, 0.87, 0.82, 0.62))
-	var edges := row_plate.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
-	if edges != null and edges.visible:
-		edges.self_modulate = target_tint
+	var target_tint := Color(0.92, 0.99, 0.93, 1.0) if is_ready else (Color(1.0, 0.98, 0.93, 1.0) if active else Color(0.91, 0.89, 0.84, 0.68))
+	if not high_contrast_enabled and apply_guofeng_silk_card_plate(row_plate, 0.28, target_tint):
+		pass
 	else:
-		row_plate.self_modulate = target_tint
+		var edges := row_plate.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
+		if edges != null and edges.visible:
+			edges.self_modulate = target_tint
+		else:
+			row_plate.self_modulate = target_tint
+	var state_lbl := roster_row.find_child("OnlineLobbyRosterState_*", false, false) as Label
+	if state_lbl != null and not high_contrast_enabled:
+		var state_ink := Color(0.07, 0.34, 0.19) if is_ready else (Color(0.46, 0.28, 0.08) if active else Color(0.40, 0.42, 0.38))
+		state_lbl.set_meta("preserve_semantic_color", true)
+		state_lbl.add_theme_color_override("font_color", state_ink)
+		var pill_tex := guofeng_chat_bubble_texture()
+		var existing_pill := state_lbl.get_node_or_null("LobbyRosterStatePill") as TextureRect
+		if active and pill_tex != null:
+			if existing_pill == null:
+				existing_pill = TextureRect.new()
+				existing_pill.name = "LobbyRosterStatePill"
+				existing_pill.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				existing_pill.stretch_mode = TextureRect.STRETCH_SCALE
+				existing_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				existing_pill.show_behind_parent = true
+				apply_rect(existing_pill, rect_full(-0.04, 0.06, 1.04, 0.94))
+				state_lbl.add_child(existing_pill)
+				configure_guofeng_button_slice(existing_pill, true, 24, 0.22, pill_tex, false)
+			var p_edges := existing_pill.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
+			if p_edges != null:
+				p_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+				p_edges.self_modulate = Color(0.86, 0.97, 0.89, 0.95) if is_ready else Color(1.0, 0.97, 0.88, 0.92)
+			existing_pill.visible = true
+		elif existing_pill != null:
+			existing_pill.visible = false
 
 
 func _refine_online_lobby_roster_and_log_wave5(log_panel: Control, room_art: Control, roster_panel: Control, log_list_panel: Control, wide_lobby: bool) -> void:
@@ -3069,10 +3130,11 @@ func _polish_online_lobby_feedback_wave6(feedback_art: Control, viewport_snapsho
 			apply_rect(alert_bg, rect_full(0.0, 0.0, 1.0, 1.0))
 			feedback_art.add_child(alert_bg)
 			feedback_art.move_child(alert_bg, 0)
-			configure_guofeng_button_slice(alert_bg, true, 104, 0.13, alert_frame_tex, false)
-			var alert_edges: NinePatchRect = alert_bg.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
-			if alert_edges != null:
-				alert_edges.self_modulate = Color(0.99, 0.93, 0.89, 0.94)
+			if not apply_guofeng_warning_card_plate(alert_bg, 0.26, Color.WHITE):
+				configure_guofeng_button_slice(alert_bg, true, 104, 0.13, alert_frame_tex, false)
+				var alert_edges: NinePatchRect = alert_bg.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
+				if alert_edges != null:
+					alert_edges.self_modulate = Color(0.99, 0.93, 0.89, 0.94)
 		if fb_title != null:
 			fb_title.set_meta("preserve_semantic_color", true)
 			fb_title.add_theme_color_override("font_color", Color(0.62, 0.14, 0.10))
@@ -7219,6 +7281,20 @@ func show_daily_login_panel(login_result: Dictionary) -> void:
 			var reward_glyph := add_optional_gpt_illustration_texture(indicator, reward_glyph_key, rect_full(0.110, 0.695, 0.340, 0.935), 0.72 if is_claimed else 1.0, true)
 			if reward_glyph != null:
 				reward_glyph.name = "DailyLoginRewardGlyph_%d" % day_num
+				if not high_contrast_enabled and (is_current or is_milestone):
+					var daily_ped_tex := guofeng_overall_medallion_pedestal_texture()
+					if daily_ped_tex != null:
+						var daily_ped := TextureRect.new()
+						daily_ped.name = "DailyRewardSetting_%d" % day_num
+						daily_ped.texture = daily_ped_tex
+						daily_ped.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+						daily_ped.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+						daily_ped.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+						daily_ped.mouse_filter = Control.MOUSE_FILTER_IGNORE
+						daily_ped.show_behind_parent = true
+						daily_ped.modulate = Color(1.0, 0.98, 0.90, 0.94)
+						apply_rect(daily_ped, rect_full(-0.18, -0.18, 1.18, 1.18))
+						reward_glyph.add_child(daily_ped)
 		var reward_color = text_color.darkened(0.18) if is_current else text_color.lightened(0.06)
 		var icon_label = make_label(indicator, reward_icon, 14, reward_color, true)
 		icon_label.name = "DailyLoginRewardLabel_%d" % day_num
@@ -8307,6 +8383,17 @@ func show_exit_confirm() -> void:
 		var exit_divider := make_brush_stroke_divider(dialog, rect_full(0.16, 0.235 if compact_tight_exit else 0.242, 0.84, 0.258 if compact_tight_exit else 0.264))
 		if exit_divider != null:
 			exit_divider.modulate = Color(0.76, 0.64, 0.38, 0.72)
+	else:
+		add_guofeng_section_rule(dialog, "ExitConfirmHeaderRule", rect_full(0.14, 0.244 if compact_tight_exit else 0.250, 0.86, 0.258 if compact_tight_exit else 0.264), 0.84)
+		var exit_folio := TextureRect.new()
+		exit_folio.name = "ExitConfirmBodyFolio"
+		exit_folio.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		exit_folio.stretch_mode = TextureRect.STRETCH_SCALE
+		exit_folio.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		apply_rect(exit_folio, rect_full(0.08, 0.272, 0.92, 0.652))
+		dialog.add_child(exit_folio)
+		if not apply_guofeng_silk_card_plate(exit_folio, 0.30, Color(1.0, 0.99, 0.95, 0.96)):
+			exit_folio.queue_free()
 
 	# 提示文本
 	var message = "是否暂离当前牌局？\n下次进入可随时续局。"
@@ -11245,6 +11332,15 @@ func refresh_settings_local_row(setting_key: String) -> bool:
 			apply_guofeng_button_face(button, false)
 	else:
 		apply_guofeng_button_face(button, is_toggle and toggle_enabled)
+	if not high_contrast_enabled and button.get_parent() != null:
+		var row_card := button.get_parent().get_node_or_null("SettingsRowCardFrame_%s" % setting_key) as TextureRect
+		if row_card != null:
+			if setting_key == "本地进度" and reset_progress_confirming:
+				apply_guofeng_warning_card_plate(row_card, 0.30, Color.WHITE)
+			elif setting_key == "本地进度":
+				apply_guofeng_silk_card_plate(row_card, 0.34, Color(1.0, 0.99, 0.95, 1.0))
+			elif is_toggle:
+				apply_guofeng_silk_card_plate(row_card, 0.34, Color(0.93, 0.99, 0.94, 1.0) if toggle_enabled else Color(1.0, 0.99, 0.95, 1.0))
 
 	var local_update_viewport := effective_viewport_size()
 	settings_panel.set_meta("local_update_viewport_snapshot", local_update_viewport)
