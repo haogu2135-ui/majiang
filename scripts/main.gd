@@ -26733,7 +26733,7 @@ func draw_opponent_hands(parent: Control, render_context: Dictionary) -> void:
 					sh.texture = opp_shadow_tex
 					sh.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 					sh.stretch_mode = TextureRect.STRETCH_SCALE if opp_using_felt_shadow else TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-					sh.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+					sh.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 					sh.mouse_filter = Control.MOUSE_FILTER_IGNORE
 					if opp_using_felt_shadow:
 						var body_w := face_size.x
@@ -26759,7 +26759,7 @@ func draw_opponent_hands(parent: Control, render_context: Dictionary) -> void:
 					jd.texture = opp_jade_tex
 					jd.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 					jd.stretch_mode = TextureRect.STRETCH_SCALE if opp_ivory_body != null else TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-					jd.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+					jd.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 					jd.mouse_filter = Control.MOUSE_FILTER_IGNORE
 					var jd_size := face_size + Vector2(1.8, 1.8)
 					var jd_offset := jd_shift
@@ -26818,7 +26818,7 @@ func draw_opponent_hands(parent: Control, render_context: Dictionary) -> void:
 				seam.texture = seam_ao_tex
 				seam.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 				seam.stretch_mode = TextureRect.STRETCH_SCALE
-				seam.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+				seam.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 				seam.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				seam.position = Vector2(seam_x, float(index) * opp_pitch - seam_h * 0.45)
 				seam.size = Vector2(seam_w, seam_h)
@@ -26840,7 +26840,7 @@ func draw_opponent_hands(parent: Control, render_context: Dictionary) -> void:
 				sheen.texture = top_sheen_tex
 				sheen.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 				sheen.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-				sheen.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+				sheen.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 				sheen.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				var center := Vector2(float(index) * opp_pitch + face_size.x * 0.5, face_size.y * 0.5)
 				sheen.size = face_size
@@ -27536,7 +27536,7 @@ func draw_last_discard_focus_marker(parent: Control, seat: int, table_size: Vect
 		corona.patch_margin_right = 0
 		corona.patch_margin_top = 0
 		corona.patch_margin_bottom = 0
-		corona.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		corona.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		corona.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		corona.modulate = Color(1.0, 0.94, 0.78, 0.88)
 		apply_rect(corona, rect_full(-0.195, -0.170, 1.205, 1.185))
@@ -34022,7 +34022,7 @@ func draw_tile_status_route_art(parent: Control, risk: String, hint_badge: Strin
 		bar.texture = jewel_bar_tex
 		bar.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		bar.stretch_mode = TextureRect.STRETCH_SCALE
-		bar.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		bar.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		bar.modulate = Color(accent.r, accent.g, accent.b, 0.96 if (hint_badge != "" or risk == "高") else 0.88)
 		apply_rect(bar, rect_full(0.0, 0.0, 1.0, 1.0))
@@ -35885,7 +35885,7 @@ func make_meld_group_view(meld: Array, seat: int, use_3d_proxy: bool = false, pr
 			holder_shadow.texture = ext_shadow_tex
 			holder_shadow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			holder_shadow.stretch_mode = TextureRect.STRETCH_SCALE
-			holder_shadow.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			holder_shadow.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 			holder_shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			holder_shadow.z_index = 0
 			holder_shadow.modulate = Color(1.0, 1.0, 1.0, 0.94)
@@ -35906,7 +35906,7 @@ func make_meld_group_view(meld: Array, seat: int, use_3d_proxy: bool = false, pr
 			holder_body.texture = ext_body_tex
 			holder_body.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			holder_body.stretch_mode = TextureRect.STRETCH_SCALE
-			holder_body.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			holder_body.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 			holder_body.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			holder_body.z_index = 1
 			holder_body.modulate = Color(0.86, 0.82, 0.74, 1.0) if vertical else Color(0.82, 0.78, 0.70, 1.0)
@@ -36607,7 +36607,7 @@ func draw_tile_external_marker(parent: Control, highlighted: bool, edge_tint: Co
 		aura.texture = gold_aura_tex
 		aura.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		aura.stretch_mode = TextureRect.STRETCH_SCALE
-		aura.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		aura.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		aura.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		aura.self_modulate = Color(1.0, 0.90, 0.56, 0.96) if edge_tint == Color.WHITE else Color(edge_tint.r, edge_tint.g, edge_tint.b, 0.98)
 		# Ring peak sits at ~9.8% X / ~8.4% Y inset; anchor-aligned expansion hugs
@@ -36621,7 +36621,7 @@ func draw_tile_external_marker(parent: Control, highlighted: bool, edge_tint: Co
 		aura.texture = gold_aura_tex
 		aura.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		aura.stretch_mode = TextureRect.STRETCH_SCALE
-		aura.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		aura.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		aura.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		aura.self_modulate = Color(1.0, 0.94, 0.78, 0.86)
 		apply_rect(aura, rect_full(0.0, 0.0, 1.0, 1.0))
@@ -36982,7 +36982,7 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 				groove_void.texture = groove_void_tex
 				groove_void.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 				groove_void.stretch_mode = TextureRect.STRETCH_SCALE
-				groove_void.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+				groove_void.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 				groove_void.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				groove_void.modulate = Color(1.0, 1.0, 1.0, 0.90)
 				apply_rect(groove_void, rect_full(-0.08, 0.86, 1.08, 1.18))
@@ -36994,7 +36994,7 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 			contact_shadow.texture = soft_shadow if soft_shadow != null else jade_body
 			contact_shadow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			contact_shadow.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			contact_shadow.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			contact_shadow.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 			contact_shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			contact_shadow.set_anchors_preset(Control.PRESET_FULL_RECT)
 			if using_soft_shadow:
@@ -37086,7 +37086,7 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 				lip_crease.texture = lip_crease_tex
 				lip_crease.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 				lip_crease.stretch_mode = TextureRect.STRETCH_SCALE
-				lip_crease.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+				lip_crease.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 				lip_crease.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				lip_crease.modulate = Color(1.0, 1.0, 1.0, 0.86)
 				lip_crease.anchor_left = 0.0
@@ -37106,7 +37106,7 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 				base_occ.texture = base_occ_tex
 				base_occ.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 				base_occ.stretch_mode = TextureRect.STRETCH_SCALE
-				base_occ.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+				base_occ.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 				base_occ.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				base_occ.modulate = Color(1.0, 1.0, 1.0, 0.88 if felt_cast_shadow else 0.76)
 				apply_rect(base_occ, rect_full(-0.08, 0.82, 1.08, 1.18))
@@ -37117,7 +37117,7 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 			jade_pedestal.texture = jade_body
 			jade_pedestal.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			jade_pedestal.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			jade_pedestal.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			jade_pedestal.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 			jade_pedestal.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			jade_pedestal.modulate = Color(1.0, 1.0, 1.0, 0.99) if is_standing_hand else Color(0.96, 1.0, 0.98, 0.99)
 			jade_pedestal.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -37175,7 +37175,7 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 				inner_ao.texture = inner_ao_tex
 				inner_ao.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 				inner_ao.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-				inner_ao.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+				inner_ao.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 				inner_ao.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				inner_ao.modulate = Color(1.0, 1.0, 1.0, 0.70 if is_standing_hand else 0.56)
 				inner_ao.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -37192,7 +37192,7 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 					micro_sculpt.texture = micro_sculpt_tex
 					micro_sculpt.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 					micro_sculpt.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-					micro_sculpt.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+					micro_sculpt.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 					micro_sculpt.mouse_filter = Control.MOUSE_FILTER_IGNORE
 					# Center 80% is alpha=0 so tile glyphs stay 100% spotless & untinted;
 					# outer edge sculpts top jade-bevel seam, left/right flanks, and rosewood groove bounce.
@@ -37203,30 +37203,32 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 					micro_sculpt.offset_right = bleed.x
 					micro_sculpt.offset_bottom = bleed.y
 					tile_body.add_child(micro_sculpt)
-			var porcelain_rim_tex := guofeng_tile_porcelain_rim_texture() if is_standing_hand else (guofeng_tile_lying_bevel_glaze_texture() if guofeng_tile_lying_bevel_glaze_texture() != null else guofeng_tile_porcelain_rim_texture())
-			if porcelain_rim_tex != null:
-				var glaze_rim := TextureRect.new()
-				glaze_rim.name = "TilePorcelainGlazeRim"
-				glaze_rim.texture = porcelain_rim_tex
-				glaze_rim.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-				glaze_rim.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-				glaze_rim.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-				glaze_rim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				glaze_rim.modulate = Color(1.0, 1.0, 1.0, 0.26 if is_standing_hand else 0.34)
-				glaze_rim.set_anchors_preset(Control.PRESET_FULL_RECT)
-				glaze_rim.offset_left = -bleed.x
-				glaze_rim.offset_top = -bleed.y
-				glaze_rim.offset_right = bleed.x
-				glaze_rim.offset_bottom = bleed.y
-				tile_body.add_child(glaze_rim)
 			var gloss_sheen_tex := guofeng_tile_face_gloss_sheen_texture()
-			if gloss_sheen_tex != null:
+			var hand_glaze_tex := guofeng_tile_hand_jade_glaze_texture() if is_standing_hand else null
+			if gloss_sheen_tex == null:
+				var porcelain_rim_tex := guofeng_tile_porcelain_rim_texture() if is_standing_hand else (guofeng_tile_lying_bevel_glaze_texture() if guofeng_tile_lying_bevel_glaze_texture() != null else guofeng_tile_porcelain_rim_texture())
+				if porcelain_rim_tex != null:
+					var glaze_rim := TextureRect.new()
+					glaze_rim.name = "TilePorcelainGlazeRim"
+					glaze_rim.texture = porcelain_rim_tex
+					glaze_rim.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+					glaze_rim.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+					glaze_rim.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+					glaze_rim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+					glaze_rim.modulate = Color(1.0, 1.0, 1.0, 0.26 if is_standing_hand else 0.34)
+					glaze_rim.set_anchors_preset(Control.PRESET_FULL_RECT)
+					glaze_rim.offset_left = -bleed.x
+					glaze_rim.offset_top = -bleed.y
+					glaze_rim.offset_right = bleed.x
+					glaze_rim.offset_bottom = bleed.y
+					tile_body.add_child(glaze_rim)
+			else:
 				var gloss_sheen := TextureRect.new()
 				gloss_sheen.name = "TileFaceGlossSheen"
 				gloss_sheen.texture = gloss_sheen_tex
 				gloss_sheen.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 				gloss_sheen.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-				gloss_sheen.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+				gloss_sheen.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 				gloss_sheen.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				gloss_sheen.modulate = Color(1.0, 1.0, 1.0, (0.86 if (highlighted or hint_badge == "摸") else 0.72) if is_standing_hand else 0.56)
 				gloss_sheen.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -37235,26 +37237,24 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 				gloss_sheen.offset_right = bleed.x
 				gloss_sheen.offset_bottom = bleed.y
 				tile_body.add_child(gloss_sheen)
-			if is_standing_hand:
-				var hand_glaze_tex := guofeng_tile_hand_jade_glaze_texture()
-				if hand_glaze_tex != null:
-					var hand_glaze := TextureRect.new()
-					hand_glaze.name = "TileHandJadeGlaze"
-					hand_glaze.texture = hand_glaze_tex
-					hand_glaze.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-					hand_glaze.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-					hand_glaze.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-					hand_glaze.mouse_filter = Control.MOUSE_FILTER_IGNORE
-					# 0% alpha over inner 82% glyph area; highlights top porcelain shoulder
-					# right beneath the deep imperial jade spine, subtly brighter on drawn tile.
-					hand_glaze.modulate = Color(1.0, 1.0, 1.0, 0.74 if hint_badge == "摸" else 0.48)
-					hand_glaze.set_anchors_preset(Control.PRESET_FULL_RECT)
-					hand_glaze.offset_left = -bleed.x
-					hand_glaze.offset_top = -bleed.y
-					hand_glaze.offset_right = bleed.x
-					hand_glaze.offset_bottom = bleed.y
-					tile_body.add_child(hand_glaze)
-			if is_standing_hand or size.y >= 46.0:
+			if hand_glaze_tex != null:
+				var hand_glaze := TextureRect.new()
+				hand_glaze.name = "TileHandJadeGlaze"
+				hand_glaze.texture = hand_glaze_tex
+				hand_glaze.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				hand_glaze.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+				hand_glaze.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+				hand_glaze.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				# 0% alpha over inner 82% glyph area; highlights top porcelain shoulder
+				# right beneath the deep imperial jade spine, subtly brighter on drawn tile.
+				hand_glaze.modulate = Color(1.0, 1.0, 1.0, 0.74 if hint_badge == "摸" else 0.48)
+				hand_glaze.set_anchors_preset(Control.PRESET_FULL_RECT)
+				hand_glaze.offset_left = -bleed.x
+				hand_glaze.offset_top = -bleed.y
+				hand_glaze.offset_right = bleed.x
+				hand_glaze.offset_bottom = bleed.y
+				tile_body.add_child(hand_glaze)
+			elif is_standing_hand:
 				var studio_sheen_tex := guofeng_tile_studio_rim_sheen_texture()
 				if studio_sheen_tex != null:
 					var studio_sheen := TextureRect.new()
@@ -37262,9 +37262,9 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 					studio_sheen.texture = studio_sheen_tex
 					studio_sheen.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 					studio_sheen.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-					studio_sheen.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+					studio_sheen.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 					studio_sheen.mouse_filter = Control.MOUSE_FILTER_IGNORE
-					studio_sheen.modulate = Color(1.0, 1.0, 1.0, 0.44 if is_standing_hand else 0.32)
+					studio_sheen.modulate = Color(1.0, 1.0, 1.0, 0.44)
 					studio_sheen.set_anchors_preset(Control.PRESET_FULL_RECT)
 					studio_sheen.offset_left = -bleed.x
 					studio_sheen.offset_top = -bleed.y
@@ -37286,7 +37286,7 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 				drawn_shimmer.texture = drawn_aura_tex
 				drawn_shimmer.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 				drawn_shimmer.stretch_mode = TextureRect.STRETCH_SCALE
-				drawn_shimmer.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+				drawn_shimmer.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 				drawn_shimmer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				drawn_shimmer.z_index = 10
 				drawn_shimmer.self_modulate = Color(0.92, 0.98, 0.80, 0.34)
