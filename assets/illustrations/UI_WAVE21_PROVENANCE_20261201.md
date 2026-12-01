@@ -24,3 +24,19 @@ All Wave 21 visual assets were generated via `gpt-image-2` (configured via `.gat
 - Wave 21 battle-chrome refinement (`scripts/main_src/render.gd.part`, non-HC gated; HC & 960/1280/1920 preserved):
   - `SeatTopDivider_0`, `SeatTopDivider_1` (`draw_seat`): subtle antique-bronze vertical divider pins (reusing `top_hud_vertical_divider_gpt`, alpha `0.52`, `TEXTURE_FILTER_LINEAR`) echoing `TopHud` between name/dealer, hand-flower-discard metadata, and score inside `SeatPanel_2` across both `single_line_top` (`960x540` / `1280x720`) and `centered_two_line` (`1920x1080`) layouts.
 - Wave 21 table scripts & preview sheet: `build/qa/art_candidates_wave21_20261201/gen_table_wave21.py`, `build/qa/art_candidates_wave21_20261201/postprocess_table_wave21.py`, `build/qa/art_candidates_wave21_20261201/w21_table_preview.jpg`
+
+
+## Wave 21 (`overall`) — Carved Imperial-Jade Medallion Pedestals, Cinnabar Alert Folios & All-State Unification (2 assets)
+
+| Asset | Dimensions | Purpose | SHA-256 |
+| --- | --- | --- | --- |
+| `assets/illustrations/overall_medallion_pedestal_gpt.png` | `256x256` RGBA | Carved Song octagonal dark-rosewood & burnished antique-gold lotus-ruyi filigree bezel cradling a deep imperial-jade dish (`guofeng_overall_medallion_pedestal_texture()`), mounted (`TEXTURE_FILTER_LINEAR`, `show_behind_parent`, non-HC) behind all 17 achievement medals (`AchievementMedalSetting_%s` on `06_achievements`) and current/Day-7 milestone reward emblems (`DailyRewardSetting_%d` on `09_daily_login`) | `e99747478b6873ded821cacb647deefaeb7a2493bfecbcbbe341098789734166` |
+| `assets/illustrations/overall_warning_card_cinnabar_gpt.png` | `512x256` RGBA | Luminous warm blush-ivory Xuan-paper alert folio (`lum=239.4`) framed in slim carved cinnabar-lacquer, antique-gold hairline, and gilded cinnabar ruyi corner brackets (`apply_guofeng_warning_card_plate`, `TEXTURE_FILTER_LINEAR`, non-HC), wired to `OnlineRecoveryAlertFrame` (`24_online_lobby_disconnect_recovery`) and armed `SettingsRowCardFrame_本地进度` (`19_reset_progress`, reverting to warm silk when disarmed) | `387bfd997aaefeb7386993e56a518f3e526a01a0fb0976772d3cfe9266a20b10` |
+
+- Wave 21 overall state-page refinements (`scripts/main_base.gd`, `scripts/main_src/screens.gd.part`, non-HC gated, `TEXTURE_FILTER_LINEAR`; HC & 960/1280/1920 preserved):
+  - `23_online_lobby_connected`: upgraded `OnlineLobbyRosterRowPlate_*` via `apply_guofeng_silk_card_plate` (ready celadon / occupied warm ivory / empty muted silk) and added `LobbyRosterStatePill` (`overall_chat_bubble_silk_gpt`) with crisp semantic ink on `OnlineLobbyRosterState_*`.
+  - `36_menu_tutorial_progress`: upgraded `MenuTutorialEntryBanner` from legacy `guofeng_card_frame_gpt` to `apply_guofeng_silk_card_plate(..., keep_plate_texture=true)` + `MenuTutorialDivider` (`top_hud_vertical_divider_gpt`).
+  - `11_exit_confirm`: added `ExitConfirmHeaderRule` (`overall_section_rule_gold_gpt`) + `ExitConfirmBodyFolio` (`overall_inner_card_silk_gpt`) framing the confirmation copy and auto-save assurance.
+  - `02_menu_settings` & `19_reset_progress`: subtle celadon-silk tint on active toggle `SettingsRowCardFrame_*` and cinnabar warning folio on armed `本地进度`, preserving all 13 native `SettingRowButton_*` contracts in `ui_guofeng_home_smoke_test.gd`.
+- Wave 21 overall scripts, manifest & preview: `build/qa/art_candidates_wave21_20261201/gen_overall_wave21.py`, `build/qa/art_candidates_wave21_20261201/postprocess_overall_wave21.py`, `build/qa/art_candidates_wave21_20261201/processed/manifest_overall.json`, `build/qa/art_candidates_wave21_20261201/w21_overall_preview.jpg`
+- Constraints upheld: Zero programmatic UI drawing (`ColorRect` / `StyleBoxFlat` / `Image.fill`), pure 2D untinted `assets/tiles/*.png`, zero trilinear/overdraw perf regression, high-contrast mode preserved, version locked at `1.0.180`.
