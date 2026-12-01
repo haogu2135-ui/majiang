@@ -262,6 +262,7 @@ const GPT_ILLUSTRATION_ASSET_PATHS := {
 	"overall_scrollbar_jade_thumb_gpt": "res://assets/illustrations/overall_scrollbar_jade_thumb_gpt.png",
 	"overall_medallion_pedestal_gpt": "res://assets/illustrations/overall_medallion_pedestal_gpt.png",
 	"overall_warning_card_cinnabar_gpt": "res://assets/illustrations/overall_warning_card_cinnabar_gpt.png",
+	"overall_currency_jade_pill_gpt": "res://assets/illustrations/overall_currency_jade_pill_gpt.png",
 	"seat_active_jade_gold_glow_gpt": "res://assets/illustrations/seat_active_jade_gold_glow_gpt.png",
 	"hand_prompt_jade_ribbon_gpt": "res://assets/illustrations/hand_prompt_jade_ribbon_gpt.png",
 	"meld_inlay_feathered_mat_gpt": "res://assets/illustrations/meld_inlay_feathered_mat_gpt.png",
@@ -5615,6 +5616,30 @@ func guofeng_overall_medallion_pedestal_texture() -> Texture2D:
 
 func guofeng_overall_warning_card_cinnabar_texture() -> Texture2D:
 	return optional_gpt_illustration_texture("overall_warning_card_cinnabar_gpt")
+
+
+# Wave 22: GPT-authored carved Song treasury currency pill plaque.
+func guofeng_overall_currency_jade_pill_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("overall_currency_jade_pill_gpt")
+
+
+func apply_guofeng_currency_pill_plate(plate: TextureRect, slice_scale: float = 0.28, tint: Color = Color.WHITE) -> bool:
+	if plate == null or high_contrast_enabled:
+		return false
+	var pill_tex := guofeng_overall_currency_jade_pill_texture()
+	if pill_tex == null:
+		return false
+	configure_guofeng_button_slice(plate, true, 48, slice_scale, pill_tex, false)
+	var edges := plate.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
+	if edges != null:
+		edges.patch_margin_left = 48
+		edges.patch_margin_right = 48
+		edges.patch_margin_top = 22
+		edges.patch_margin_bottom = 22
+		edges.draw_center = true
+		edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		edges.self_modulate = tint
+	return true
 
 
 func apply_guofeng_warning_card_plate(plate: TextureRect, slice_scale: float = 0.28, tint: Color = Color.WHITE, keep_plate_texture: bool = false) -> bool:

@@ -2,6 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://ne3hopg1ec5h"
+path="res://.godot/imported/tile_hand_porcelain_bevel_v2_gpt.png-4bde582af576932810313e16631cd75c.ctex"
 metadata={
 "vram_texture": false
 }
@@ -9,6 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/illustrations/tile_hand_porcelain_bevel_v2_gpt.png"
+dest_files=["res://.godot/imported/tile_hand_porcelain_bevel_v2_gpt.png-4bde582af576932810313e16631cd75c.ctex"]
 
 [params]
 

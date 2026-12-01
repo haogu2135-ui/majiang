@@ -2,6 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://dvqtbwymv4sw7"
+path="res://.godot/imported/tile_hand_micro_sculpt_v2_gpt.png-cb1e1b7488092e1b26acc39813ffbb31.ctex"
 metadata={
 "vram_texture": false
 }
@@ -9,6 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/illustrations/tile_hand_micro_sculpt_v2_gpt.png"
+dest_files=["res://.godot/imported/tile_hand_micro_sculpt_v2_gpt.png-cb1e1b7488092e1b26acc39813ffbb31.ctex"]
 
 [params]
 

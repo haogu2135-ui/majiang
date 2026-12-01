@@ -2,6 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://cyqnweeeorkjy"
+path="res://.godot/imported/claim_timer_cinnabar_fill_gpt.png-24fc179c8775dbdbd3abc10e087cc424.ctex"
 metadata={
 "vram_texture": false
 }
@@ -9,6 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/illustrations/claim_timer_cinnabar_fill_gpt.png"
+dest_files=["res://.godot/imported/claim_timer_cinnabar_fill_gpt.png-24fc179c8775dbdbd3abc10e087cc424.ctex"]
 
 [params]
 

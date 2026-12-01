@@ -1061,7 +1061,7 @@ func _show_menu_impl() -> void:
 				fdiv.texture = footer_div_tex
 				fdiv.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 				fdiv.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-				fdiv.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+				fdiv.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 				fdiv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				fdiv.modulate = Color(1.0, 0.94, 0.78, 0.78)
 				fdiv.anchor_left = div_xs[d_idx]
@@ -3493,6 +3493,17 @@ func _show_rules_screen_impl() -> void:
 			var sec_node := rules_section_controls[ch_sep_idx]
 			if sec_node != null and is_instance_valid(sec_node):
 				add_guofeng_section_rule(sec_node, "RuleSectionGoldDivider_%d" % ch_sep_idx, rect_full(0.024, 0.968, 0.976, 0.996), 0.72)
+	if not high_contrast_enabled:
+		var ch0_node := content.get_node_or_null("RuleSection_0") as Control
+		var desktop_goal_card := ch0_node.find_child("RuleGoalHandShowcase", true, false) as Control if ch0_node != null else null
+		if desktop_goal_card != null:
+			var goal_frame := desktop_goal_card.get_node_or_null("RuleGoalHandExampleFrame") as TextureRect
+			if goal_frame != null:
+				apply_guofeng_silk_card_plate(goal_frame, 0.36, Color(1.0, 0.99, 0.95, 1.0))
+			if desktop_goal_card.get_node_or_null("RuleGoalHandRosewoodRim") == null:
+				attach_guofeng_card_rosewood_rim(desktop_goal_card, "RuleGoalHandRosewoodRim", 14, 0.84)
+			if desktop_goal_card.get_node_or_null("RuleGoalHandShowcaseShadow") == null:
+				attach_guofeng_elevation_shadow(desktop_goal_card, "RuleGoalHandShowcaseShadow", Vector4(12.0, 6.0, 14.0, 16.0), 0.34, null, false, true)
 	var rules_tail_spacer := Control.new()
 	rules_tail_spacer.name = "RulesBottomTailSpacer"
 	rules_tail_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -3844,18 +3855,21 @@ func sync_rules_guide_state(content_scroll: ScrollContainer, guide: Control, for
 		step.set_meta("active", active)
 		var plate := step_ref.get("plate", null) as TextureRect
 		if plate != null:
+			var use_w18_jade_step := active and not high_contrast_enabled and guofeng_overall_featured_card_jade_texture() != null
 			var w17_step_key := "claim_btn_jade_lacquer_gpt" if active else "hud_btn_ivory_rosewood_gpt"
 			var w17_step_tex := optional_gpt_illustration_texture(w17_step_key) if not high_contrast_enabled else null
 			var active_key := "button_face_jiangnan_active_gpt" if optional_gpt_illustration_texture("button_face_jiangnan_active_gpt") != null else "battle_ink_plaque_20261112"
 			var plate_key := active_key if active else "button_face_jiangnan_gpt"
 			var step_source := w17_step_tex if w17_step_tex != null else optional_gpt_illustration_texture(plate_key)
-			if step_source != null:
+			if use_w18_jade_step:
+				apply_guofeng_featured_jade_plate(plate, 0.24, Color.WHITE)
+			elif step_source != null:
 				plate.texture = step_source
 				if w17_step_tex != null:
 					configure_guofeng_button_slice(plate, true, 56, 0.20, w17_step_tex, false)
 					var step_edges := plate.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
 					if step_edges != null:
-						step_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+						step_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 				elif plate_key == "battle_ink_plaque_20261112":
 					configure_guofeng_button_slice(plate, true, 32, 0.25)
 				else:
@@ -3881,7 +3895,7 @@ func sync_rules_guide_state(content_scroll: ScrollContainer, guide: Control, for
 			mark_ui_optimization(label, "F-226")
 			style_guofeng_label(label, active)
 			label.set_meta("preserve_semantic_color", true)
-			label.add_theme_color_override("font_color", Color(0.99, 0.96, 0.86) if active else Color(0.10, 0.21, 0.16))
+			label.add_theme_color_override("font_color", Color(1.0, 0.99, 0.92) if active else Color(0.10, 0.21, 0.16))
 		var state_label := step_ref.get("state", null) as Label
 		if state_label != null:
 			var state_text := "当前" if active else ("已读" if i < active_step else "第%d节" % (i + 1))
@@ -3890,7 +3904,7 @@ func sync_rules_guide_state(content_scroll: ScrollContainer, guide: Control, for
 			state_label.set_meta("rules_step_state", state_text)
 			style_guofeng_label(state_label, active)
 			state_label.set_meta("preserve_semantic_color", true)
-			state_label.add_theme_color_override("font_color", Color(0.97, 0.91, 0.68) if active else Color(0.18, 0.28, 0.22))
+			state_label.add_theme_color_override("font_color", Color(1.0, 0.94, 0.72) if active else Color(0.18, 0.28, 0.22))
 			mark_ui_optimization(state_label, "F-226")
 		var focus_marker := step.find_child("RulesGuideStepFocusMarker_%d" % i, true, false) as Label
 		if focus_marker != null:
@@ -4244,19 +4258,24 @@ func _show_shop_screen_impl() -> void:
 	panel.add_child(coins_panel)
 	attach_guofeng_elevation_shadow(coins_panel, "ShopCurrencyShadow_coins", Vector4(6.0, 3.0, 8.0, 9.0), 0.24, null, false, true)
 	var shop_currency_card_key := "guofeng_card_frame_gpt" if optional_gpt_illustration_texture("guofeng_card_frame_gpt") != null else ""
+	var use_w22_currency_pill: bool = not high_contrast_enabled and guofeng_overall_currency_jade_pill_texture() != null
 	if shop_currency_card_key != "":
 		var coins_plate := add_optional_gpt_illustration_texture(coins_panel, shop_currency_card_key, rect_full(0.0, 0.0, 1.0, 1.0), 0.94, false)
 		if coins_plate != null:
 			coins_plate.name = "ShopCurrencyPlate_coins"
-			coins_plate.self_modulate = Color(0.99, 0.97, 0.92)
-			configure_guofeng_button_slice(coins_plate, true, 104, 0.14)
-	attach_guofeng_card_rosewood_rim(coins_panel, "ShopCurrencyRosewoodRim_coins", 16, 0.88)
+			if not apply_guofeng_currency_pill_plate(coins_plate, 0.28, Color.WHITE):
+				coins_plate.self_modulate = Color(0.99, 0.97, 0.92)
+				configure_guofeng_button_slice(coins_plate, true, 104, 0.14)
+	if not use_w22_currency_pill:
+		attach_guofeng_card_rosewood_rim(coins_panel, "ShopCurrencyRosewoodRim_coins", 16, 0.88)
+	var shop_glyph_left := 14.0 if use_w22_currency_pill else 6.0
+	var shop_val_left := (18.0 if use_w22_currency_pill else 12.0) + shop_icon_px
 	if optional_gpt_illustration_texture("icon_coin_bronze_gpt") != null:
 		var coin_art := add_optional_gpt_illustration_texture(coins_panel, "icon_coin_bronze_gpt", rect_full(0.0, 0.5, 0.0, 0.5), 1.0, true)
 		if coin_art != null:
 			coin_art.name = "ShopCurrencyCoinGlyph"
-			coin_art.offset_left = 6.0
-			coin_art.offset_right = 6.0 + shop_icon_px
+			coin_art.offset_left = shop_glyph_left
+			coin_art.offset_right = shop_glyph_left + shop_icon_px
 			coin_art.offset_top = -shop_icon_px * 0.5
 			coin_art.offset_bottom = shop_icon_px * 0.5
 	else:
@@ -4264,8 +4283,8 @@ func _show_shop_screen_impl() -> void:
 	var coins_label = make_label(coins_panel, "铜钱 %d" % int(currency.get("coins", 0)), commercial_ui_font_size(16, 2), shop_ink, true)
 	coins_label.name = "ShopCurrencyValue_coins"
 	coins_label.add_theme_color_override("font_color", shop_ink)
-	apply_rect(coins_label, rect_full(0.0, 0.10, 0.96, 0.90))
-	coins_label.offset_left = 12.0 + shop_icon_px
+	apply_rect(coins_label, rect_full(0.0, 0.10, 0.94 if use_w22_currency_pill else 0.96, 0.90))
+	coins_label.offset_left = shop_val_left
 	coins_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	set_ui_full_text(coins_label, "铜钱余额：%d" % int(currency.get("coins", 0)), "铜钱余额")
 
@@ -4277,17 +4296,19 @@ func _show_shop_screen_impl() -> void:
 		var gems_plate := add_optional_gpt_illustration_texture(gems_panel, shop_currency_card_key, rect_full(0.0, 0.0, 1.0, 1.0), 0.94, false)
 		if gems_plate != null:
 			gems_plate.name = "ShopCurrencyPlate_gems"
-			gems_plate.self_modulate = Color(0.99, 0.97, 0.92)
-			configure_guofeng_button_slice(gems_plate, true, 104, 0.14)
-	attach_guofeng_card_rosewood_rim(gems_panel, "ShopCurrencyRosewoodRim_gems", 16, 0.88)
+			if not apply_guofeng_currency_pill_plate(gems_plate, 0.28, Color.WHITE):
+				gems_plate.self_modulate = Color(0.99, 0.97, 0.92)
+				configure_guofeng_button_slice(gems_plate, true, 104, 0.14)
+	if not use_w22_currency_pill:
+		attach_guofeng_card_rosewood_rim(gems_panel, "ShopCurrencyRosewoodRim_gems", 16, 0.88)
 	if high_contrast_enabled or guofeng_overall_page_header_scroll_texture() == null:
 		add_guofeng_header_divider(panel, "ShopHeaderDivider", rect_full(0.04, 0.100, 0.96, 0.124), 0.82)
 	if optional_gpt_illustration_texture("icon_jade_token_gpt") != null:
 		var gem_art := add_optional_gpt_illustration_texture(gems_panel, "icon_jade_token_gpt", rect_full(0.0, 0.5, 0.0, 0.5), 1.0, true)
 		if gem_art != null:
 			gem_art.name = "ShopCurrencyJadeGlyph"
-			gem_art.offset_left = 6.0
-			gem_art.offset_right = 6.0 + shop_icon_px
+			gem_art.offset_left = shop_glyph_left
+			gem_art.offset_right = shop_glyph_left + shop_icon_px
 			gem_art.offset_top = -shop_icon_px * 0.5
 			gem_art.offset_bottom = shop_icon_px * 0.5
 	else:
@@ -4295,8 +4316,8 @@ func _show_shop_screen_impl() -> void:
 	var gems_label = make_label(gems_panel, "玉符 %d" % int(currency.get("gems", 0)), commercial_ui_font_size(16, 2), shop_ink, true)
 	gems_label.name = "ShopCurrencyValue_gems"
 	gems_label.add_theme_color_override("font_color", shop_ink)
-	apply_rect(gems_label, rect_full(0.0, 0.10, 0.96, 0.90))
-	gems_label.offset_left = 12.0 + shop_icon_px
+	apply_rect(gems_label, rect_full(0.0, 0.10, 0.94 if use_w22_currency_pill else 0.96, 0.90))
+	gems_label.offset_left = shop_val_left
 	gems_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	set_ui_full_text(gems_label, "玉符余额：%d" % int(currency.get("gems", 0)), "玉符余额")
 
@@ -4582,8 +4603,30 @@ func _show_shop_screen_impl() -> void:
 		var count_label := make_label(count_badge, "持有 %d" % count, commercial_ui_font_size(15, 2), shop_ink, true)
 		count_label.name = "ShopItemStockText"
 		if shop_wide_layout:
-			count_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			count_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		apply_rect(count_label, rect_full(0.0, 0.0, 1.0, 1.0))
+		if not high_contrast_enabled:
+			var stock_pill_tex := guofeng_chat_bubble_texture()
+			if stock_pill_tex != null:
+				var stock_pill := TextureRect.new()
+				stock_pill.name = "ShopItemStockPill"
+				stock_pill.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				stock_pill.stretch_mode = TextureRect.STRETCH_SCALE
+				stock_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				stock_pill.show_behind_parent = true
+				apply_rect(stock_pill, rect_full(0.32 if shop_wide_layout else 0.04, 0.02, 0.98, 0.98))
+				count_badge.add_child(stock_pill)
+				count_badge.move_child(stock_pill, 0)
+				configure_guofeng_button_slice(stock_pill, true, 24, 0.22, stock_pill_tex, false)
+				var sp_edges := stock_pill.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
+				if sp_edges != null:
+					sp_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+					sp_edges.self_modulate = Color(0.87, 0.98, 0.90, 0.96) if count > 0 else Color(0.98, 0.95, 0.89, 0.88)
+				if shop_wide_layout:
+					apply_rect(count_label, rect_full(0.32, 0.0, 0.98, 1.0))
+			if count > 0:
+				count_label.set_meta("preserve_semantic_color", true)
+				count_label.add_theme_color_override("font_color", Color(0.07, 0.34, 0.19))
 		set_ui_full_text(count_label, "本地持有%d件；商店可购买，不代表商品缺货" % count, "本地道具库存")
 
 		# 购买按钮 - 增强样式
@@ -5323,19 +5366,34 @@ func _polish_stats_detail_rows_wave5(content: Control, stats_source: Dictionary,
 		"累计番数": "场均 %.1f 番" % (float(fan_total) / float(safe_games)),
 		"自摸局": ("占胜场 %d%%" % int(round(100.0 * float(self_draws) / float(maxi(1, wins))))) if wins > 0 else "暂无自摸记录",
 	}
+	var stats_row_idx := 0
+	var stats_div_tex := guofeng_top_hud_vertical_divider_texture() if not high_contrast_enabled else null
 	for child in content.get_children():
 		var row := child as Control
 		if row == null or not str(row.name).begins_with("StatsRow_"):
 			continue
 		var stats_row_plate := row.get_node_or_null("StatsRowGptPlate") as TextureRect
 		if stats_row_plate != null:
-			apply_guofeng_silk_card_plate(stats_row_plate, 0.32, Color(0.99, 0.98, 0.95, 1.0))
+			var row_tint := Color(1.0, 0.99, 0.95, 1.0) if (stats_row_idx % 2 == 0) else Color(0.97, 0.96, 0.91, 1.0)
+			apply_guofeng_silk_card_plate(stats_row_plate, 0.32, row_tint)
+		stats_row_idx += 1
 		var metric_id := str(row.get_meta("metric_identity", ""))
 		var rail := row.get_node_or_null("StatsRowMetricRail_%s" % metric_id) as Control
 		if rail != null:
 			rail.visible = false
 		var note_text := str(context_notes.get(metric_id, ""))
 		if note_text != "" and row.get_node_or_null("StatsRowContextNote_%s" % metric_id) == null:
+			if stats_div_tex != null and row.get_node_or_null("StatsRowDivider_%s" % metric_id) == null:
+				var sdiv := TextureRect.new()
+				sdiv.name = "StatsRowDivider_%s" % metric_id
+				sdiv.texture = stats_div_tex
+				sdiv.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				sdiv.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+				sdiv.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+				sdiv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				sdiv.modulate = Color(0.86, 0.72, 0.42, 0.48)
+				apply_rect(sdiv, rect_full(0.272, 0.24, 0.280, 0.76))
+				row.add_child(sdiv)
 			var note := make_label(row, note_text, 13, Color(0.22, 0.32, 0.26), false)
 			note.name = "StatsRowContextNote_%s" % metric_id
 			apply_rect(note, rect_full(0.295, 0.140, 0.675, 0.860))
@@ -5345,6 +5403,11 @@ func _polish_stats_detail_rows_wave5(content: Control, stats_source: Dictionary,
 			note.add_theme_color_override("font_color", Color(0.22, 0.32, 0.26))
 			note.set_meta("preserve_semantic_color", true)
 			configure_clipped_label(note)
+		if not high_contrast_enabled and metric_id == "累计净分" and total_score < 0:
+			var val_lbl := row.find_child("StatsRowValueLabel_累计净分", true, false) as Label
+			if val_lbl != null:
+				val_lbl.set_meta("preserve_semantic_color", true)
+				val_lbl.add_theme_color_override("font_color", Color(0.62, 0.16, 0.12))
 
 
 func _show_stats_screen_impl() -> void:
@@ -10710,7 +10773,7 @@ func show_toast(text: String, duration_msec: int = TOAST_DEFAULT_DURATION_MSEC, 
 			configure_guofeng_button_slice(face, true, 104, 0.12, toast_frame_tex, true)
 		var toast_edges: NinePatchRect = face.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
 		if toast_edges != null:
-			toast_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			toast_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 			toast_edges.draw_center = toast_w17_plaque != null
 			toast_edges.self_modulate = Color.WHITE if toast_w17_plaque != null else (Color(0.96, 0.90, 0.74, 1.0) if high_contrast_enabled else Color(0.92, 0.85, 0.70, 1.0))
 	toast_bg.add_child(face)
@@ -10719,6 +10782,7 @@ func show_toast(text: String, duration_msec: int = TOAST_DEFAULT_DURATION_MSEC, 
 	var label := make_label(toast_bg, safe_text.replace("\n", " "), toast_msg_size, Color.WHITE, false)
 	label.name = "ToastMessageLabel"
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	style_guofeng_label(label)
 	label.add_theme_font_size_override("font_size", toast_msg_size)
 	label.add_theme_color_override("font_color", Color(0.02, 0.06, 0.04) if high_contrast_enabled else Color(0.09, 0.17, 0.13))
@@ -10726,6 +10790,7 @@ func show_toast(text: String, duration_msec: int = TOAST_DEFAULT_DURATION_MSEC, 
 	var pending_label := make_label(toast_bg, "", toast_pending_size, Color.WHITE, false)
 	pending_label.name = "ToastPendingLabel"
 	pending_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	pending_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	pending_label.set_meta("toast_queue_indicator", true)
 	pending_label.set_meta("pending_queue_owner", "ToastContainer")
 	pending_label.set_meta("dwell_policy", "oldest_first_with_minimum_dwell")
@@ -10889,7 +10954,7 @@ func reflow_active_toast() -> void:
 			var w17_toast_edges: NinePatchRect = face.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
 			if w17_toast_edges != null:
 				w17_toast_edges.draw_center = true
-				w17_toast_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+				w17_toast_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 				w17_toast_edges.self_modulate = Color.WHITE
 		else:
 			var legacy_frame := optional_gpt_illustration_texture("guofeng_card_frame_gpt")
