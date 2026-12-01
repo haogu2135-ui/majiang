@@ -111,7 +111,10 @@ func sync_wall_faces() -> void:
 	var using_soft_shadow := shadow_tex != null and shadow_tex != pedestal_tex
 	var using_double_stack := pedestal_tex != null and (pedestal_tex.resource_path.ends_with("tile_wall_double_stack_v2_gpt.png") or pedestal_tex.resource_path.ends_with("tile_wall_double_stack_gpt.png"))
 	var using_felt_shadow := shadow_tex != null and shadow_tex.resource_path.ends_with("tile_lying_felt_shadow_gpt.png")
-	var corner_mat := get_wall_back_corner_material()
+	# Wave 25: tile_back_jade_ivory(_v2)_gpt PNGs already carry exact anti-aliased rounded
+	# corners from tile_round_mask; skip the per-pixel SDF corner shader on those 52 wall tiles.
+	var back_has_baked_corners := back != null and (back.resource_path.ends_with("tile_back_jade_ivory_v2_gpt.png") or back.resource_path.ends_with("tile_back_jade_ivory_gpt.png"))
+	var corner_mat: ShaderMaterial = null if back_has_baked_corners else get_wall_back_corner_material()
 	var visible_count := tile_count if back != null and capacity_count > 0 else 0
 	if pedestal_tex != null:
 		if wall_shadow_host == null or not is_instance_valid(wall_shadow_host):
@@ -231,6 +234,10 @@ func sync_wall_faces() -> void:
 		# Center remaining stacks along the wall track around the table compass.
 		var center := face_center_for_layout(index, capacity_count, horizontal, size, tile_size, visible_count)
 		var base_pos := center - tile_size * 0.5
+		if face.texture != back:
+			face.texture = back
+		if face.material != corner_mat:
+			face.material = corner_mat
 		face.position = base_pos
 		face.size = tile_size
 		if index < wall_sheen_pool.size():

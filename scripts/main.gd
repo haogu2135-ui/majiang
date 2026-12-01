@@ -26890,7 +26890,9 @@ func draw_opponent_hands(parent: Control, render_context: Dictionary) -> void:
 					jd.position = center - jd_size * 0.5 + jd_offset
 					jd.modulate = Color(1.0, 1.0, 1.0, 1.0) if opp_ivory_body != null else Color(0.96, 1.0, 0.96, 0.98)
 					depth_host.add_child(jd)
-		var opp_corner_mat := tile_face_crop_material("_opponent_back")
+		# Wave 25: tile_back_jade_ivory(_v2)_gpt PNGs already carry exact anti-aliased rounded
+		# corners; skip redundant per-pixel SDF corner shader on 39 opponent backs for 1080p speed.
+		var opp_corner_mat: ShaderMaterial = null if opp_back_has_own_body else tile_face_crop_material("_opponent_back")
 		for index in range(int(layout["count"])):
 			var back := TextureRect.new()
 			back.name = "OpponentHandBack_%d_%d" % [seat, index]
@@ -34397,7 +34399,7 @@ func draw_tile_status_route_art(parent: Control, risk: String, hint_badge: Strin
 			danger_rim.texture = danger_aura_tex
 			danger_rim.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			danger_rim.stretch_mode = TextureRect.STRETCH_SCALE
-			danger_rim.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			danger_rim.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 			danger_rim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			danger_rim.z_index = 11
 			danger_rim.self_modulate = Color(1.0, 0.32, 0.22, 0.58 if high_contrast_enabled else 0.44)
@@ -37303,12 +37305,12 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 				glow_rect.texture = hover_aura_tex
 				glow_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 				glow_rect.stretch_mode = TextureRect.STRETCH_SCALE
-				glow_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+				glow_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 				glow_rect.modulate = Color(1.0, 0.92, 0.62, 0.0)
 				if using_v2_hover_aura:
 					apply_rect(glow_rect, rect_full(-0.125, -0.098, 1.125, 1.106))
 					if clickable or size.y >= 64.0:
-						glow_rect.offset_top -= clampf(size.y * 0.12, 6.0, 11.0) * 0.96
+						glow_rect.offset_top -= clampf(size.y * 0.12, 6.0, 11.0)
 				else:
 					glow_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 					glow_rect.offset_left = -3.5
@@ -37674,7 +37676,7 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 			tile_owner.set_meta("tile_face_texture", texture)
 			tile_owner.set_meta("tile_face_texture_ready", true)
 		var visual_parent: Control = frame if frame != null else tile_body
-		var standing_marker_crest: float = standing_crest_px * 0.96 if is_standing_hand and guofeng_tile_standing_shell_texture() != null else 0.0
+		var standing_marker_crest: float = standing_crest_px if is_standing_hand and guofeng_tile_standing_shell_texture() != null else 0.0
 		if frame != null and (risk_text != "" or hint_badge != ""):
 			draw_tile_status_route_art(visual_parent, risk, hint_badge, highlight_lift, standing_marker_crest, highlighted)
 		if is_standing_hand and hint_badge == "摸" and not highlighted and not high_contrast_enabled:
@@ -37695,7 +37697,7 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 				visual_parent.add_child(drawn_shimmer)
 		if highlighted:
 			draw_tile_depth_art(tile_body, size, clickable, highlighted, risk_text, true)
-			var marker_tint := Color(0.98, 0.36, 0.26) if hint_badge == "确认" else (Color(0.98, 0.84, 0.34) if hint_badge == "荐" else Color.WHITE)
+			var marker_tint := Color(1.0, 0.42, 0.26) if hint_badge == "确认" else (Color(1.0, 0.88, 0.40) if hint_badge == "荐" else Color.WHITE)
 			var marker = draw_tile_external_marker(visual_parent, true, marker_tint, highlight_lift if frame != null else 0.0, standing_marker_crest, lying_band_px * 0.85)
 			if marker != null and fx_enabled_effective() and DisplayServer.get_name().to_lower() != "headless":
 				var marker_tw := create_screen_tween_for_owner(visual_parent)

@@ -231,6 +231,7 @@ const GPT_ILLUSTRATION_ASSET_PATHS := {
 	"tile_hand_bottom_occlusion_v2_gpt": "res://assets/illustrations/tile_hand_bottom_occlusion_v2_gpt.png",
 	"tile_back_jade_ivory_v2_gpt": "res://assets/illustrations/tile_back_jade_ivory_v2_gpt.png",
 	"tile_wall_double_stack_v2_gpt": "res://assets/illustrations/tile_wall_double_stack_v2_gpt.png",
+	"tile_standing_jade_shell_v3_gpt": "res://assets/illustrations/tile_standing_jade_shell_v3_gpt.png",
 	"seat_plaque_jade_lacquer_gpt": "res://assets/illustrations/seat_plaque_jade_lacquer_gpt.png",
 	"table_felt_ambient_vignette_gpt": "res://assets/illustrations/table_felt_ambient_vignette_gpt.png",
 	"claim_btn_cinnabar_lacquer_gpt": "res://assets/illustrations/claim_btn_cinnabar_lacquer_gpt.png",
@@ -5289,6 +5290,9 @@ func guofeng_tile_jade_body_texture() -> Texture2D:
 
 
 func guofeng_tile_standing_shell_texture() -> Texture2D:
+	var tex_v3 := optional_gpt_illustration_texture("tile_standing_jade_shell_v3_gpt")
+	if tex_v3 != null:
+		return tex_v3
 	var tex_v2 := optional_gpt_illustration_texture("tile_standing_jade_shell_v2_gpt")
 	if tex_v2 != null:
 		return tex_v2
@@ -9044,11 +9048,14 @@ func claim_color(claim: String) -> Color:
 # ===== Shared wall view helpers =====
 func make_wall_back_strip(count: int, horizontal: bool, capacity: int = -1, wall_ratio: float = 1.0, low_wall: bool = false, recent_feedback: bool = false) -> Control:
 	var strip = WallBackStrip.new()
+	var resolved_wall_back := table_tile_back_texture()
+	if resolved_wall_back != null:
+		strip.wall_back_texture_cache = resolved_wall_back
 	# Wave 18: double-tier jade-and-ivory wall stack block + felt-grounded contact shadow
 	# beneath each untinted tile_back face so all 4 walls read as thick two-layer tiles.
 	var double_stack := guofeng_tile_wall_double_stack_texture()
 	var ivory_body := guofeng_tile_concealed_body_texture()
-	if table_tile_back_texture() == guofeng_tile_back_jade_ivory_texture():
+	if resolved_wall_back == guofeng_tile_back_jade_ivory_texture():
 		if double_stack != null:
 			strip.wall_stack_pedestal_cache = double_stack
 		elif ivory_body != null:
@@ -9059,7 +9066,11 @@ func make_wall_back_strip(count: int, horizontal: bool, capacity: int = -1, wall
 	var continuous_shadow := guofeng_tile_wall_continuous_shadow_texture()
 	if continuous_shadow != null:
 		strip.wall_continuous_shadow_cache = continuous_shadow
-	if not high_contrast_enabled:
+	# Wave 25: tile_back_jade_ivory_v2_gpt already carries its baked-in curved upper-left
+	# porcelain-lacquer gloss; skip the 52 redundant WallTileTopSheen_* overlays when v2 is active
+	# to avoid double-glare and recover 1080p software-render headroom.
+	var using_v2_gloss_back := table_tile_back_texture() == optional_gpt_illustration_texture("tile_back_jade_ivory_v2_gpt")
+	if not high_contrast_enabled and not using_v2_gloss_back:
 		var top_sheen := guofeng_tile_opp_top_jade_sheen_texture()
 		if top_sheen != null:
 			strip.wall_top_sheen_cache = top_sheen
