@@ -123,7 +123,7 @@ func sync_wall_faces() -> void:
 				wall_continuous_shadow_rect.name = "WallContinuousGroundShadow"
 				wall_continuous_shadow_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 				wall_continuous_shadow_rect.stretch_mode = TextureRect.STRETCH_SCALE
-				wall_continuous_shadow_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+				wall_continuous_shadow_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 				wall_continuous_shadow_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				wall_shadow_host.add_child(wall_continuous_shadow_rect)
 			wall_continuous_shadow_rect.texture = continuous_shadow_tex
@@ -133,7 +133,7 @@ func sync_wall_faces() -> void:
 			sh.name = "WallTileShadow_%d" % wall_shadow_pool.size()
 			sh.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			sh.stretch_mode = TextureRect.STRETCH_SCALE if using_felt_shadow else TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			sh.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			sh.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 			sh.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			sh.texture = shadow_tex if shadow_tex != null else pedestal_tex
 			sh.modulate = Color(1.0, 1.0, 1.0, 0.90 if using_felt_shadow else 0.72) if using_soft_shadow else Color(0.02, 0.05, 0.04, 0.46)
@@ -144,7 +144,7 @@ func sync_wall_faces() -> void:
 			ped.name = "WallTileLowerStack_%d" % wall_pedestal_pool.size()
 			ped.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			ped.stretch_mode = TextureRect.STRETCH_SCALE if using_double_stack else TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			ped.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			ped.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 			ped.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			ped.texture = pedestal_tex
 			ped.modulate = Color(1.0, 1.0, 1.0, 1.0) if using_double_stack else Color(0.98, 1.0, 0.96, 1.0)

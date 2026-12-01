@@ -13437,7 +13437,7 @@ func draw_opponent_hands(parent: Control, render_context: Dictionary) -> void:
 					sh.texture = opp_shadow_tex
 					sh.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 					sh.stretch_mode = TextureRect.STRETCH_SCALE if opp_using_felt_shadow else TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-					sh.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+					sh.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 					sh.mouse_filter = Control.MOUSE_FILTER_IGNORE
 					if opp_using_felt_shadow:
 						var body_w := face_size.x
@@ -13463,7 +13463,7 @@ func draw_opponent_hands(parent: Control, render_context: Dictionary) -> void:
 					jd.texture = opp_jade_tex
 					jd.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 					jd.stretch_mode = TextureRect.STRETCH_SCALE if opp_ivory_body != null else TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-					jd.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+					jd.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 					jd.mouse_filter = Control.MOUSE_FILTER_IGNORE
 					var jd_size := face_size + Vector2(1.8, 1.8)
 					var jd_offset := jd_shift
@@ -13522,7 +13522,7 @@ func draw_opponent_hands(parent: Control, render_context: Dictionary) -> void:
 				seam.texture = seam_ao_tex
 				seam.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 				seam.stretch_mode = TextureRect.STRETCH_SCALE
-				seam.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+				seam.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 				seam.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				seam.position = Vector2(seam_x, float(index) * opp_pitch - seam_h * 0.45)
 				seam.size = Vector2(seam_w, seam_h)
@@ -13544,7 +13544,7 @@ func draw_opponent_hands(parent: Control, render_context: Dictionary) -> void:
 				sheen.texture = top_sheen_tex
 				sheen.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 				sheen.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-				sheen.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+				sheen.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 				sheen.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				var center := Vector2(float(index) * opp_pitch + face_size.x * 0.5, face_size.y * 0.5)
 				sheen.size = face_size
@@ -14240,7 +14240,7 @@ func draw_last_discard_focus_marker(parent: Control, seat: int, table_size: Vect
 		corona.patch_margin_right = 0
 		corona.patch_margin_top = 0
 		corona.patch_margin_bottom = 0
-		corona.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		corona.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		corona.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		corona.modulate = Color(1.0, 0.94, 0.78, 0.88)
 		apply_rect(corona, rect_full(-0.195, -0.170, 1.205, 1.185))
@@ -20726,7 +20726,7 @@ func draw_tile_status_route_art(parent: Control, risk: String, hint_badge: Strin
 		bar.texture = jewel_bar_tex
 		bar.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		bar.stretch_mode = TextureRect.STRETCH_SCALE
-		bar.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		bar.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		bar.modulate = Color(accent.r, accent.g, accent.b, 0.96 if (hint_badge != "" or risk == "高") else 0.88)
 		apply_rect(bar, rect_full(0.0, 0.0, 1.0, 1.0))
@@ -22589,7 +22589,7 @@ func make_meld_group_view(meld: Array, seat: int, use_3d_proxy: bool = false, pr
 			holder_shadow.texture = ext_shadow_tex
 			holder_shadow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			holder_shadow.stretch_mode = TextureRect.STRETCH_SCALE
-			holder_shadow.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			holder_shadow.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 			holder_shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			holder_shadow.z_index = 0
 			holder_shadow.modulate = Color(1.0, 1.0, 1.0, 0.94)
