@@ -229,6 +229,8 @@ const GPT_ILLUSTRATION_ASSET_PATHS := {
 	"tile_lying_body_ivory_jade_v2_gpt": "res://assets/illustrations/tile_lying_body_ivory_jade_v2_gpt.png",
 	"tile_meld_side_body_v2_gpt": "res://assets/illustrations/tile_meld_side_body_v2_gpt.png",
 	"tile_hand_bottom_occlusion_v2_gpt": "res://assets/illustrations/tile_hand_bottom_occlusion_v2_gpt.png",
+	"tile_back_jade_ivory_v2_gpt": "res://assets/illustrations/tile_back_jade_ivory_v2_gpt.png",
+	"tile_wall_double_stack_v2_gpt": "res://assets/illustrations/tile_wall_double_stack_v2_gpt.png",
 	"seat_plaque_jade_lacquer_gpt": "res://assets/illustrations/seat_plaque_jade_lacquer_gpt.png",
 	"table_felt_ambient_vignette_gpt": "res://assets/illustrations/table_felt_ambient_vignette_gpt.png",
 	"claim_btn_cinnabar_lacquer_gpt": "res://assets/illustrations/claim_btn_cinnabar_lacquer_gpt.png",
@@ -267,6 +269,7 @@ const GPT_ILLUSTRATION_ASSET_PATHS := {
 	"overall_warning_card_cinnabar_gpt": "res://assets/illustrations/overall_warning_card_cinnabar_gpt.png",
 	"overall_currency_jade_pill_gpt": "res://assets/illustrations/overall_currency_jade_pill_gpt.png",
 	"overall_daily_day7_gold_card_gpt": "res://assets/illustrations/overall_daily_day7_gold_card_gpt.png",
+	"overall_scrollbar_bronze_track_gpt": "res://assets/illustrations/overall_scrollbar_bronze_track_gpt.png",
 	"seat_active_jade_gold_glow_gpt": "res://assets/illustrations/seat_active_jade_gold_glow_gpt.png",
 	"hand_prompt_jade_ribbon_gpt": "res://assets/illustrations/hand_prompt_jade_ribbon_gpt.png",
 	"meld_inlay_feathered_mat_gpt": "res://assets/illustrations/meld_inlay_feathered_mat_gpt.png",
@@ -3363,8 +3366,8 @@ func _make_guofeng_scrollbar_style(texture: Texture2D, tint: Color, is_vertical:
 	if authored_vertical_thumb and is_vertical:
 		box.texture_margin_left = 0.0
 		box.texture_margin_right = 0.0
-		box.texture_margin_top = 10.0
-		box.texture_margin_bottom = 10.0
+		box.texture_margin_top = 14.0
+		box.texture_margin_bottom = 14.0
 	else:
 		box.texture_margin_left = 2.0
 		box.texture_margin_right = 2.0
@@ -3392,25 +3395,27 @@ func style_guofeng_scrollbar(scroll_bar: ScrollBar) -> void:
 		return
 	var is_vertical: bool = scroll_bar is VScrollBar
 	var wide_bar: bool = is_wide_desktop_viewport()
-	var thumb_visual_w: float = 13.0 if wide_bar else 10.0
-	var track_visual_w: float = 8.0 if wide_bar else 6.0
-	var cross_half: float = 6.5 if wide_bar else 5.0
+	var authored_thumb: Texture2D = guofeng_scrollbar_thumb_texture() if is_vertical else null
+	var authored_track: Texture2D = guofeng_scrollbar_track_texture() if is_vertical else null
+	var use_authored_thumb: bool = authored_thumb != null
+	var use_authored_track: bool = authored_track != null
+	var thumb_visual_w: float = (12.0 if wide_bar else 9.0) if use_authored_track else (13.0 if wide_bar else 10.0)
+	var track_visual_w: float = (16.0 if wide_bar else 13.0) if use_authored_track else (8.0 if wide_bar else 6.0)
+	var cross_half: float = (8.0 if wide_bar else 6.5) if use_authored_track else (6.5 if wide_bar else 5.0)
 	var grabber_min_half: float = 22.0 if wide_bar else 16.0
 	var width: float = maxf(scroll_bar.custom_minimum_size.x if is_vertical else scroll_bar.custom_minimum_size.y, 44.0 if scroll_bar.has_meta("ui_min_touch_target") else 0.0)
-	var effective_width: float = maxf(width, thumb_visual_w)
+	var effective_width: float = maxf(width, maxf(thumb_visual_w, track_visual_w))
 	var inset: float = maxf(0.0, (effective_width - thumb_visual_w) * 0.5)
 	var track_inset: float = maxf(0.0, (effective_width - track_visual_w) * 0.5)
 	var track_raw: Texture2D = optional_gpt_illustration_texture("battle_ink_plaque_20261112")
-	var authored_thumb: Texture2D = guofeng_scrollbar_thumb_texture() if is_vertical else null
-	var use_authored_thumb: bool = authored_thumb != null
 	var track_tex: Texture2D = gpt_center_crop_texture(track_raw, "scrollbar_track_quiet", 0.42) if track_raw != null else null
 	var grabber_style: StyleBox
 	var grabber_hl: StyleBox
 	var grabber_pressed: StyleBox
 	if use_authored_thumb:
-		grabber_style = _make_guofeng_scrollbar_style(authored_thumb, Color(0.96, 0.98, 0.96, 0.92), is_vertical, inset, true, cross_half, grabber_min_half, true)
-		grabber_hl = _make_guofeng_scrollbar_style(authored_thumb, Color(1.06, 1.06, 1.02, 0.98), is_vertical, inset, true, cross_half, grabber_min_half, true)
-		grabber_pressed = _make_guofeng_scrollbar_style(authored_thumb, Color(0.88, 0.94, 0.88, 1.0), is_vertical, inset, true, cross_half, grabber_min_half, true)
+		grabber_style = _make_guofeng_scrollbar_style(authored_thumb, Color(0.98, 1.0, 0.98, 0.96), is_vertical, inset, true, cross_half, grabber_min_half, true)
+		grabber_hl = _make_guofeng_scrollbar_style(authored_thumb, Color(1.06, 1.06, 1.02, 1.0), is_vertical, inset, true, cross_half, grabber_min_half, true)
+		grabber_pressed = _make_guofeng_scrollbar_style(authored_thumb, Color(0.90, 0.96, 0.90, 1.0), is_vertical, inset, true, cross_half, grabber_min_half, true)
 	else:
 		var grabber_raw: Texture2D = optional_gpt_illustration_texture("menu_ink_primary")
 		var grabber_active_raw: Texture2D = optional_gpt_illustration_texture("table_gpt_backdrop_bright")
@@ -3421,7 +3426,12 @@ func style_guofeng_scrollbar(scroll_bar: ScrollBar) -> void:
 		grabber_style = _make_guofeng_scrollbar_style(grabber_tex, Color(0.92, 0.96, 0.92, 0.78), is_vertical, inset, true, cross_half, grabber_min_half, false)
 		grabber_hl = _make_guofeng_scrollbar_style(grabber_active_tex, Color(1.0, 1.0, 1.0, 0.92), is_vertical, inset, true, cross_half, grabber_min_half, false)
 		grabber_pressed = _make_guofeng_scrollbar_style(grabber_active_tex, Color(0.90, 0.96, 0.88, 0.98), is_vertical, inset, true, cross_half, grabber_min_half, false)
-	var track_style: StyleBox = _make_guofeng_scrollbar_style(track_tex, Color(0.88, 0.92, 0.88, 0.20), is_vertical, track_inset, false, cross_half, grabber_min_half, false)
+	var track_style: StyleBox
+	if use_authored_track:
+		track_style = _make_guofeng_scrollbar_style(authored_track, Color(1.0, 1.0, 1.0, 0.94), is_vertical, track_inset, false, cross_half, grabber_min_half, true)
+	else:
+		track_style = _make_guofeng_scrollbar_style(track_tex, Color(0.88, 0.92, 0.88, 0.20), is_vertical, track_inset, false, cross_half, grabber_min_half, false)
+	scroll_bar.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	scroll_bar.add_theme_stylebox_override("grabber", grabber_style)
 	scroll_bar.add_theme_stylebox_override("grabber_highlight", grabber_hl)
 	scroll_bar.add_theme_stylebox_override("grabber_pressed", grabber_pressed)
@@ -5224,6 +5234,35 @@ func guofeng_scrollbar_thumb_texture() -> Texture2D:
 	return optional_gpt_illustration_texture("ui_scrollbar_guofeng_thumb_gpt")
 
 
+# Wave 24: GPT-authored sculpted antique-bronze recessed vertical scrollbar track.
+func guofeng_scrollbar_track_texture() -> Texture2D:
+	if not high_contrast_enabled:
+		return optional_gpt_illustration_texture("overall_scrollbar_bronze_track_gpt")
+	return null
+
+
+func apply_guofeng_scrollbar_track_plate(plate: TextureRect, tint: Color = Color(1.0, 1.0, 1.0, 0.94), keep_plate_texture: bool = false) -> bool:
+	if plate == null or high_contrast_enabled:
+		return false
+	var track_tex := guofeng_scrollbar_track_texture()
+	if track_tex == null:
+		return false
+	configure_guofeng_button_slice(plate, true, 10, 0.35, track_tex, keep_plate_texture)
+	if not keep_plate_texture:
+		plate.modulate = Color.WHITE
+		plate.self_modulate = Color.WHITE
+	var edges := plate.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
+	if edges != null:
+		edges.patch_margin_left = 10
+		edges.patch_margin_right = 10
+		edges.patch_margin_top = 20
+		edges.patch_margin_bottom = 20
+		edges.draw_center = true
+		edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		edges.self_modulate = tint
+	return true
+
+
 func guofeng_daily_milestone_frame_texture() -> Texture2D:
 	return optional_gpt_illustration_texture("daily_milestone_gold_frame_gpt")
 
@@ -5396,8 +5435,19 @@ func guofeng_tile_status_jewel_bar_texture() -> Texture2D:
 	return optional_gpt_illustration_texture("tile_status_jewel_bar_gpt")
 
 
-# Wave 18: GPT double-tier wall stack, concealed inter-tile crevice AO, and standing tile edge micro-sculpt.
+# Wave 18 + Wave 24: GPT double-tier wall stack (v2 unifies luminous imperial jade stratum
+# with Wave-23 river/meld walls), concealed inter-tile crevice AO, and standing tile micro-sculpt.
+func guofeng_tile_back_jade_ivory_texture() -> Texture2D:
+	var v2 := optional_gpt_illustration_texture("tile_back_jade_ivory_v2_gpt")
+	if v2 != null:
+		return v2
+	return optional_gpt_illustration_texture("tile_back_jade_ivory_gpt")
+
+
 func guofeng_tile_wall_double_stack_texture() -> Texture2D:
+	var v2 := optional_gpt_illustration_texture("tile_wall_double_stack_v2_gpt")
+	if v2 != null:
+		return v2
 	return optional_gpt_illustration_texture("tile_wall_double_stack_gpt")
 
 
@@ -5926,7 +5976,7 @@ func attach_guofeng_elevation_shadow(target: Control, shadow_name: String, sprea
 
 
 func table_tile_back_texture() -> Texture2D:
-	var jade_ivory_back := optional_gpt_illustration_texture("tile_back_jade_ivory_gpt")
+	var jade_ivory_back := guofeng_tile_back_jade_ivory_texture()
 	if jade_ivory_back != null:
 		return jade_ivory_back
 	var celadon_back := optional_gpt_illustration_texture("table_tile_back_celadon_gpt")
@@ -7827,7 +7877,7 @@ func load_assets() -> void:
 		if texture != null:
 			optional_gpt_illustration_textures[key] = texture
 	var celadon_tile_back := optional_gpt_illustration_texture("table_tile_back_celadon_gpt")
-	var jade_ivory_tile_back := optional_gpt_illustration_texture("tile_back_jade_ivory_gpt")
+	var jade_ivory_tile_back := guofeng_tile_back_jade_ivory_texture()
 	if jade_ivory_tile_back != null:
 		tile_back = jade_ivory_tile_back
 	elif celadon_tile_back != null:
@@ -8998,7 +9048,7 @@ func make_wall_back_strip(count: int, horizontal: bool, capacity: int = -1, wall
 	# beneath each untinted tile_back face so all 4 walls read as thick two-layer tiles.
 	var double_stack := guofeng_tile_wall_double_stack_texture()
 	var ivory_body := guofeng_tile_concealed_body_texture()
-	if table_tile_back_texture() == optional_gpt_illustration_texture("tile_back_jade_ivory_gpt"):
+	if table_tile_back_texture() == guofeng_tile_back_jade_ivory_texture():
 		if double_stack != null:
 			strip.wall_stack_pedestal_cache = double_stack
 		elif ivory_body != null:

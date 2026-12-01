@@ -6,6 +6,7 @@ extends Control
 const WALL_STRIP_TEXTURE_PATH := "res://assets/illustrations/wall_strip_landscape_v2.png"
 const WALL_STRIP_FALLBACK_TEXTURE_PATH := "res://assets/illustrations/wall_strip_landscape.png"
 const WALL_BACK_TEXTURE_PATH := "res://assets/tiles/tile_back.png"
+const WALL_STACK_PEDESTAL_V2_PATH := "res://assets/illustrations/tile_wall_double_stack_v2_gpt.png"
 const WALL_STACK_PEDESTAL_PATH := "res://assets/illustrations/tile_wall_double_stack_gpt.png"
 const WALL_STACK_PEDESTAL_FALLBACK_PATH := "res://assets/illustrations/tile_lying_jade_block_gpt.png"
 const WALL_STACK_SHADOW_PATH := "res://assets/illustrations/tile_lying_felt_shadow_gpt.png"
@@ -108,7 +109,7 @@ func sync_wall_faces() -> void:
 	var shadow_tex := get_wall_stack_shadow_texture()
 	var continuous_shadow_tex := get_wall_continuous_shadow_texture()
 	var using_soft_shadow := shadow_tex != null and shadow_tex != pedestal_tex
-	var using_double_stack := pedestal_tex != null and pedestal_tex.resource_path.ends_with("tile_wall_double_stack_gpt.png")
+	var using_double_stack := pedestal_tex != null and (pedestal_tex.resource_path.ends_with("tile_wall_double_stack_v2_gpt.png") or pedestal_tex.resource_path.ends_with("tile_wall_double_stack_gpt.png"))
 	var using_felt_shadow := shadow_tex != null and shadow_tex.resource_path.ends_with("tile_lying_felt_shadow_gpt.png")
 	var corner_mat := get_wall_back_corner_material()
 	var visible_count := tile_count if back != null and capacity_count > 0 else 0
@@ -268,7 +269,9 @@ func sync_wall_faces() -> void:
 func get_wall_stack_pedestal_texture() -> Texture2D:
 	if wall_stack_pedestal_cache != null:
 		return wall_stack_pedestal_cache
-	wall_stack_pedestal_cache = load_wall_texture(WALL_STACK_PEDESTAL_PATH)
+	wall_stack_pedestal_cache = load_wall_texture(WALL_STACK_PEDESTAL_V2_PATH)
+	if wall_stack_pedestal_cache == null:
+		wall_stack_pedestal_cache = load_wall_texture(WALL_STACK_PEDESTAL_PATH)
 	if wall_stack_pedestal_cache == null:
 		wall_stack_pedestal_cache = load_wall_texture(WALL_STACK_PEDESTAL_FALLBACK_PATH)
 	return wall_stack_pedestal_cache

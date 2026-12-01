@@ -232,6 +232,11 @@ func _show_achievements_screen_impl() -> void:
 	apply_rect(back, rect_full(ach_back_left, 0.016 if compact_ach else 0.028, 0.945, 0.080 if compact_ach else 0.092))
 
 	draw_achievements_dashboard_art(panel)
+	if not high_contrast_enabled:
+		add_guofeng_section_rule(panel, "AchievementsDashboardRule", rect_full(0.055, 0.104 if compact_ach else 0.101, 0.945, 0.114 if compact_ach else 0.111), 0.84)
+		var next_target_btn := panel.find_child("AchievementsNextTargetButton", true, false) as Control
+		if next_target_btn != null:
+			attach_guofeng_elevation_shadow(next_target_btn, "AchievementsNextDepth", Vector4(4.0, 2.0, 5.0, 7.0), 0.30, null, false, true)
 
 	var scroll = ScrollContainer.new()
 	scroll.name = "AchievementsScroll"
@@ -254,10 +259,14 @@ func _show_achievements_screen_impl() -> void:
 	achievements_scroll_gutter.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(achievements_scroll_gutter)
 	var gutter_plate := add_optional_gpt_illustration_texture(achievements_scroll_gutter, "battle_ink_plaque_20261112", rect_full(0.0, 0.0, 1.0, 1.0), 0.24, false)
+	var ach_using_bronze_track: bool = false
 	if gutter_plate != null:
 		gutter_plate.name = "AchievementsScrollGutterFrame"
-		configure_guofeng_button_slice(gutter_plate, true, 32, 0.25)
-	var achievements_scroll_up = add_lucide_icon(achievements_scroll_gutter, "chevron-up", rect_full(0.10, 0.008, 0.90, 0.048), Color(0.16, 0.28, 0.22, 0.85))
+		ach_using_bronze_track = apply_guofeng_scrollbar_track_plate(gutter_plate, Color(1.0, 1.0, 1.0, 0.94), false)
+		if not ach_using_bronze_track:
+			configure_guofeng_button_slice(gutter_plate, true, 32, 0.25)
+	var ach_chevron_color: Color = Color(0.94, 0.82, 0.48, 0.92) if ach_using_bronze_track else Color(0.16, 0.28, 0.22, 0.85)
+	var achievements_scroll_up = add_lucide_icon(achievements_scroll_gutter, "chevron-up", rect_full(0.10, 0.008, 0.90, 0.048), ach_chevron_color)
 	if achievements_scroll_up != null:
 		achievements_scroll_up.name = "AchievementsScrollUpIcon"
 	var achievements_scroll_thumb := add_optional_gpt_illustration_texture(achievements_scroll_gutter, "menu_ink_primary", rect_full(0.140, 0.055, 0.860, 0.520), 0.82, false)
@@ -275,13 +284,14 @@ func _show_achievements_screen_impl() -> void:
 			at_edges.patch_margin_right = 10
 			at_edges.patch_margin_top = 24
 			at_edges.patch_margin_bottom = 24
+			at_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 			at_edges.self_modulate = Color.WHITE
 	achievements_scroll_thumb.custom_minimum_size = Vector2(8.0, 16.0)
 	achievements_scroll_thumb.set_meta("track_left", 0.140)
 	achievements_scroll_thumb.set_meta("track_right", 0.860)
 	achievements_scroll_thumb.set_meta("min_visible_width_px", 8.0)
 	achievements_scroll_thumb.set_meta("scroll_position_owner", "AchievementsScroll")
-	var achievements_scroll_down = add_lucide_icon(achievements_scroll_gutter, "chevron-down", rect_full(0.10, 0.940, 0.90, 0.992), Color(0.16, 0.28, 0.22, 0.85))
+	var achievements_scroll_down = add_lucide_icon(achievements_scroll_gutter, "chevron-down", rect_full(0.10, 0.940, 0.90, 0.992), ach_chevron_color)
 	if achievements_scroll_down != null:
 		achievements_scroll_down.name = "AchievementsScrollDownIcon"
 	var achievements_scroll_hit_target = Control.new()
@@ -1127,6 +1137,8 @@ func _show_menu_impl() -> void:
 	footer.add_child(settings)
 	apply_rect(settings, rect_full(0.840, 0.165, 1.000, 0.865))
 	if not high_contrast_enabled:
+		attach_guofeng_elevation_shadow(settings, "MenuSettingsDepth", Vector4(6.0, 3.0, 8.0, 10.0), 0.44, footer, true, true)
+	if not high_contrast_enabled:
 		# Status sits on the translucent ink-scroll backing over the water margin.
 		for footer_label in [_version_chip.get_meta("label_control"), currency_chip.get_meta("label_control"), rank_label, stats_label]:
 			if footer_label is Label:
@@ -1171,7 +1183,8 @@ func _show_menu_impl() -> void:
 
 	# Position coin and jade icons after wide-menu typography scaling has finalized font sizes.
 	if currency_label != null and (coin_tex != null or jade_tex != null):
-		var cur_chip_w: float = maxf(100.0, content_size.x * menu_footer_span * (currency_right - currency_left))
+		var actual_cur_span: float = maxf(0.10, currency_chip.anchor_right - currency_chip.anchor_left)
+		var cur_chip_w: float = maxf(100.0, content_size.x * menu_footer_span * actual_cur_span)
 		var cur_avail_w: float = maxf(64.0, cur_chip_w - cur_left_pad - 2.0)
 		var cur_font: Font = currency_label.get_theme_font("font")
 		var cur_font_sz: int = currency_label.get_theme_font_size("font_size")
@@ -1200,31 +1213,43 @@ func _show_menu_impl() -> void:
 		if cur_font != null and cur_font.get_string_size(currency_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, cur_font_sz).x > cur_avail_w:
 			fit_label_font_size(currency_label, cur_avail_w, cur_font_sz, 13)
 			cur_font_sz = currency_label.get_theme_font_size("font_size")
+		var cur_text_w: float = cur_font.get_string_size(currency_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, cur_font_sz).x if cur_font != null else 0.0
+		var cur_group_w: float = (cur_icon_px + 5.0 if coin_tex != null else 0.0) + cur_text_w
+		var cur_start_x: float = clampf(floorf((cur_chip_w - cur_group_w) * 0.5), 2.0, maxf(2.0, cur_chip_w - cur_group_w - 2.0)) if cur_text_w > 1.0 and cur_group_w + 6.0 < cur_chip_w else 2.0
+		var final_lbl_left: float = cur_start_x + (cur_icon_px + 5.0 if coin_tex != null else 0.0)
+		if cur_text_w > 1.0 and final_lbl_left + cur_text_w <= cur_chip_w - 2.0:
+			currency_label.offset_left = final_lbl_left
+			currency_label.offset_right = -2.0
+		else:
+			cur_start_x = 2.0
+			final_lbl_left = cur_left_pad
 		if coin_tex != null:
 			var coin_glyph := TextureRect.new()
 			coin_glyph.name = "MenuCurrencyCoinGlyph"
 			coin_glyph.texture = coin_tex
 			coin_glyph.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			coin_glyph.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			coin_glyph.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 			coin_glyph.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			coin_glyph.anchor_left = 0.0
 			coin_glyph.anchor_right = 0.0
 			coin_glyph.anchor_top = 0.5
 			coin_glyph.anchor_bottom = 0.5
-			coin_glyph.offset_left = 2.0
-			coin_glyph.offset_right = 2.0 + cur_icon_px
+			coin_glyph.offset_left = cur_start_x
+			coin_glyph.offset_right = cur_start_x + cur_icon_px
 			coin_glyph.offset_top = -cur_icon_px * 0.5
 			coin_glyph.offset_bottom = cur_icon_px * 0.5
 			currency_chip.add_child(coin_glyph)
 		if jade_tex != null and can_place_jade and cur_font != null:
 			var coins_w: float = cur_font.get_string_size(coins_text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, cur_font_sz).x
 			var gap_w: float = cur_font.get_string_size(chosen_sep, HORIZONTAL_ALIGNMENT_LEFT, -1.0, cur_font_sz).x
-			var jade_x: float = cur_left_pad + coins_w + maxf(4.0, (gap_w - cur_icon_px) * 0.55)
+			var jade_x: float = final_lbl_left + coins_w + maxf(4.0, (gap_w - cur_icon_px) * 0.50)
 			var jade_glyph := TextureRect.new()
 			jade_glyph.name = "MenuCurrencyJadeGlyph"
 			jade_glyph.texture = jade_tex
 			jade_glyph.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			jade_glyph.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			jade_glyph.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 			jade_glyph.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			jade_glyph.anchor_left = 0.0
 			jade_glyph.anchor_right = 0.0
@@ -3336,6 +3361,9 @@ func _show_rules_screen_impl() -> void:
 	rules_scroll_gutter.name = "RulesContentScrollGutter"
 	rules_scroll_gutter.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(rules_scroll_gutter)
+	var rules_using_bronze_track: bool = apply_guofeng_scrollbar_track_plate(rules_scroll_gutter, Color(1.0, 1.0, 1.0, 0.94), true)
+	if rules_using_bronze_track:
+		rules_scroll_gutter.self_modulate = Color(1.0, 1.0, 1.0, 0.0)
 	# Solve the fraction from a pixel target so the grip remains discoverable on
 	# 960/1280/1920 captures and still has a stable touch target on Android.
 	var gutter_span_px := maxf(1.0, (gutter_right - gutter_left) * rules_viewport_size.x)
@@ -3357,6 +3385,7 @@ func _show_rules_screen_impl() -> void:
 			rt_edges.patch_margin_right = 10
 			rt_edges.patch_margin_top = 24
 			rt_edges.patch_margin_bottom = 24
+			rt_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 			rt_edges.self_modulate = Color.WHITE
 	rules_scroll_gutter.add_child(rules_scroll_thumb)
 	rules_scroll_thumb.set_meta("track_left", thumb_left)
@@ -3367,10 +3396,11 @@ func _show_rules_screen_impl() -> void:
 	mark_ui_optimization(rules_scroll_thumb, "F-228")
 	var scroll_icon_left := 0.080 if compact_rules_scroll else 0.180
 	var scroll_icon_right := 0.920 if compact_rules_scroll else 0.820
-	var scroll_top_icon = add_lucide_icon(rules_scroll_gutter, "chevron-up", rect_full(scroll_icon_left, 0.004, scroll_icon_right, 0.045), Color(0.20, 0.30, 0.24, 0.85))
+	var rules_chevron_color: Color = Color(0.94, 0.82, 0.48, 0.92) if rules_using_bronze_track else Color(0.20, 0.30, 0.24, 0.85)
+	var scroll_top_icon = add_lucide_icon(rules_scroll_gutter, "chevron-up", rect_full(scroll_icon_left, 0.004, scroll_icon_right, 0.045), rules_chevron_color)
 	if scroll_top_icon != null:
 		scroll_top_icon.name = "RulesContentScrollTopCue"
-	var scroll_bottom_icon = add_lucide_icon(rules_scroll_gutter, "chevron-down", rect_full(scroll_icon_left, 0.955, scroll_icon_right, 0.995), Color(0.20, 0.30, 0.24, 0.85))
+	var scroll_bottom_icon = add_lucide_icon(rules_scroll_gutter, "chevron-down", rect_full(scroll_icon_left, 0.955, scroll_icon_right, 0.995), rules_chevron_color)
 	if scroll_bottom_icon != null:
 		scroll_bottom_icon.name = "RulesContentScrollBottomCue"
 	var rules_scroll_hit_target = Control.new()
@@ -4403,12 +4433,27 @@ func _show_shop_screen_impl() -> void:
 	shop_scroll_gutter.name = "ShopItemsScrollGutter"
 	shop_scroll_gutter.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(shop_scroll_gutter)
-	add_optional_gpt_illustration_texture(shop_scroll_gutter, "menu_card_readable_gpt", rect_full(0.0, 0.0, 1.0, 1.0), 1.0, false)
+	var shop_gutter_plate := add_optional_gpt_illustration_texture(shop_scroll_gutter, "menu_card_readable_gpt", rect_full(0.0, 0.0, 1.0, 1.0), 1.0, false)
+	if shop_gutter_plate != null:
+		shop_gutter_plate.name = "ShopScrollGutterTrack"
+		apply_guofeng_scrollbar_track_plate(shop_gutter_plate, Color(1.0, 1.0, 1.0, 0.94), false)
 	var shop_scroll_thumb := make_layout_host(rect_full(0.220, 0.050, 0.780, 0.900))
 	shop_scroll_thumb.name = "ShopItemsScrollThumb"
 	shop_scroll_thumb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	shop_scroll_gutter.add_child(shop_scroll_thumb)
-	add_optional_gpt_illustration_texture(shop_scroll_thumb, "menu_ink_primary", rect_full(0.0, 0.0, 1.0, 1.0), 1.0, false)
+	var shop_thumb_plate := add_optional_gpt_illustration_texture(shop_scroll_thumb, "menu_ink_primary", rect_full(0.0, 0.0, 1.0, 1.0), 1.0, false)
+	var shop_thumb_art: Texture2D = guofeng_scrollbar_thumb_texture()
+	if shop_thumb_plate != null and shop_thumb_art != null:
+		shop_thumb_plate.name = "ShopScrollThumbJade"
+		configure_guofeng_button_slice(shop_thumb_plate, true, 10, 0.35, shop_thumb_art, false)
+		var st_edges := shop_thumb_plate.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
+		if st_edges != null:
+			st_edges.patch_margin_left = 10
+			st_edges.patch_margin_right = 10
+			st_edges.patch_margin_top = 24
+			st_edges.patch_margin_bottom = 24
+			st_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+			st_edges.self_modulate = Color.WHITE
 	shop_scroll_thumb.set_meta("track_top", 0.050)
 	shop_scroll_thumb.set_meta("track_height", 0.900)
 	shop_scroll_thumb.set_meta("track_left", 0.220)
@@ -9206,7 +9251,8 @@ func _show_replay_import_screen_impl() -> void:
 		archive_pane_plate.self_modulate = Color(0.98, 0.96, 0.91)
 		configure_guofeng_button_slice(archive_pane_plate, true, 96 if pane_frame_key == "button_face_jiangnan_gpt" else 104, 0.125 if pane_frame_key == "button_face_jiangnan_gpt" else 0.22)
 		apply_guofeng_silk_card_plate(archive_pane_plate, 0.34, Color(1.0, 0.99, 0.96, 1.0))
-	add_guofeng_section_rule(panel, "ReplayHeaderSectionRule", rect_full(0.055, panes_top - 0.012, 0.945, panes_top - 0.002), 0.78)
+		attach_guofeng_card_rosewood_rim(archive_pane_plate, "ReplaySavedListRim", 14, 0.84)
+	add_guofeng_section_rule(panel, "ReplayHeaderSectionRule", rect_full(0.055, panes_top - 0.012, 0.945, panes_top - 0.002), 0.88)
 	var archive_title := make_label(archive_pane, "本地归档", commercial_ui_font_size(14, 3), Color(0.11, 0.23, 0.18), true)
 	archive_title.name = "ReplayArchiveTitle"
 	archive_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -9357,6 +9403,7 @@ func _show_replay_import_screen_impl() -> void:
 		timeline_pane_plate.self_modulate = Color(0.98, 0.96, 0.91)
 		configure_guofeng_button_slice(timeline_pane_plate, true, 96 if pane_frame_key == "button_face_jiangnan_gpt" else 104, 0.125 if pane_frame_key == "button_face_jiangnan_gpt" else 0.22)
 		apply_guofeng_silk_card_plate(timeline_pane_plate, 0.34, Color(1.0, 0.99, 0.96, 1.0))
+		attach_guofeng_card_rosewood_rim(timeline_pane_plate, "ReplayTimelineRosewoodRim", 14, 0.84)
 	var timeline_title := make_label(timeline, "事件时间线", commercial_ui_font_size(14, 3), Color(0.11, 0.23, 0.18), true)
 	timeline_title.name = "ReplayImportTimelineTitle"
 	timeline_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
