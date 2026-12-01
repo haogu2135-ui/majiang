@@ -226,6 +226,9 @@ const GPT_ILLUSTRATION_ASSET_PATHS := {
 	"tile_lying_porcelain_domed_v2_gpt": "res://assets/illustrations/tile_lying_porcelain_domed_v2_gpt.png",
 	"tile_hand_micro_sculpt_v2_gpt": "res://assets/illustrations/tile_hand_micro_sculpt_v2_gpt.png",
 	"tile_hand_porcelain_bevel_v2_gpt": "res://assets/illustrations/tile_hand_porcelain_bevel_v2_gpt.png",
+	"tile_lying_body_ivory_jade_v2_gpt": "res://assets/illustrations/tile_lying_body_ivory_jade_v2_gpt.png",
+	"tile_meld_side_body_v2_gpt": "res://assets/illustrations/tile_meld_side_body_v2_gpt.png",
+	"tile_hand_bottom_occlusion_v2_gpt": "res://assets/illustrations/tile_hand_bottom_occlusion_v2_gpt.png",
 	"seat_plaque_jade_lacquer_gpt": "res://assets/illustrations/seat_plaque_jade_lacquer_gpt.png",
 	"table_felt_ambient_vignette_gpt": "res://assets/illustrations/table_felt_ambient_vignette_gpt.png",
 	"claim_btn_cinnabar_lacquer_gpt": "res://assets/illustrations/claim_btn_cinnabar_lacquer_gpt.png",
@@ -263,6 +266,7 @@ const GPT_ILLUSTRATION_ASSET_PATHS := {
 	"overall_medallion_pedestal_gpt": "res://assets/illustrations/overall_medallion_pedestal_gpt.png",
 	"overall_warning_card_cinnabar_gpt": "res://assets/illustrations/overall_warning_card_cinnabar_gpt.png",
 	"overall_currency_jade_pill_gpt": "res://assets/illustrations/overall_currency_jade_pill_gpt.png",
+	"overall_daily_day7_gold_card_gpt": "res://assets/illustrations/overall_daily_day7_gold_card_gpt.png",
 	"seat_active_jade_gold_glow_gpt": "res://assets/illustrations/seat_active_jade_gold_glow_gpt.png",
 	"hand_prompt_jade_ribbon_gpt": "res://assets/illustrations/hand_prompt_jade_ribbon_gpt.png",
 	"meld_inlay_feathered_mat_gpt": "res://assets/illustrations/meld_inlay_feathered_mat_gpt.png",
@@ -4913,49 +4917,49 @@ func menu_quick_dock_metrics() -> Dictionary:
 	var wide: bool = vp.x >= 1600.0 and vp.y >= 900.0
 	if wide:
 		return {
-			"icon_left": -56.0,
-			"icon_right": -10.0,
+			"icon_left": -52.0,
+			"icon_right": -6.0,
 			"icon_top": -23.0,
 			"icon_bottom": 23.0,
-			"claim_left": -20.0,
-			"claim_right": 0.0,
+			"claim_left": -17.0,
+			"claim_right": 3.0,
 			"claim_top": -30.0,
 			"claim_bottom": -10.0,
 			"claim_min_size": Vector2(20.0, 20.0),
 			"claim_font_size": 11,
-			"label_left": 0.0,
-			"label_right": 68.0,
+			"label_left": 4.0,
+			"label_right": 64.0,
 			"label_font_size": 22,
 		}
 	if compact:
 		return {
-			"icon_left": -33.0,
-			"icon_right": -7.0,
+			"icon_left": -32.0,
+			"icon_right": -6.0,
 			"icon_top": -13.0,
 			"icon_bottom": 13.0,
-			"claim_left": -12.0,
+			"claim_left": -11.0,
 			"claim_right": 2.0,
-			"claim_top": -18.0,
+			"claim_top": -17.0,
 			"claim_bottom": -4.0,
-			"claim_min_size": Vector2(14.0, 14.0),
+			"claim_min_size": Vector2(13.0, 13.0),
 			"claim_font_size": 8,
-			"label_left": 2.0,
-			"label_right": 46.0,
+			"label_left": 0.0,
+			"label_right": 42.0,
 			"label_font_size": 16,
 		}
 	return {
-		"icon_left": -36.0,
-		"icon_right": -4.0,
+		"icon_left": -35.0,
+		"icon_right": -3.0,
 		"icon_top": -16.0,
 		"icon_bottom": 16.0,
-		"claim_left": -11.0,
+		"claim_left": -10.0,
 		"claim_right": 3.0,
-		"claim_top": -21.0,
+		"claim_top": -20.0,
 		"claim_bottom": -7.0,
-		"claim_min_size": Vector2(14.0, 14.0),
+		"claim_min_size": Vector2(13.0, 13.0),
 		"claim_font_size": 8,
-		"label_left": 2.0,
-		"label_right": 46.0,
+		"label_left": 3.0,
+		"label_right": 45.0,
 		"label_font_size": 16,
 	}
 
@@ -5342,6 +5346,9 @@ func guofeng_center_wind_active_seal_texture() -> Texture2D:
 
 
 func guofeng_tile_hand_bottom_occlusion_texture() -> Texture2D:
+	var v2 := optional_gpt_illustration_texture("tile_hand_bottom_occlusion_v2_gpt")
+	if v2 != null:
+		return v2
 	return optional_gpt_illustration_texture("tile_hand_bottom_occlusion_gpt")
 
 
@@ -5374,6 +5381,9 @@ func guofeng_tile_concealed_body_texture() -> Texture2D:
 
 
 func guofeng_tile_lying_body_texture() -> Texture2D:
+	var v2 := optional_gpt_illustration_texture("tile_lying_body_ivory_jade_v2_gpt")
+	if v2 != null:
+		return v2
 	return optional_gpt_illustration_texture("tile_lying_body_ivory_jade_gpt")
 
 
@@ -5405,6 +5415,9 @@ func guofeng_tile_hand_face_micro_sculpt_texture() -> Texture2D:
 # Wave 19: unified screen-down rotated meld body/shadow, continuous wall rampart shadow,
 # warm amber-gold liuli last-discard corona, and standing tile porcelain shoulder glaze.
 func guofeng_tile_meld_side_body_texture() -> Texture2D:
+	var v2 := optional_gpt_illustration_texture("tile_meld_side_body_v2_gpt")
+	if v2 != null:
+		return v2
 	return optional_gpt_illustration_texture("tile_meld_side_body_gpt")
 
 
@@ -5621,6 +5634,28 @@ func guofeng_overall_warning_card_cinnabar_texture() -> Texture2D:
 # Wave 22: GPT-authored carved Song treasury currency pill plaque.
 func guofeng_overall_currency_jade_pill_texture() -> Texture2D:
 	return optional_gpt_illustration_texture("overall_currency_jade_pill_gpt")
+
+
+# Wave 23: GPT-authored Song imperial spun-gold Day-7 grand-prize milestone plaque.
+func guofeng_overall_daily_day7_gold_card_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("overall_daily_day7_gold_card_gpt")
+
+
+func apply_guofeng_daily_day7_gold_plate(plate: TextureRect, tint: Color = Color.WHITE) -> bool:
+	if plate == null or high_contrast_enabled:
+		return false
+	var gold_tex := guofeng_overall_daily_day7_gold_card_texture()
+	if gold_tex == null:
+		return false
+	var old_edges := plate.get_node_or_null("AuthoredBitmapEdges") as Control
+	if old_edges != null:
+		old_edges.visible = false
+	plate.texture = gold_tex
+	plate.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	plate.stretch_mode = TextureRect.STRETCH_SCALE
+	plate.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	plate.self_modulate = tint
+	return true
 
 
 func apply_guofeng_currency_pill_plate(plate: TextureRect, slice_scale: float = 0.28, tint: Color = Color.WHITE) -> bool:
