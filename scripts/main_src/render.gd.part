@@ -2970,7 +2970,7 @@ func draw_center(parent: Control) -> void:
 		# so 牌墙充足 / 64 / 上·北 sit strictly inside the inner ring with zero arc overlap while
 		# 西 / 东 / 北 / 南 breathe outside.
 		dial_ring.modulate = Color(1.0, 0.96, 0.84, 0.34) if compass_dial_w16_tex != null else Color(1.0, 0.95, 0.78, 0.26)
-		var dial_inset := 0.186 if wide_center_dial else 0.178
+		var dial_inset: float = 0.186 if wide_center_dial else 0.178
 		apply_rect(dial_ring, rect_full(dial_inset, dial_inset, 1.0 - dial_inset, 1.0 - dial_inset) if compass_dial_w16_tex != null else rect_full(0.08, 0.08, 0.92, 0.92))
 		center.add_child(dial_ring)
 	var well_medallion_tex := guofeng_center_compass_well_medallion_texture() if not high_contrast_enabled else null
@@ -3023,8 +3023,8 @@ func draw_center(parent: Control) -> void:
 	var center_shell_w_px := center_shell_table_px.x * (CENTER_PANEL_RECT.size.x - CENTER_PANEL_RECT.position.x)
 	fit_label_font_size(wall_label, maxf(68.0, center_shell_w_px * 0.62), wall_label.get_theme_font_size("font_size"), 9)
 	var wide_center_empty_last := wide_center and get_last_discard() == ""
-	var std_wall_top := 0.250 if large_text_enabled else 0.292
-	var compact_wall_top := 0.275 if large_text_enabled else 0.286
+	var std_wall_top: float = 0.250 if large_text_enabled else 0.292
+	var compact_wall_top: float = 0.275 if large_text_enabled else 0.286
 	apply_rect(wall_label, rect_full(0.20, compact_wall_top, 0.80, compact_wall_top + 0.090) if compact_center else (rect_full(0.22, 0.378 if wide_center_empty_last else 0.308, 0.78, 0.455 if wide_center_empty_last else 0.388) if wide_center else rect_full(0.18, std_wall_top, 0.82, std_wall_top + 0.095)))
 	wall_label.anchor_bottom = wall_label.anchor_top
 	wall_label.offset_bottom = wall_label.get_combined_minimum_size().y
@@ -13300,7 +13300,7 @@ func draw_game_top_hud(parent: Control) -> void:
 	style_guofeng_label(status)
 	status.add_theme_color_override("font_color", Color(0.04, 0.12, 0.08, 1.0))
 	status.set_meta("fit_before_clip", true)
-	var show_phase_ribbon := not high_contrast_enabled and (mode == "offline" or (mode == "online_game" and status_rect.size.x - status_rect.position.x >= 0.10))
+	var show_phase_ribbon: bool = not high_contrast_enabled and (mode == "offline" or (mode == "online_game" and status_rect.size.x - status_rect.position.x >= 0.10))
 	if show_phase_ribbon:
 		var cartouche_tex := guofeng_top_hud_phase_cartouche_texture()
 		var ribbon_tex := cartouche_tex if cartouche_tex != null else guofeng_top_hud_phase_ribbon_texture()
@@ -13308,7 +13308,7 @@ func draw_game_top_hud(parent: Control) -> void:
 			var ribbon := NinePatchRect.new()
 			ribbon.name = "TopHudPhaseSilkRibbon"
 			ribbon.texture = ribbon_tex
-			var compact_online_ribbon := mode == "online_game"
+			var compact_online_ribbon: bool = mode == "online_game"
 			if cartouche_tex != null:
 				ribbon.patch_margin_left = 18 if compact_online_ribbon else 26
 				ribbon.patch_margin_right = 18 if compact_online_ribbon else 26
