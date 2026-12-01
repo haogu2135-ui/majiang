@@ -33328,10 +33328,14 @@ func draw_battle_table_chrome(parent: Control) -> void:
 		return
 	if not retained_battle_table_chrome.is_empty():
 		release_retained_battle_table_chrome()
-	# r426: fixed table depth hosts are retained independently from dynamic board data.
-	var table_floor_shadow := make_soft_depth_panel(parent, rect_full(0.105, 0.165, 0.895, 0.835), Color(0.0, 0.0, 0.0, 0.004), 42)
+	# r426 / Wave 21 perf: fixed table depth hosts are retained independently from dynamic board data;
+	# floor/cast shadows (previously alpha 0.004/0.005) are kept as zero-overdraw Control anchors.
+	var table_floor_shadow := Control.new()
 	table_floor_shadow.name = "OfflineTable3DFloorShadow"
+	table_floor_shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	apply_rect(table_floor_shadow, rect_full(0.105, 0.165, 0.895, 0.835))
 	table_floor_shadow.set_meta("table_chrome_render_signature", chrome_signature)
+	parent.add_child(table_floor_shadow)
 	# r406: apron sits under hand tray only; do not darken the bottom river.
 	var table_apron := make_gpt_route_rail(rect_full(0.145, 0.805, 0.855, 0.865), Color(0.12, 0.09, 0.05, 0.05))
 	table_apron.name = "OfflineTable3DFrontApron"
@@ -33339,9 +33343,12 @@ func draw_battle_table_chrome(parent: Control) -> void:
 	parent.add_child(table_apron)
 	var apron_highlight := make_soft_depth_panel(table_apron, rect_full(0.035, 0.040, 0.965, 0.170), Color(0.98, 0.78, 0.40, 0.06), 999)
 	apron_highlight.name = "OfflineTable3DApronHighlight"
-	var table_shadow := make_soft_depth_panel(parent, rect_full(0.112, 0.142, 0.888, 0.812), Color(0.0, 0.0, 0.0, 0.005), 38)
+	var table_shadow := Control.new()
 	table_shadow.name = "OfflineTable3DCastShadow"
+	table_shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	apply_rect(table_shadow, rect_full(0.112, 0.142, 0.888, 0.812))
 	table_shadow.set_meta("table_chrome_render_signature", chrome_signature)
+	parent.add_child(table_shadow)
 
 
 func start_table_atmosphere_animation(frame: Control) -> void:

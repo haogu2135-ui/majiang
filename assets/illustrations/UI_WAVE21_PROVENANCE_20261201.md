@@ -40,3 +40,15 @@ All Wave 21 visual assets were generated via `gpt-image-2` (configured via `.gat
   - `02_menu_settings` & `19_reset_progress`: subtle celadon-silk tint on active toggle `SettingsRowCardFrame_*` and cinnabar warning folio on armed `本地进度`, preserving all 13 native `SettingRowButton_*` contracts in `ui_guofeng_home_smoke_test.gd`.
 - Wave 21 overall scripts, manifest & preview: `build/qa/art_candidates_wave21_20261201/gen_overall_wave21.py`, `build/qa/art_candidates_wave21_20261201/postprocess_overall_wave21.py`, `build/qa/art_candidates_wave21_20261201/processed/manifest_overall.json`, `build/qa/art_candidates_wave21_20261201/w21_overall_preview.jpg`
 - Constraints upheld: Zero programmatic UI drawing (`ColorRect` / `StyleBoxFlat` / `Image.fill`), pure 2D untinted `assets/tiles/*.png`, zero trilinear/overdraw perf regression, high-contrast mode preserved, version locked at `1.0.180`.
+
+
+## Wave 21 (`table-2`) — Pre-Composited Tabletop Bitmap Overdraw Reduction (1 offline-composited asset)
+
+| Asset | Dimensions | Purpose | SHA-256 |
+| --- | --- | --- | --- |
+| `assets/illustrations/table_scholar_jade_composed_gpt.png` | `1672x941` RGB | Pure lossless offline PIL composite (`table_scholar_archive_composed` in `scripts/main_base.gd`, bound to `OfflineBattleBrightGPTTable` when `not high_contrast_enabled` with `TABLE_CINEMATIC_LIGHTING_SHADER` + `cinematic_lighting_shader=true`, skipping the 4 separate runtime overlay nodes while preserving `table_scholar_jade_gpt_20261015.png` for HC and keeping all 4 source PNGs intact) combining exactly 5 existing approved GPT bitmaps: `table_scholar_jade_gpt_20261015.png`, `table_felt_ambient_vignette_gpt.png` (`0.015,0.025,0.985,0.975`, `a=0.50`), `table_felt_brocade_aura_gpt.png` (`0.025,0.040,0.975,0.960`, tint `1.0,0.98,0.90`, `a=0.36`), `table_rim_inner_shadow_gpt.png` (`0.0155,0.0275,0.9845,0.9725`, `a=0.78`), and 9-sliced `table_corner_brass_inlay_gpt.png` (`margin=84`, `scale=0.62`, `draw_center=false`, `0.004,0.006,0.996,0.994`, tint `1.06,1.00,0.88`, `a=0.92`) | `19d533fbf60b6464b2e30b96530486d7d3447e9690e8b8992eab6d2975e0a7c0` |
+
+- Wave 21 tabletop overdraw-reduction script & chrome cleanup:
+  - Compositing script: `build/qa/art_candidates_wave21_20261201/compose_tabletop_wave21.py` (pure bitmap compositing only, zero programmatic painting).
+  - `draw_battle_table_chrome` (`scripts/main_src/render.gd.part`): replaced the two invisible (`alpha=0.004` / `0.005`) 1.02×-screen depth textures (`OfflineTable3DFloorShadow`, `OfflineTable3DCastShadow`) with zero-overdraw `Control.new()` anchor nodes preserving exact names, `apply_rect`, `MOUSE_FILTER_IGNORE`, `table_chrome_render_signature`, and retention contracts.
+- Constraints upheld: Zero programmatic UI drawing (`ColorRect` / `StyleBoxFlat` / `Image.fill`), pure 2D untinted `assets/tiles/*.png`, high-contrast mode preserved, version locked at `1.0.180`.
