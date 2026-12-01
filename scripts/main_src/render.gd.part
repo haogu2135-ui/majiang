@@ -22557,6 +22557,7 @@ func make_meld_group_view(meld: Array, seat: int, use_3d_proxy: bool = false, pr
 		ext_body_tex = guofeng_tile_lying_body_texture()
 		ext_shadow_tex = guofeng_tile_lying_felt_shadow_texture()
 	var use_unrotated_meld_depth := ext_body_tex != null and ext_shadow_tex != null
+	var meld_joint_ao_tex := guofeng_tile_meld_joint_ao_texture()
 	for i in range(meld.size()):
 		var tile_code := str(meld[i])
 		# Holder keeps box layout bounds after child rotation.
@@ -22579,10 +22580,11 @@ func make_meld_group_view(meld: Array, seat: int, use_3d_proxy: bool = false, pr
 		var holder_shadow: TextureRect = null
 		var holder_body: TextureRect = null
 		if use_unrotated_meld_depth:
-			# Wave 19: unrotated screen-down ivory-over-jade thickness wall & top-left-lit
-			# felt contact shadow so left/right/top rotated melds match river lighting.
-			var ext_band_px: float = clampf(cell_h * (0.20 if vertical else 0.19), 3.6, 7.6)
-			var body_w := cell_w
+			# Wave 19 + Wave 21: unrotated screen-down ivory-over-jade thickness wall &
+			# top-left-lit felt contact shadow; tightened vertical inset/lip so multi-meld
+			# stacks at full capacity stay crisp with zero sideways overhang or tile overlap.
+			var ext_band_px: float = clampf(cell_h * 0.135, 2.8, 4.4) if vertical else clampf(cell_h * 0.19, 3.6, 7.6)
+			var body_w := cell_w * (0.904 if vertical else 0.964)
 			var body_h := cell_h + ext_band_px
 			holder_shadow = TextureRect.new()
 			holder_shadow.name = "TileContactShadow"
@@ -22592,13 +22594,13 @@ func make_meld_group_view(meld: Array, seat: int, use_3d_proxy: bool = false, pr
 			holder_shadow.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 			holder_shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			holder_shadow.z_index = 0
-			holder_shadow.modulate = Color(1.0, 1.0, 1.0, 0.94)
+			holder_shadow.modulate = Color(1.0, 1.0, 1.0, 0.92)
 			holder_shadow.set_anchors_preset(Control.PRESET_FULL_RECT)
 			if vertical:
-				holder_shadow.offset_left = -body_w * 0.155
-				holder_shadow.offset_top = -body_h * 0.250
-				holder_shadow.offset_right = body_w * 0.180
-				holder_shadow.offset_bottom = ext_band_px + body_h * 0.305
+				holder_shadow.offset_left = -body_w * 0.140
+				holder_shadow.offset_top = -body_h * 0.220
+				holder_shadow.offset_right = body_w * 0.165
+				holder_shadow.offset_bottom = ext_band_px + body_h * 0.255
 			else:
 				holder_shadow.offset_left = -body_w * 0.182
 				holder_shadow.offset_top = -body_h * 0.175
@@ -22613,13 +22615,38 @@ func make_meld_group_view(meld: Array, seat: int, use_3d_proxy: bool = false, pr
 			holder_body.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 			holder_body.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			holder_body.z_index = 1
-			holder_body.modulate = Color(0.86, 0.82, 0.74, 1.0) if vertical else Color(0.82, 0.78, 0.70, 1.0)
+			holder_body.modulate = Color(0.92, 0.89, 0.82, 1.0) if vertical else Color(0.90, 0.87, 0.80, 1.0)
 			holder_body.set_anchors_preset(Control.PRESET_FULL_RECT)
-			holder_body.offset_left = cell_w * 0.018
+			var h_inset := cell_w * (0.048 if vertical else 0.018)
+			holder_body.offset_left = h_inset
 			holder_body.offset_top = 0.5
-			holder_body.offset_right = -cell_w * 0.018
+			holder_body.offset_right = -h_inset
 			holder_body.offset_bottom = ext_band_px
 			holder.add_child(holder_body)
+		if meld_joint_ao_tex != null and i > 0:
+			# Wave 21: subtle interlocking contact seam between adjacent meld tiles
+			# (placed after tile_view so holder.get_child(0) stays tile_view).
+			var joint := TextureRect.new()
+			joint.name = "TileMeldJointCrease"
+			joint.texture = meld_joint_ao_tex
+			joint.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			joint.stretch_mode = TextureRect.STRETCH_SCALE
+			joint.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+			joint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			joint.z_index = 2 if use_unrotated_meld_depth else 1
+			joint.modulate = Color(1.0, 1.0, 1.0, 0.72)
+			if vertical:
+				var j_h := clampf(cell_h * 0.22, 4.0, 7.0)
+				joint.position = Vector2(cell_w * 0.06, -j_h * 0.52 - float(sep) * 0.5)
+				joint.size = Vector2(cell_w * 0.88, j_h)
+			else:
+				var j_w := clampf(cell_w * 0.22, 4.0, 7.0)
+				var j_len := cell_h * 0.86
+				joint.size = Vector2(j_len, j_w)
+				joint.pivot_offset = joint.size * 0.5
+				joint.rotation = PI * 0.5
+				joint.position = Vector2(-float(sep) * 0.5 - j_len * 0.5, cell_h * 0.5 - j_w * 0.5)
+			holder.add_child(joint)
 		# Center tile in holder then rotate so face points to table center.
 		tile_view.set_anchors_preset(Control.PRESET_CENTER)
 		tile_view.offset_left = -tile_size.x * 0.5
@@ -23689,7 +23716,7 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 				groove_void.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 				groove_void.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				groove_void.modulate = Color(1.0, 1.0, 1.0, 0.90)
-				apply_rect(groove_void, rect_full(-0.08, 0.86, 1.08, 1.18))
+				apply_rect(groove_void, rect_full(-0.06, 0.88, 1.06, 1.15))
 				frame.add_child(groove_void)
 				frame.move_child(groove_void, 0)
 		if not external_body_shadow and (soft_shadow != null or jade_body != null):
@@ -23907,7 +23934,8 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 					micro_sculpt.offset_right = bleed.x
 					micro_sculpt.offset_bottom = bleed.y
 					tile_body.add_child(micro_sculpt)
-			var gloss_sheen_tex := guofeng_tile_face_gloss_sheen_texture()
+			var lying_sheen_tex := guofeng_tile_lying_porcelain_sheen_texture() if not is_standing_hand else null
+			var gloss_sheen_tex := lying_sheen_tex if lying_sheen_tex != null else guofeng_tile_face_gloss_sheen_texture()
 			var hand_glaze_tex := guofeng_tile_hand_jade_glaze_texture() if is_standing_hand else null
 			if gloss_sheen_tex == null:
 				var porcelain_rim_tex := guofeng_tile_porcelain_rim_texture() if is_standing_hand else (guofeng_tile_lying_bevel_glaze_texture() if guofeng_tile_lying_bevel_glaze_texture() != null else guofeng_tile_porcelain_rim_texture())
@@ -23934,7 +23962,7 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 				gloss_sheen.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 				gloss_sheen.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 				gloss_sheen.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				gloss_sheen.modulate = Color(1.0, 1.0, 1.0, (0.86 if (highlighted or hint_badge == "摸") else 0.72) if is_standing_hand else 0.56)
+				gloss_sheen.modulate = Color(1.0, 1.0, 1.0, (0.86 if (highlighted or hint_badge == "摸") else 0.72) if is_standing_hand else (0.64 if lying_sheen_tex != null else 0.56))
 				gloss_sheen.set_anchors_preset(Control.PRESET_FULL_RECT)
 				gloss_sheen.offset_left = -bleed.x
 				gloss_sheen.offset_top = -bleed.y
@@ -23949,9 +23977,9 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 				hand_glaze.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 				hand_glaze.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 				hand_glaze.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				# 0% alpha over inner 82% glyph area; highlights top porcelain shoulder
-				# right beneath the deep imperial jade spine, subtly brighter on drawn tile.
-				hand_glaze.modulate = Color(1.0, 1.0, 1.0, 0.74 if hint_badge == "摸" else 0.48)
+				# 0% alpha over inner 82% glyph area; highlights top porcelain shoulder,
+				# left chamfer, and warm rosewood bottom bounce, brighter on drawn tile.
+				hand_glaze.modulate = Color(1.0, 1.0, 1.0, 0.72 if hint_badge == "摸" else 0.54)
 				hand_glaze.set_anchors_preset(Control.PRESET_FULL_RECT)
 				hand_glaze.offset_left = -bleed.x
 				hand_glaze.offset_top = -bleed.y

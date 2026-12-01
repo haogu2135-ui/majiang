@@ -178,7 +178,7 @@ func sync_wall_faces() -> void:
 				wall_continuous_shadow_rect.rotation = 0.0
 				wall_continuous_shadow_rect.size = Vector2(span_w, band_h)
 				wall_continuous_shadow_rect.pivot_offset = wall_continuous_shadow_rect.size * 0.5
-				wall_continuous_shadow_rect.position = Vector2(mid_x - span_w * 0.5 + 1.5, first_c.y - tile_size.y * 0.34)
+				wall_continuous_shadow_rect.position = Vector2(mid_x - span_w * 0.5 + 1.5, first_c.y - tile_size.y * 0.26)
 				wall_continuous_shadow_rect.modulate = Color(1.0, 1.0, 1.0, 0.72)
 			else:
 				var span_h := absf(last_c.y - first_c.y) + tile_size.y + double_extra_y + 10.0

@@ -219,6 +219,9 @@ const GPT_ILLUSTRATION_ASSET_PATHS := {
 	"tile_lying_bottom_lip_crease_gpt": "res://assets/illustrations/tile_lying_bottom_lip_crease_gpt.png",
 	"tile_opp_top_jade_sheen_gpt": "res://assets/illustrations/tile_opp_top_jade_sheen_gpt.png",
 	"tile_lifted_groove_void_gpt": "res://assets/illustrations/tile_lifted_groove_void_gpt.png",
+	"tile_hand_porcelain_bevel_gpt": "res://assets/illustrations/tile_hand_porcelain_bevel_gpt.png",
+	"tile_lying_porcelain_sheen_gpt": "res://assets/illustrations/tile_lying_porcelain_sheen_gpt.png",
+	"tile_meld_joint_ao_gpt": "res://assets/illustrations/tile_meld_joint_ao_gpt.png",
 	"seat_plaque_jade_lacquer_gpt": "res://assets/illustrations/seat_plaque_jade_lacquer_gpt.png",
 	"table_felt_ambient_vignette_gpt": "res://assets/illustrations/table_felt_ambient_vignette_gpt.png",
 	"claim_btn_cinnabar_lacquer_gpt": "res://assets/illustrations/claim_btn_cinnabar_lacquer_gpt.png",
@@ -5395,7 +5398,21 @@ func guofeng_tile_last_discard_liuli_halo_texture() -> Texture2D:
 
 
 func guofeng_tile_hand_jade_glaze_texture() -> Texture2D:
+	# Wave 21: unified hand-polished porcelain bevel catchlight + warm rosewood bounce
+	# replaces the previous top-shoulder glaze in place (zero extra nodes/overdraw).
+	var bevel := optional_gpt_illustration_texture("tile_hand_porcelain_bevel_gpt")
+	if bevel != null:
+		return bevel
 	return optional_gpt_illustration_texture("tile_hand_jade_glaze_gpt")
+
+
+# Wave 21: dedicated lying porcelain glaze sheen & interlocking meld joint crease.
+func guofeng_tile_lying_porcelain_sheen_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("tile_lying_porcelain_sheen_gpt")
+
+
+func guofeng_tile_meld_joint_ao_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("tile_meld_joint_ao_gpt")
 
 
 # Wave 20: warm sandalwood Xuan-paper contact shadow, river bottom lip crease,
