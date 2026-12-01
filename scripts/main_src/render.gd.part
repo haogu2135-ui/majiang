@@ -597,15 +597,17 @@ func sync_action_button_focus_art(button: Button, focused: bool) -> void:
 	var text_color := Color(0.12, 0.08, 0.03) if is_champagne_cta else (Color(0.97, 0.93, 0.78) if on_ink else Color(0.11, 0.23, 0.18))
 	var lacquer_face := face_key_meta in CLAIM_LACQUER_FACE_KEYS.values() and optional_gpt_illustration_texture(face_key_meta) != null
 	# Pending-claim focus inks the tablet (jade/cinnabar plate + ivory text); dock-group
-	# focus keeps the tablet and relies on the gold ring so paper-ink contracts hold.
+	# focus (e.g. ordinary play 自摸/暗杠/补杠) swaps ButtonFocusPlate to luminous ivory
+	# rosewood paper with dark forest ink so action_seats focus-paper contracts hold cleanly.
 	var lacquer_focus_plate := lacquer_face and focused and group == ""
+	var lacquer_group_paper_focus := lacquer_face and focused and group != ""
 	if lacquer_face:
 		var light_face := face_key_meta in CLAIM_LACQUER_LIGHT_FACE_KEYS
-		on_ink = lacquer_focus_plate or not light_face
+		on_ink = false if lacquer_group_paper_focus else (lacquer_focus_plate or not light_face)
 		if on_ink:
 			text_color = Color(0.99, 0.95, 0.84)
 		else:
-			text_color = Color(0.02, 0.11, 0.06)
+			text_color = Color(0.08, 0.18, 0.13) if lacquer_group_paper_focus else Color(0.02, 0.11, 0.06)
 		button.add_theme_font_override("font", ui_heading_font())
 	elif is_danger or (role == "win" and has_cinnabar_face):
 		if has_cinnabar_face:
@@ -647,18 +649,25 @@ func sync_action_button_focus_art(button: Button, focused: bool) -> void:
 	var focus_plate := button.get_node_or_null("ButtonFocusPlate") as TextureRect
 	if focus_plate != null and lacquer_face:
 		var lacquer_focus_key := face_key_meta
-		if lacquer_focus_plate:
+		if lacquer_group_paper_focus:
+			lacquer_focus_key = "hud_btn_ivory_rosewood_gpt" if optional_gpt_illustration_texture("hud_btn_ivory_rosewood_gpt") != null else "button_face_jiangnan_gpt"
+		elif lacquer_focus_plate:
 			lacquer_focus_key = "claim_btn_cinnabar_lacquer_gpt" if face_key_meta == "claim_btn_cinnabar_lacquer_gpt" else "claim_btn_jade_lacquer_gpt"
 		var lacquer_focus_source := optional_gpt_illustration_texture(lacquer_focus_key)
 		if lacquer_focus_source == null:
 			lacquer_focus_source = optional_gpt_illustration_texture(face_key_meta)
 		focus_plate.texture = lacquer_focus_source
-		configure_guofeng_button_slice(focus_plate, true, CLAIM_LACQUER_SLICE_MARGIN, CLAIM_LACQUER_SLICE_SCALE, lacquer_focus_source, true)
+		var focus_margin := 96 if lacquer_focus_key == "button_face_jiangnan_gpt" else CLAIM_LACQUER_SLICE_MARGIN
+		var focus_scale := 0.125 if lacquer_focus_key == "button_face_jiangnan_gpt" else (0.20 if lacquer_focus_key == "hud_btn_ivory_rosewood_gpt" else CLAIM_LACQUER_SLICE_SCALE)
+		configure_guofeng_button_slice(focus_plate, true, focus_margin, focus_scale, lacquer_focus_source, true)
 		apply_claim_lacquer_edge_filter(focus_plate)
 		var lacquer_focus_edges := focus_plate.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
 		if lacquer_focus_edges != null:
 			lacquer_focus_edges.self_modulate = Color.WHITE
 		focus_plate.modulate = Color(1.0, 1.0, 1.0, 1.0 if focused else 0.0)
+		var base_face := button.get_node_or_null("GptButtonFacePlate") as TextureRect
+		if base_face != null and focus_plate.get_index() < base_face.get_index():
+			button.move_child(focus_plate, base_face.get_index())
 	elif focus_plate != null:
 		var use_rosewood_reconnect_focus := button.name == "OnlineReconnectGameButton" and not high_contrast_enabled and optional_gpt_illustration_texture("hud_btn_ivory_rosewood_gpt") != null
 		var focus_key := "hud_btn_ivory_rosewood_gpt" if use_rosewood_reconnect_focus else ("button_face_jiangnan_gpt" if (group != "" or is_champagne_cta) else ("button_face_danger_cinnabar_gpt" if (is_danger or role == "win") and has_cinnabar_face else "button_face_jiangnan_active_gpt"))
