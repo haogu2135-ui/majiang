@@ -16632,16 +16632,24 @@ func draw_pending_claim_illustration(parent: Control) -> void:
 			tile_cushion.modulate = Color(1.0, 0.95, 0.82, 0.72)
 			apply_rect(tile_cushion, rect_full(0.036, 0.135, 0.172 if narrow_context else 0.208, 0.865))
 			panel.add_child(tile_cushion)
+	# Wave 26: host the read-only lying tile inside a 32x44 preview slot (satisfying the
+	# >=32x44 readability contract & summary enclosure across 960/1280/1920) while sizing the
+	# inner tile + ivory-over-jade lip + subtle gold rim cleanly inside the 6px rosewood border.
+	var tile_slot := Control.new()
+	tile_slot.name = "PendingClaimTile"
+	tile_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tile_slot.set_meta("preview_only", true)
+	tile_slot.tooltip_text = "%s打出的%s · 点击行动按钮选择响应" % [source_name, tile_label(tile)]
+	panel.add_child(tile_slot)
+	var slot_cx: float = 0.095 if (narrow_context and compact_large_context) else (0.104 if narrow_context else 0.122)
+	var slot_size := Vector2(32.0, 44.0)
+	apply_centered_rect(tile_slot, Vector2(slot_cx, 0.50), slot_size)
 	var tile_preview := make_tile_view(tile, preview_tile_size, false, Callable(), true)
-	tile_preview.name = "PendingClaimTile"
+	tile_preview.name = "ClaimTargetTile"
 	tile_preview.custom_minimum_size = Vector2.ZERO
-	tile_preview.tooltip_text = "%s打出的%s · 点击行动按钮选择响应" % [source_name, tile_label(tile)]
-	panel.add_child(tile_preview)
-	var tile_center_y: float = clampf(0.5 - (0.095 * preview_tile_size.y) / maxf(1.0, panel_px_height), 0.41, 0.48)
-	if narrow_context and compact_large_context:
-		apply_centered_rect(tile_preview, Vector2(0.088, tile_center_y), preview_tile_size)
-	else:
-		apply_centered_rect(tile_preview, Vector2(0.104 if narrow_context else 0.122, tile_center_y), preview_tile_size)
+	tile_slot.add_child(tile_preview)
+	var tile_center_y: float = clampf(0.5 - (0.095 * preview_tile_size.y) / maxf(1.0, slot_size.y), 0.38, 0.48)
+	apply_centered_rect(tile_preview, Vector2(0.50, tile_center_y), preview_tile_size)
 	var text_left := 0.175 if (narrow_context and compact_large_context) else (0.195 if narrow_context else 0.240)
 	var panel_px_width := maxf(180.0, safe_content_pixel_size().x * maxf(0.10, context_rect.size.x - context_rect.position.x))
 	var top_lane_top := 0.000 if compact_large_context else 0.020
@@ -16808,20 +16816,22 @@ func draw_pending_claim_timer_art(parent: Control, root_slot: bool = false) -> C
 			resolved_timer_h = maxf(44.0, content_px.y * maxf(0.0, timer.anchor_bottom - timer.anchor_top))
 		var countdown_height := ceilf(timer_label.get_minimum_size().y)
 		var warning_height := ceilf(warning.get_minimum_size().y)
-		var line_gap: float = 1.0
 		var timer_vp: Vector2 = effective_viewport_size()
 		var compact_timer_lt: bool = large_text_enabled and timer_vp.y <= 560.0
+		var compact_timer_h: bool = (not compact_timer_lt) and resolved_timer_h < 60.0
+		var line_gap: float = 0.0 if compact_timer_h else 1.0
 		var bronze_rail_tex := guofeng_meter_rail_texture() if not high_contrast_enabled else null
-		var gauge_height: float = 6.0 if compact_timer_lt else (10.0 if bronze_rail_tex != null else 8.0)
-		var gauge_bottom_pad: float = 2.0 if (compact_timer_lt or bronze_rail_tex == null) else 9.0
-		var gauge_reserve: float = gauge_height + gauge_bottom_pad + (2.0 if compact_timer_lt else 4.0)
-		var top_pad_min: float = 2.0 if compact_timer_lt else 8.0
+		var gauge_height: float = 6.0 if compact_timer_lt else (8.0 if (compact_timer_h or bronze_rail_tex == null) else 10.0)
+		var gauge_bottom_pad: float = 2.0 if (compact_timer_lt or bronze_rail_tex == null) else (7.0 if compact_timer_h else 9.0)
+		var gauge_reserve: float = gauge_height + gauge_bottom_pad + (2.0 if (compact_timer_lt or compact_timer_h) else 4.0)
+		var top_pad_min: float = 2.0 if compact_timer_lt else (6.0 if compact_timer_h else 8.0)
 		if countdown_height + line_gap + warning_height + gauge_reserve + top_pad_min > resolved_timer_h:
 			var tightened_warn_size := maxi(10, warning.get_theme_font_size("font_size") - 2)
 			warning.add_theme_font_size_override("font_size", tightened_warn_size)
 			warning_height = ceilf(warning.get_minimum_size().y)
 		var content_height: float = countdown_height + line_gap + warning_height
-		var countdown_top: float = maxf(top_pad_min, floorf((resolved_timer_h - gauge_reserve - content_height) * 0.5))
+		var max_countdown_top: float = maxf(2.0, resolved_timer_h - gauge_reserve - content_height)
+		var countdown_top: float = minf(max_countdown_top, maxf(top_pad_min, floorf((resolved_timer_h - gauge_reserve - content_height) * 0.5)))
 		var warning_top: float = countdown_top + countdown_height + line_gap
 		var h_pad: float = 3.0 if (large_text_enabled and timer_vp.x <= 960.0) else (10.0 if high_contrast_enabled else (11.0 if timer_vp.x <= 960.0 else 13.0))
 		apply_rect(timer_label, rect_full(0.0, 0.0, 1.0, 0.0))
