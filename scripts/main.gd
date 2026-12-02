@@ -27774,7 +27774,9 @@ func draw_last_discard_focus_marker(parent: Control, seat: int, table_size: Vect
 		corona.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		corona.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		corona.modulate = Color(1.0, 0.94, 0.78, 0.88)
-		apply_rect(corona, rect_full(-0.195, -0.170, 1.205, 1.185))
+		# Wave 28: tightened horizontal bloom (~1.7px/side at 1280px) so the golden liuli
+		# corona stays luminous around the latest discard without kissing adjacent river tiles.
+		apply_rect(corona, rect_full(-0.145, -0.160, 1.155, 1.175))
 		marker.add_child(corona)
 	var latest_gold_ring_tex := river_ring_tex if (river_ring_tex != null and not high_contrast_enabled) else optional_gpt_illustration_texture("focus_ring_gold_gpt")
 	if latest_gold_ring_tex != null:
@@ -27787,13 +27789,14 @@ func draw_last_discard_focus_marker(parent: Control, seat: int, table_size: Vect
 		ring.patch_margin_right = ring_margin
 		ring.patch_margin_top = ring_margin
 		ring.patch_margin_bottom = ring_margin
+		ring.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		ring.self_modulate = Color(1.0, 0.96, 0.80, 0.99) if latest_gold_ring_tex == river_ring_tex else Color(1.0, 0.92, 0.50, 0.99)
 		apply_rect(ring, rect_full(0.0, 0.0, 1.0, 1.0))
-		ring.offset_left = -4.5
-		ring.offset_top = -4.5
-		ring.offset_right = 4.5
-		ring.offset_bottom = 4.5
+		ring.offset_left = -3.8
+		ring.offset_top = -4.3
+		ring.offset_right = 3.8
+		ring.offset_bottom = 4.3
 		marker.add_child(ring)
 	else:
 		for edge_data in [
@@ -32139,7 +32142,9 @@ func draw_seat_flower_tiles(parent: Control, seat: int) -> bool:
 	strip.set_meta("score_status_clearance_px", 8.0)
 	strip.set_meta("overflow_policy", "short_flower_count_badge_before_score_status")
 	for i in range(visible_count):
+		tile_view_felt_cast_shadow = true
 		var tile_view = make_tile_view(str(flowers[i]), Vector2(20 if compact_seat_lane else 22, 29 if compact_seat_lane else 31), false, Callable())
+		tile_view_felt_cast_shadow = false
 		tile_view.name = "SeatFlowerTile_%d" % i
 		strip.add_child(tile_view)
 	if flowers.size() > visible_count:
@@ -37617,9 +37622,11 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 		var is_standing_hand := clickable or (size.y >= 64.0 and felt_cast_shadow)
 		var lying_body_tex: Texture2D = null if is_standing_hand else guofeng_tile_lying_body_texture()
 		var jade_body := guofeng_tile_standing_shell_texture() if is_standing_hand else (lying_body_tex if lying_body_tex != null else guofeng_tile_lying_block_texture())
-		# Wave 15 r2 + Wave 27: full thick ivory-over-jade side wall on green battle felt;
-		# refined sleek proportion (2.4-6.4px) on light Xuan-paper display tiles (settlement/rules).
-		var lying_band_px: float = (clampf(size.y * 0.19, 3.5, 10.0) if felt_cast_shadow else clampf(size.y * 0.135, 2.4, 6.4)) if lying_body_tex != null else 0.0
+		# Wave 15 r2 + Wave 27–28: full thick ivory-over-jade side wall on green battle felt;
+		# compact miniature felt proportion (3.2-5.0px) on small flower tiles (size.y <= 32px),
+		# and refined sleek proportion (2.4-6.4px) on light Xuan-paper display tiles.
+		var mini_felt_tile := felt_cast_shadow and not is_standing_hand and size.y <= 32.0
+		var lying_band_px: float = ((clampf(size.y * 0.160, 3.2, 5.0) if mini_felt_tile else clampf(size.y * 0.19, 3.5, 10.0)) if felt_cast_shadow else clampf(size.y * 0.135, 2.4, 6.4)) if lying_body_tex != null else 0.0
 		var standing_crest_px: float = clampf(size.y * 0.12, 6.0, 11.0) if is_standing_hand else 0.0
 		var external_body_shadow := tile_view_external_body_shadow
 		var lifted_shadow := guofeng_tile_lifted_cast_shadow_texture() if (is_standing_hand and highlighted) else null
@@ -37653,7 +37660,7 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 			contact_shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			contact_shadow.set_anchors_preset(Control.PRESET_FULL_RECT)
 			if using_soft_shadow:
-				contact_shadow.modulate = Color(1.0, 1.0, 1.0, 0.96 if lifted_shadow != null else (0.96 if lying_felt_shadow != null else (0.86 if paper_contact_shadow != null else ((0.96 if felt_cast_shadow else 0.84) if is_standing_hand else ((1.0 if felt_cast_shadow else 0.68) if lying_body_tex != null else (0.68 if not lightweight_static_tile else 0.62))))))
+				contact_shadow.modulate = Color(1.0, 1.0, 1.0, 0.96 if lifted_shadow != null else ((0.86 if mini_felt_tile else 0.96) if lying_felt_shadow != null else (0.86 if paper_contact_shadow != null else ((0.96 if felt_cast_shadow else 0.84) if is_standing_hand else ((1.0 if felt_cast_shadow else 0.68) if lying_body_tex != null else (0.68 if not lightweight_static_tile else 0.62))))))
 				if lifted_shadow != null:
 					var lifted_is_v2 := lifted_shadow == optional_gpt_illustration_texture("tile_lifted_cast_shadow_v2_gpt")
 					if lifted_is_v2:
@@ -37672,16 +37679,16 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 						contact_shadow.offset_right = bleed.x + sh_x * 1.15
 						contact_shadow.offset_bottom = bleed.y + sh_y * 1.45
 				elif lying_felt_shadow != null:
-					# Wave 17: felt-only contact crease + soft penumbra hugging the
-					# lower jade lip of river tiles and horizontal/vertical melds;
-					# settlement/rules light-paper tiles never set tile_view_felt_cast_shadow.
+					# Wave 17 + Wave 28: felt-only contact crease + soft penumbra hugging the
+					# lower jade lip of river tiles, melds, and miniature flower tiles (tighter
+					# horizontal spread on small separation=2 flower strips to avoid neighbor bleed).
 					var body_w: float = size.x + bleed.x * 2.0
 					var body_h: float = size.y + bleed.y * 2.0 + lying_band_px
 					contact_shadow.stretch_mode = TextureRect.STRETCH_SCALE
-					contact_shadow.offset_left = -bleed.x - body_w * 0.182
-					contact_shadow.offset_top = -bleed.y - body_h * 0.175
-					contact_shadow.offset_right = bleed.x + body_w * 0.200
-					contact_shadow.offset_bottom = bleed.y + lying_band_px + body_h * 0.215
+					contact_shadow.offset_left = -bleed.x - body_w * (0.135 if mini_felt_tile else 0.182)
+					contact_shadow.offset_top = -bleed.y - body_h * (0.135 if mini_felt_tile else 0.175)
+					contact_shadow.offset_right = bleed.x + body_w * (0.150 if mini_felt_tile else 0.200)
+					contact_shadow.offset_bottom = bleed.y + lying_band_px + body_h * (0.165 if mini_felt_tile else 0.215)
 				elif paper_contact_shadow != null:
 					# Wave 20 + Wave 27: tight warm sandalwood-brown contact shadow for light
 					# Xuan-paper display tiles (settlement, win detail, rules) — crisp on small
@@ -37731,7 +37738,7 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 				contact_shadow.offset_right = bleed.x + shadow_dx
 				contact_shadow.offset_bottom = bleed.y + shadow_dy
 			tile_body.add_child(contact_shadow)
-		if not external_body_shadow and felt_cast_shadow and not is_standing_hand and lying_band_px > 0.0:
+		if not external_body_shadow and felt_cast_shadow and not is_standing_hand and lying_band_px > 0.0 and not mini_felt_tile:
 			var lip_crease_tex := guofeng_tile_lying_bottom_lip_crease_texture()
 			if lip_crease_tex != null:
 				# Wave 20 + Wave 23: crisp deep-emerald contact crease directly beneath the lying

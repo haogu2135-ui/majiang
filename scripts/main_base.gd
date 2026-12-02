@@ -274,6 +274,7 @@ const GPT_ILLUSTRATION_ASSET_PATHS := {
 	"overall_daily_day7_gold_card_gpt": "res://assets/illustrations/overall_daily_day7_gold_card_gpt.png",
 	"overall_scrollbar_bronze_track_gpt": "res://assets/illustrations/overall_scrollbar_bronze_track_gpt.png",
 	"overall_focus_ring_carved_gpt": "res://assets/illustrations/overall_focus_ring_carved_gpt.png",
+	"overall_loading_tile_tray_gpt": "res://assets/illustrations/overall_loading_tile_tray_gpt.png",
 	"seat_active_jade_gold_glow_gpt": "res://assets/illustrations/seat_active_jade_gold_glow_gpt.png",
 	"hand_prompt_jade_ribbon_gpt": "res://assets/illustrations/hand_prompt_jade_ribbon_gpt.png",
 	"meld_inlay_feathered_mat_gpt": "res://assets/illustrations/meld_inlay_feathered_mat_gpt.png",
@@ -5437,6 +5438,9 @@ func guofeng_river_last_discard_ring_texture() -> Texture2D:
 
 func guofeng_loading_emblem_halo_texture() -> Texture2D:
 	if not high_contrast_enabled:
+		var w28_tray := optional_gpt_illustration_texture("overall_loading_tile_tray_gpt")
+		if w28_tray != null:
+			return w28_tray
 		var tray_tex := optional_gpt_illustration_texture("overall_loading_medallion_tray_gpt")
 		if tray_tex != null:
 			return tray_tex

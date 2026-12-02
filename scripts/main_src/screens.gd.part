@@ -242,9 +242,13 @@ func _show_achievements_screen_impl() -> void:
 	draw_achievements_dashboard_art(panel)
 	if not high_contrast_enabled:
 		add_guofeng_section_rule(panel, "AchievementsDashboardRule", rect_full(0.055, 0.104 if compact_ach else 0.101, 0.945, 0.114 if compact_ach else 0.111), 0.84)
-		var next_target_btn := panel.find_child("AchievementsNextTargetButton", true, false) as Control
+		var next_target_btn := panel.find_child("AchievementsNextTargetButton", true, false) as Button
 		if next_target_btn != null:
 			attach_guofeng_elevation_shadow(next_target_btn, "AchievementsNextDepth", Vector4(4.0, 2.0, 5.0, 7.0), 0.30, null, false, true)
+			var nt_face := next_target_btn.get_node_or_null("GptButtonFacePlate") as TextureRect
+			var nt_edges := nt_face.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect if nt_face != null else null
+			if nt_edges != null:
+				nt_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 
 	var scroll = ScrollContainer.new()
 	scroll.name = "AchievementsScroll"
@@ -372,6 +376,16 @@ func _show_achievements_screen_impl() -> void:
 				ped.modulate = Color.WHITE if unlocked_flag else Color(0.84, 0.84, 0.80, 0.72)
 				apply_rect(ped, rect_full(-0.14, -0.10, 1.14, 1.10))
 				medal_node.add_child(ped)
+			var ach_meter_rail := row.get_node_or_null("AchievementRowMeterRail_%s" % key_text) as TextureRect
+			if ach_meter_rail != null:
+				var ach_rail_edges := ach_meter_rail.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
+				if ach_rail_edges != null:
+					ach_rail_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+					ach_rail_edges.self_modulate = Color.WHITE
+				var ach_meter_fill := ach_meter_rail.get_node_or_null("AchievementRowMeterFill_%s" % key_text) as TextureRect
+				var ach_fill_edges := ach_meter_fill.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect if ach_meter_fill != null else null
+				if ach_fill_edges != null:
+					ach_fill_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		if unlocked_flag:
 			var seal_stamp := row.find_child("AchievementRowUnlockedSeal_%s" % key_text, true, false) as TextureRect
 			var seal_glyph := row.find_child("AchievementRowUnlockedGlyph_%s" % key_text, true, false) as Label
@@ -745,15 +759,18 @@ func _show_menu_impl() -> void:
 		tutorial_banner.offset_right = minf(learning_width, content_size.x * (0.965 - learning_left))
 		tutorial_banner.offset_top = learning_top
 		tutorial_banner.offset_bottom = learning_top + learning_height
-		if not high_contrast_enabled and apply_guofeng_silk_card_plate(tutorial_banner, 0.32, Color(1.0, 0.98, 0.93, 1.0), true):
+		if not high_contrast_enabled and apply_guofeng_silk_card_plate(tutorial_banner, 0.34, Color(1.0, 0.99, 0.94, 1.0), true):
 			pass
 		else:
 			var tutorial_frame_tex := optional_gpt_illustration_texture("guofeng_card_frame_gpt")
 			if tutorial_frame_tex != null:
 				configure_guofeng_button_slice(tutorial_banner, true, 104, 0.22, tutorial_frame_tex, true)
 		root_layer.add_child(tutorial_banner)
-		attach_guofeng_card_rosewood_rim(tutorial_banner, "MenuTutorialRosewoodRim", 16, 0.90)
-		attach_guofeng_elevation_shadow(tutorial_banner, "MenuTutorialBannerShadow", Vector4(12.0, 6.0, 14.0, 16.0), 0.48, root_layer, true, true)
+		attach_guofeng_card_rosewood_rim(tutorial_banner, "MenuTutorialRosewoodRim", 18, 0.96)
+		var tut_rim := tutorial_banner.get_node_or_null("MenuTutorialRosewoodRim") as Control
+		if tut_rim != null:
+			tut_rim.z_index = 1
+		attach_guofeng_elevation_shadow(tutorial_banner, "MenuTutorialBannerShadow", Vector4(12.0, 6.0, 14.0, 16.0), 0.50, root_layer, true, true)
 		if not high_contrast_enabled:
 			var tut_div_tex := guofeng_top_hud_vertical_divider_texture()
 			if tut_div_tex != null:
@@ -764,11 +781,11 @@ func _show_menu_impl() -> void:
 				tut_div.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 				tut_div.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 				tut_div.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				tut_div.modulate = Color(0.88, 0.76, 0.46, 0.72)
-				apply_rect(tut_div, rect_full(1.0, 0.18, 1.0, 0.82))
+				tut_div.modulate = Color(1.08, 0.98, 0.74, 0.90)
+				apply_rect(tut_div, rect_full(1.0, 0.16, 1.0, 0.84))
 				var tut_action_w_div: float = 108.0 if tutorial_step == TUTORIAL_STEP_NEW else 88.0
-				tut_div.offset_left = -(72.0 + 16.0 + tut_action_w_div + 12.0)
-				tut_div.offset_right = -(72.0 + 16.0 + tut_action_w_div + 4.0)
+				tut_div.offset_left = -(72.0 + 16.0 + tut_action_w_div + 16.0)
+				tut_div.offset_right = -(72.0 + 16.0 + tut_action_w_div + 0.0)
 				tutorial_banner.add_child(tut_div)
 		tutorial_banner.set_meta("message_slot", "menu_tutorial_status_before_cards")
 		tutorial_banner.set_meta("status_owner", "MenuTutorialEntryStatus")
@@ -1776,18 +1793,23 @@ func refresh_online_lobby_action_states() -> void:
 		start_button.modulate = Color.WHITE
 		sync_guofeng_button_face_state(start_button)
 	if not high_contrast_enabled:
-		for lobby_btn_variant in [connect_button, create_button, join_button, chat_button, start_button]:
+		var latest_log_button = find_control.call("OnlineLobbyLogLatestButton") as Button
+		for lobby_btn_variant in [connect_button, create_button, join_button, chat_button, start_button, latest_log_button]:
 			var lobby_btn := lobby_btn_variant as Button
 			if lobby_btn == null or not is_instance_valid(lobby_btn):
 				continue
 			var btn_face := lobby_btn.get_node_or_null("GptButtonFacePlate") as TextureRect
 			var btn_edges: NinePatchRect = btn_face.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect if btn_face != null else null
+			if btn_edges != null:
+				btn_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 			if lobby_btn.disabled:
+				if btn_face != null:
+					btn_face.modulate = Color.WHITE
 				if btn_edges != null and btn_edges.visible:
-					btn_edges.self_modulate = Color(0.88, 0.85, 0.80, 0.72)
+					btn_edges.self_modulate = Color(1.03, 1.02, 0.99, 0.94)
 				elif btn_face != null:
-					btn_face.self_modulate = Color(0.88, 0.85, 0.80, 0.72)
-				lobby_btn.add_theme_color_override("font_disabled_color", Color(0.20, 0.25, 0.22, 0.92))
+					btn_face.self_modulate = Color(1.03, 1.02, 0.99, 0.94)
+				lobby_btn.add_theme_color_override("font_disabled_color", Color(0.30, 0.22, 0.15))
 			else:
 				if btn_edges != null and btn_edges.visible:
 					btn_edges.self_modulate = Color.WHITE
@@ -1820,7 +1842,7 @@ func refresh_online_lobby_action_states() -> void:
 		set_dynamic_label_text(form_feedback, feedback_text, "联机大厅字段校验与下一步提示：" + feedback_text)
 		if error_feedback:
 			form_feedback.set_meta("preserve_semantic_color", true)
-			form_feedback.add_theme_color_override("font_color", Color(0.62, 0.14, 0.10))
+			form_feedback.add_theme_color_override("font_color", Color(0.50, 0.10, 0.08))
 		else:
 			form_feedback.set_meta("preserve_semantic_color", false)
 			style_guofeng_label(form_feedback)
@@ -8658,7 +8680,7 @@ func show_exit_confirm() -> void:
 		var exit_edges: NinePatchRect = exit_frame_host.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
 		if exit_edges != null:
 			exit_edges.draw_center = false
-			exit_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			exit_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 			exit_edges.self_modulate = Color.WHITE if exit_w17_frame != null else (Color(0.96, 0.91, 0.78, 1.0) if high_contrast_enabled else Color(0.95, 0.90, 0.80, 0.94))
 	attach_guofeng_header_scroll_band(dialog, "ExitConfirmHeaderScrollBand", 0.252)
 	dialog.set_meta("viewport_snapshot", exit_viewport)
@@ -8697,6 +8719,7 @@ func show_exit_confirm() -> void:
 		dialog.add_child(exit_folio)
 		if not apply_guofeng_silk_card_plate(exit_folio, 0.30, Color(1.0, 0.99, 0.95, 0.96)):
 			exit_folio.queue_free()
+		add_guofeng_section_rule(dialog, "ExitConfirmFooterRule", rect_full(0.10, 0.668, 0.90, 0.680), 0.84)
 
 	# 提示文本
 	var message = "是否暂离当前牌局？\n下次进入可随时续局。"
@@ -8789,13 +8812,18 @@ func show_exit_confirm() -> void:
 		var exit_face: TextureRect = exit_btn.get_node_or_null("GptButtonFacePlate") as TextureRect
 		var exit_face_edges: NinePatchRect = exit_face.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect if exit_face != null else null
 		if exit_face_edges != null and exit_face_edges.visible:
-			exit_face_edges.self_modulate = Color(0.94, 0.86, 0.80, 1.0)
+			exit_face_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+			exit_face_edges.self_modulate = Color(1.0, 0.98, 0.95, 1.0)
 		elif exit_face != null:
-			exit_face.self_modulate = Color(0.94, 0.86, 0.80, 1.0)
-	exit_btn.add_theme_color_override("font_color", Color(0.50, 0.15, 0.11))
-	exit_btn.add_theme_color_override("font_hover_color", Color(0.58, 0.13, 0.09))
-	exit_btn.add_theme_color_override("font_focus_color", Color(0.50, 0.15, 0.11))
-	exit_btn.add_theme_color_override("font_pressed_color", Color(0.42, 0.12, 0.09))
+			exit_face.self_modulate = Color(1.0, 0.98, 0.95, 1.0)
+		attach_guofeng_card_rosewood_rim(exit_btn, "ExitLeaveCinnabarRim", 14, 0.90)
+		var exit_leave_rim := exit_btn.get_node_or_null("ExitLeaveCinnabarRim") as Control
+		if exit_leave_rim != null:
+			exit_leave_rim.modulate = Color(0.94, 0.42, 0.34, 0.94)
+	exit_btn.add_theme_color_override("font_color", Color(0.50, 0.10, 0.08))
+	exit_btn.add_theme_color_override("font_hover_color", Color(0.56, 0.09, 0.07))
+	exit_btn.add_theme_color_override("font_focus_color", Color(0.50, 0.10, 0.08))
+	exit_btn.add_theme_color_override("font_pressed_color", Color(0.42, 0.08, 0.06))
 	button_row.add_child(exit_btn)
 	continue_btn.focus_neighbor_left = exit_btn.get_path()
 	continue_btn.focus_neighbor_right = exit_btn.get_path()
@@ -8925,8 +8953,34 @@ func show_loading_screen(view_state: Dictionary = {}) -> void:
 	style_guofeng_label(subtitle)
 	subtitle.add_theme_color_override("font_color", Color(0.14, 0.23, 0.19))
 	subtitle.set_meta("preserve_semantic_color", true)
+	if not high_contrast_enabled:
+		add_guofeng_section_rule(center_panel, "LoadingSubtitleRule", rect_full(0.22, 0.336, 0.78, 0.348), 0.78)
 	var loading_shuffle_art := draw_loading_shuffle_art(center_panel)
+	if loading_shuffle_art != null and not high_contrast_enabled:
+		var tray_mat := loading_shuffle_art.get_node_or_null("LoadingShuffleSilkMat") as TextureRect
+		if tray_mat != null:
+			tray_mat.modulate = Color(1.0, 1.0, 1.0, 0.98)
+			tray_mat.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+			attach_guofeng_elevation_shadow(tray_mat, "LoadingTrayDepth", Vector4(10.0, 5.0, 12.0, 14.0), 0.42, null, false, true)
 	var loading_progress_art := draw_loading_progress_feedback(center_panel, float(loading_view_state.get("progress_ratio", -1.0)))
+	if loading_progress_art != null and not high_contrast_enabled:
+		var lp_lbl := loading_progress_art.get_node_or_null("LoadingProgressStatusLabel") as Control
+		if lp_lbl != null:
+			apply_rect(lp_lbl, rect_full(0.0, -0.06, 1.0, 0.50))
+		var lp_route := loading_progress_art.get_node_or_null("LoadingProgressRoute") as TextureRect
+		if lp_route != null:
+			lp_route.anchor_top = 0.86
+			lp_route.anchor_bottom = 0.86
+			lp_route.offset_top = -9.0
+			lp_route.offset_bottom = 9.0
+			var lp_edges := lp_route.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
+			if lp_edges != null:
+				lp_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+				lp_edges.self_modulate = Color.WHITE
+			var lp_fill := lp_route.get_node_or_null("LoadingProgressFill") as TextureRect
+			var lp_fill_edges := lp_fill.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect if lp_fill != null else null
+			if lp_fill_edges != null:
+				lp_fill_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	if loading_error:
 		loading_shuffle_art.visible = false
 		loading_progress_art.visible = false

@@ -669,16 +669,16 @@ func sync_action_button_focus_art(button: Button, focused: bool) -> void:
 		if base_face != null and focus_plate.get_index() < base_face.get_index():
 			button.move_child(focus_plate, base_face.get_index())
 	elif focus_plate != null:
-		var use_rosewood_reconnect_focus := button.name == "OnlineReconnectGameButton" and not high_contrast_enabled and optional_gpt_illustration_texture("hud_btn_ivory_rosewood_gpt") != null
-		var focus_key := "hud_btn_ivory_rosewood_gpt" if use_rosewood_reconnect_focus else ("button_face_jiangnan_gpt" if (group != "" or is_champagne_cta) else ("button_face_danger_cinnabar_gpt" if (is_danger or role == "win") and has_cinnabar_face else "button_face_jiangnan_active_gpt"))
+		var use_rosewood_group_focus: bool = (group != "" or button.name == "OnlineReconnectGameButton") and not high_contrast_enabled and optional_gpt_illustration_texture("hud_btn_ivory_rosewood_gpt") != null
+		var focus_key := "hud_btn_ivory_rosewood_gpt" if use_rosewood_group_focus else ("button_face_jiangnan_gpt" if (group != "" or is_champagne_cta) else ("button_face_danger_cinnabar_gpt" if (is_danger or role == "win") and has_cinnabar_face else "button_face_jiangnan_active_gpt"))
 		var source := optional_gpt_illustration_texture(focus_key)
 		if source == null and focus_key == "button_face_jiangnan_active_gpt":
 			focus_key = "battle_ink_plaque_20261112"
 			source = optional_gpt_illustration_texture(focus_key)
 		if source != null:
 			focus_plate.texture = source
-			if use_rosewood_reconnect_focus:
-				configure_guofeng_button_slice(focus_plate, true, CLAIM_LACQUER_SLICE_MARGIN, CLAIM_LACQUER_SLICE_SCALE, source, false)
+			if use_rosewood_group_focus:
+				configure_guofeng_button_slice(focus_plate, true, CLAIM_LACQUER_SLICE_MARGIN, 0.20, source, false)
 				apply_claim_lacquer_edge_filter(focus_plate)
 			elif focus_key == "battle_ink_plaque_20261112":
 				configure_guofeng_button_slice(focus_plate, true, 32, 0.25)
@@ -850,18 +850,31 @@ func prepare_normal_action_groups() -> void:
 					face.self_modulate = Color.WHITE
 					configure_guofeng_button_slice(face, false)
 			elif group == "advice":
-				var paper_tex := optional_gpt_illustration_texture("button_face_jiangnan_gpt")
+				var advice_ivory_tex: Texture2D = optional_gpt_illustration_texture("hud_btn_ivory_rosewood_gpt") if not high_contrast_enabled else null
+				var paper_tex := advice_ivory_tex if advice_ivory_tex != null else optional_gpt_illustration_texture("button_face_jiangnan_gpt")
 				if paper_tex != null:
 					face.visible = true
-					button.set_meta("guofeng_button_face_key", "button_face_jiangnan_gpt")
-					face.texture = paper_tex
+					face.modulate = Color.WHITE
+					face.self_modulate = Color.WHITE
 					var is_primary_advice := button.name == "RecommendedDiscardButton"
-					var advice_tint := Color(1.00, 0.95, 0.78) if is_primary_advice else Color(0.86, 0.88, 0.82)
-					face.self_modulate = advice_tint
-					configure_guofeng_button_slice(face, true, 96, 0.125, paper_tex, false)
-					var advice_edges := face.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
-					if advice_edges != null:
-						advice_edges.self_modulate = advice_tint
+					if advice_ivory_tex != null:
+						# Wave 28: sculpted ivory-rosewood advice plaques with subtle gilt warmth on primary recommendation.
+						button.set_meta("guofeng_button_face_key", "hud_btn_ivory_rosewood_gpt")
+						face.texture = advice_ivory_tex
+						configure_guofeng_button_slice(face, true, CLAIM_LACQUER_SLICE_MARGIN, 0.20, advice_ivory_tex, false)
+						apply_claim_lacquer_edge_filter(face)
+						var advice_edges := face.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
+						if advice_edges != null:
+							advice_edges.self_modulate = Color(1.03, 0.96, 0.80, 1.0) if is_primary_advice else Color(0.96, 0.96, 0.93, 1.0)
+					else:
+						button.set_meta("guofeng_button_face_key", "button_face_jiangnan_gpt")
+						face.texture = paper_tex
+						var advice_tint := Color(1.00, 0.95, 0.78) if is_primary_advice else Color(0.86, 0.88, 0.82)
+						face.self_modulate = advice_tint
+						configure_guofeng_button_slice(face, true, 96, 0.125, paper_tex, false)
+						var advice_edges := face.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
+						if advice_edges != null:
+							advice_edges.self_modulate = advice_tint
 					if is_primary_advice and effective_viewport_size().y > 560.0:
 						var advice_pad := StyleBoxEmpty.new()
 						advice_pad.set_content_margin(SIDE_LEFT, 10)
@@ -873,8 +886,21 @@ func prepare_normal_action_groups() -> void:
 				else:
 					face.visible = false
 			else:
+				var tools_slate_tex: Texture2D = optional_gpt_illustration_texture("claim_btn_ink_slate_gpt") if not high_contrast_enabled else null
 				var active_tex := optional_gpt_illustration_texture("button_face_jiangnan_active_gpt")
-				if active_tex != null:
+				if tools_slate_tex != null:
+					# Wave 28: sculpted ink-slate lacquer plaque on ordinary-play tool buttons (e.g. 提示).
+					face.visible = true
+					button.set_meta("guofeng_button_face_key", "claim_btn_ink_slate_gpt")
+					face.texture = tools_slate_tex
+					face.modulate = Color.WHITE
+					face.self_modulate = Color.WHITE
+					configure_guofeng_button_slice(face, true, CLAIM_LACQUER_SLICE_MARGIN, CLAIM_LACQUER_SLICE_SCALE, tools_slate_tex, false)
+					apply_claim_lacquer_edge_filter(face)
+					var tools_edges := face.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
+					if tools_edges != null:
+						tools_edges.self_modulate = Color.WHITE
+				elif active_tex != null:
 					face.visible = true
 					button.set_meta("guofeng_button_face_key", "button_face_jiangnan_active_gpt")
 					face.texture = active_tex
@@ -1106,6 +1132,7 @@ func draw_action_intent_dock(parent: Control, count: int, force_icon_fallback :=
 		intent = make_gpt_plate_rect(intent_rect, Color.WHITE, intent_key)
 		intent.self_modulate = Color.WHITE
 		configure_guofeng_button_slice(intent, true, 40 if intent_key == "table_log_dark_jade_gpt" else 32, 0.18, dark_jade_tex, false)
+		apply_claim_lacquer_edge_filter(intent)
 	else:
 		intent = make_gpt_center_crop_plate_rect(intent_rect, Color.WHITE, "menu_card_readable_gpt", 0.65)
 		intent.self_modulate = Color.WHITE
@@ -1157,16 +1184,39 @@ func draw_action_intent_dock(parent: Control, count: int, force_icon_fallback :=
 	var intent_detail := online_recovery_detail_text() if disconnected else intent_text
 	if mode == "offline" and can_self_discard():
 		intent_detail = "当前轮到你出牌：请点击下方手牌出牌；更多菜单提供牌桌工具"
+	var intent_text_left: float = 0.045
+	if disconnected and not high_contrast_enabled:
+		var alert_crest_tex := guofeng_battle_action_call_seal_texture()
+		if alert_crest_tex != null:
+			var alert_crest := TextureRect.new()
+			alert_crest.name = "ActionIntentAlertCrest"
+			alert_crest.texture = alert_crest_tex
+			alert_crest.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			alert_crest.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			alert_crest.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+			alert_crest.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			alert_crest.modulate = Color(1.0, 1.0, 1.0, 0.96)
+			apply_rect(alert_crest, rect_full(0.036, 0.50, 0.036, 0.50))
+			alert_crest.offset_left = 0.0
+			alert_crest.offset_right = 12.0
+			alert_crest.offset_top = -6.0
+			alert_crest.offset_bottom = 6.0
+			intent.add_child(alert_crest)
+			intent_text_left = 0.105
 	var text := make_label(intent, intent_text, intent_fs, ink, false)
 	text.name = "ActionIntentText"
 	text.set_meta("ui_action_status_priority", priority)
 	style_guofeng_label(text, use_dark_intent)
-	text.add_theme_color_override("font_color", ink)
+	if disconnected and not high_contrast_enabled:
+		text.add_theme_font_override("font", ui_heading_font())
+		text.add_theme_color_override("font_color", Color(1.0, 0.96, 0.84, 1.0))
+	else:
+		text.add_theme_color_override("font_color", ink)
 	var text_right := 0.955 if (disconnected or count == 0) else 0.780
-	apply_rect(text, rect_full(0.045, 0.0, text_right, 1.0))
+	apply_rect(text, rect_full(intent_text_left, 0.0, text_right, 1.0))
 	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	var intent_lane_px := maxf(48.0, (intent_rect.size.x - intent_rect.position.x) * intent_content.x * (text_right - 0.045) - 6.0)
+	var intent_lane_px := maxf(48.0, (intent_rect.size.x - intent_rect.position.x) * intent_content.x * (text_right - intent_text_left) - 6.0)
 	fit_label_font_size(text, intent_lane_px, accessibility_font_size(intent_fs), 9)
 	configure_clipped_label(text)
 	set_ui_full_text(text, intent_detail, "当前行动提示")
@@ -1241,23 +1291,36 @@ func draw_actions(parent: Control) -> void:
 		var reconnect_button := make_action_button(str(recovery_model.get("button_text", "立即重连")), Color(0.36, 0.62, 0.72), Callable(self, "reconnect_online_game"))
 		reconnect_button.name = "OnlineReconnectGameButton"
 		var reconnect_face := reconnect_button.get_node_or_null("GptButtonFacePlate") as TextureRect
+		var rec_jade_tex: Texture2D = optional_gpt_illustration_texture("claim_btn_jade_lacquer_gpt") if not high_contrast_enabled else null
 		if reconnect_face != null:
-			var rec_carved_tex := optional_gpt_illustration_texture("hud_btn_ivory_rosewood_gpt") if not high_contrast_enabled else null
-			var rec_tex := rec_carved_tex if rec_carved_tex != null else optional_gpt_illustration_texture("button_face_jiangnan_gpt")
-			if rec_tex != null:
-				reconnect_face.texture = rec_tex
-				if rec_carved_tex != null:
-					configure_guofeng_button_slice(reconnect_face, true, CLAIM_LACQUER_SLICE_MARGIN, CLAIM_LACQUER_SLICE_SCALE, rec_carved_tex, false)
-					apply_claim_lacquer_edge_filter(reconnect_face)
-				else:
-					configure_guofeng_button_slice(reconnect_face, true, 96, 0.125, rec_tex, false)
-			var rec_edges := reconnect_face.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
-			if rec_edges != null:
-				rec_edges.self_modulate = Color(1.0, 0.94, 0.74, 1.0)
+			if rec_jade_tex != null:
+				# Wave 28: imperial emerald-jade lacquer primary recovery CTA matching Song settlement/claim docks.
+				reconnect_button.set_meta("guofeng_button_face_key", "claim_btn_jade_lacquer_gpt")
+				reconnect_face.texture = rec_jade_tex
+				reconnect_face.modulate = Color.WHITE
+				reconnect_face.self_modulate = Color.WHITE
+				configure_guofeng_button_slice(reconnect_face, true, CLAIM_LACQUER_SLICE_MARGIN, CLAIM_LACQUER_SLICE_SCALE, rec_jade_tex, false)
+				apply_claim_lacquer_edge_filter(reconnect_face)
+				var rec_jade_edges := reconnect_face.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
+				if rec_jade_edges != null:
+					rec_jade_edges.self_modulate = Color.WHITE
 			else:
-				reconnect_face.self_modulate = Color(1.0, 0.94, 0.74, 1.0)
-		for state in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color"]:
-			reconnect_button.add_theme_color_override(state, Color(0.10, 0.19, 0.13))
+				var rec_tex := optional_gpt_illustration_texture("button_face_jiangnan_gpt")
+				if rec_tex != null:
+					reconnect_face.texture = rec_tex
+					configure_guofeng_button_slice(reconnect_face, true, 96, 0.125, rec_tex, false)
+				var rec_edges := reconnect_face.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
+				if rec_edges != null:
+					rec_edges.self_modulate = Color(1.0, 0.94, 0.74, 1.0)
+				else:
+					reconnect_face.self_modulate = Color(1.0, 0.94, 0.74, 1.0)
+		if rec_jade_tex != null:
+			reconnect_button.add_theme_font_override("font", ui_heading_font())
+			for state in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color"]:
+				reconnect_button.add_theme_color_override(state, Color(0.99, 0.95, 0.84))
+		else:
+			for state in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color"]:
+				reconnect_button.add_theme_color_override(state, Color(0.10, 0.19, 0.13))
 		if action_viewport_size.x >= 1600.0:
 			reconnect_button.add_theme_font_size_override("font_size", guofeng_modal_font_size(14, action_viewport_size, 1.22))
 		reconnect_button.disabled = reconnecting
@@ -1289,20 +1352,24 @@ func draw_actions(parent: Control) -> void:
 		lobby_button.name = "OnlineDisconnectedLobbyButton"
 		var lobby_face := lobby_button.get_node_or_null("GptButtonFacePlate") as TextureRect
 		if lobby_face != null:
-			var lobby_slate_tex := optional_gpt_illustration_texture("claim_btn_ink_slate_gpt") if not high_contrast_enabled else null
-			if lobby_slate_tex != null:
-				lobby_button.set_meta("guofeng_button_face_key", "claim_btn_ink_slate_gpt")
-				lobby_face.texture = lobby_slate_tex
+			var lobby_ivory_tex: Texture2D = optional_gpt_illustration_texture("hud_btn_ivory_rosewood_gpt") if not high_contrast_enabled else null
+			if lobby_ivory_tex != null:
+				# Wave 28: sculpted ivory-rosewood secondary plaque matching settlement & top HUD buttons.
+				lobby_button.set_meta("guofeng_button_face_key", "hud_btn_ivory_rosewood_gpt")
+				lobby_face.texture = lobby_ivory_tex
+				lobby_face.modulate = Color.WHITE
 				lobby_face.self_modulate = Color.WHITE
-				configure_guofeng_button_slice(lobby_face, true, CLAIM_LACQUER_SLICE_MARGIN, CLAIM_LACQUER_SLICE_SCALE, lobby_slate_tex, true)
+				configure_guofeng_button_slice(lobby_face, true, CLAIM_LACQUER_SLICE_MARGIN, 0.20, lobby_ivory_tex, false)
 				apply_claim_lacquer_edge_filter(lobby_face)
-				var lobby_slate_edges := lobby_face.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
-				if lobby_slate_edges != null:
-					lobby_slate_edges.self_modulate = Color.WHITE
-				var lobby_ivory := Color(0.97, 0.94, 0.84)
-				lobby_button.set_meta("guofeng_button_font_color", lobby_ivory)
-				for state in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color", "font_hover_pressed_color"]:
-					lobby_button.add_theme_color_override(state, lobby_ivory)
+				var lobby_ivory_edges := lobby_face.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
+				if lobby_ivory_edges != null:
+					lobby_ivory_edges.self_modulate = Color(0.99, 0.97, 0.93, 1.0)
+				var lobby_ink := Color(0.11, 0.19, 0.14)
+				lobby_button.set_meta("guofeng_button_font_color", lobby_ink)
+				lobby_button.add_theme_color_override("font_color", lobby_ink)
+				lobby_button.add_theme_color_override("font_hover_color", Color(0.08, 0.15, 0.11))
+				lobby_button.add_theme_color_override("font_pressed_color", Color(0.08, 0.15, 0.11))
+				lobby_button.add_theme_color_override("font_focus_color", Color(0.97, 0.93, 0.78))
 			else:
 				lobby_face.self_modulate = Color(0.76, 0.78, 0.74, 0.92)
 				var lobby_edges := lobby_face.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
@@ -12164,9 +12231,18 @@ func draw_discard_river_owner_overlay(parent: Control, seat: int, zone_rect: Rec
 		if archive_face != null and archive_plaque_tex != null:
 			archive_face.texture = archive_plaque_tex
 			if archive_mini_jade_tex != null:
-				configure_guofeng_button_slice(archive_face, true, 36, 0.28, archive_mini_jade_tex, true)
+				# Wave 28: pure 9-slice carved mini jade plaque (keep_plate_texture=false prevents double-rim blur)
+				# with lifted antique-gold rim sheen + crisp elevation shadow so pagers pop off the felt.
+				archive_button.set_meta("guofeng_button_face_key", "mini_jade_plaque_btn_gpt")
+				configure_guofeng_button_slice(archive_face, true, 34, 0.34, archive_mini_jade_tex, false)
 				apply_claim_lacquer_edge_filter(archive_face)
 				archive_face.modulate = Color.WHITE
+				archive_face.self_modulate = Color.WHITE
+				var archive_mini_edges := archive_face.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
+				if archive_mini_edges != null:
+					archive_mini_edges.self_modulate = Color(1.16, 1.18, 1.10, 1.0)
+				if archive_button.get_node_or_null("RiverPagerDepth_%d" % seat) == null:
+					attach_guofeng_elevation_shadow(archive_button, "RiverPagerDepth_%d" % seat, Vector4(5.0, 3.0, 6.0, 7.0), 0.40, null, false, true)
 			else:
 				configure_guofeng_button_slice(archive_face, true, 32, 0.20)
 				archive_face.self_modulate = Color(0.80, 0.94, 0.86, 0.98)
@@ -14478,7 +14554,9 @@ func draw_last_discard_focus_marker(parent: Control, seat: int, table_size: Vect
 		corona.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		corona.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		corona.modulate = Color(1.0, 0.94, 0.78, 0.88)
-		apply_rect(corona, rect_full(-0.195, -0.170, 1.205, 1.185))
+		# Wave 28: tightened horizontal bloom (~1.7px/side at 1280px) so the golden liuli
+		# corona stays luminous around the latest discard without kissing adjacent river tiles.
+		apply_rect(corona, rect_full(-0.145, -0.160, 1.155, 1.175))
 		marker.add_child(corona)
 	var latest_gold_ring_tex := river_ring_tex if (river_ring_tex != null and not high_contrast_enabled) else optional_gpt_illustration_texture("focus_ring_gold_gpt")
 	if latest_gold_ring_tex != null:
@@ -14491,13 +14569,14 @@ func draw_last_discard_focus_marker(parent: Control, seat: int, table_size: Vect
 		ring.patch_margin_right = ring_margin
 		ring.patch_margin_top = ring_margin
 		ring.patch_margin_bottom = ring_margin
+		ring.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		ring.self_modulate = Color(1.0, 0.96, 0.80, 0.99) if latest_gold_ring_tex == river_ring_tex else Color(1.0, 0.92, 0.50, 0.99)
 		apply_rect(ring, rect_full(0.0, 0.0, 1.0, 1.0))
-		ring.offset_left = -4.5
-		ring.offset_top = -4.5
-		ring.offset_right = 4.5
-		ring.offset_bottom = 4.5
+		ring.offset_left = -3.8
+		ring.offset_top = -4.3
+		ring.offset_right = 3.8
+		ring.offset_bottom = 4.3
 		marker.add_child(ring)
 	else:
 		for edge_data in [
@@ -15296,9 +15375,17 @@ func draw_melds(parent: Control, render_context: Dictionary = {}) -> void:
 			if page_face != null and meld_plaque_tex != null:
 				page_face.texture = meld_plaque_tex
 				if meld_mini_jade_tex != null:
-					configure_guofeng_button_slice(page_face, true, 36, 0.28, meld_mini_jade_tex, true)
+					# Wave 28: pure 9-slice carved mini jade plaque (keep_plate_texture=false) + lifted gilt sheen + soft shadow.
+					page_button.set_meta("guofeng_button_face_key", "mini_jade_plaque_btn_gpt")
+					configure_guofeng_button_slice(page_face, true, 34, 0.34, meld_mini_jade_tex, false)
 					apply_claim_lacquer_edge_filter(page_face)
 					page_face.modulate = Color.WHITE
+					page_face.self_modulate = Color.WHITE
+					var meld_mini_edges := page_face.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
+					if meld_mini_edges != null:
+						meld_mini_edges.self_modulate = Color(1.16, 1.18, 1.10, 1.0)
+					if page_button.get_node_or_null("MeldPagerDepth_%d" % seat) == null:
+						attach_guofeng_elevation_shadow(page_button, "MeldPagerDepth_%d" % seat, Vector4(5.0, 3.0, 6.0, 7.0), 0.40, null, false, true)
 				else:
 					configure_guofeng_button_slice(page_face, true, 32, 0.20)
 					page_face.self_modulate = Color(0.84, 0.95, 0.88, 0.98)
@@ -18843,7 +18930,9 @@ func draw_seat_flower_tiles(parent: Control, seat: int) -> bool:
 	strip.set_meta("score_status_clearance_px", 8.0)
 	strip.set_meta("overflow_policy", "short_flower_count_badge_before_score_status")
 	for i in range(visible_count):
+		tile_view_felt_cast_shadow = true
 		var tile_view = make_tile_view(str(flowers[i]), Vector2(20 if compact_seat_lane else 22, 29 if compact_seat_lane else 31), false, Callable())
+		tile_view_felt_cast_shadow = false
 		tile_view.name = "SeatFlowerTile_%d" % i
 		strip.add_child(tile_view)
 	if flowers.size() > visible_count:
@@ -24321,9 +24410,11 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 		var is_standing_hand := clickable or (size.y >= 64.0 and felt_cast_shadow)
 		var lying_body_tex: Texture2D = null if is_standing_hand else guofeng_tile_lying_body_texture()
 		var jade_body := guofeng_tile_standing_shell_texture() if is_standing_hand else (lying_body_tex if lying_body_tex != null else guofeng_tile_lying_block_texture())
-		# Wave 15 r2 + Wave 27: full thick ivory-over-jade side wall on green battle felt;
-		# refined sleek proportion (2.4-6.4px) on light Xuan-paper display tiles (settlement/rules).
-		var lying_band_px: float = (clampf(size.y * 0.19, 3.5, 10.0) if felt_cast_shadow else clampf(size.y * 0.135, 2.4, 6.4)) if lying_body_tex != null else 0.0
+		# Wave 15 r2 + Wave 27–28: full thick ivory-over-jade side wall on green battle felt;
+		# compact miniature felt proportion (3.2-5.0px) on small flower tiles (size.y <= 32px),
+		# and refined sleek proportion (2.4-6.4px) on light Xuan-paper display tiles.
+		var mini_felt_tile := felt_cast_shadow and not is_standing_hand and size.y <= 32.0
+		var lying_band_px: float = ((clampf(size.y * 0.160, 3.2, 5.0) if mini_felt_tile else clampf(size.y * 0.19, 3.5, 10.0)) if felt_cast_shadow else clampf(size.y * 0.135, 2.4, 6.4)) if lying_body_tex != null else 0.0
 		var standing_crest_px: float = clampf(size.y * 0.12, 6.0, 11.0) if is_standing_hand else 0.0
 		var external_body_shadow := tile_view_external_body_shadow
 		var lifted_shadow := guofeng_tile_lifted_cast_shadow_texture() if (is_standing_hand and highlighted) else null
@@ -24357,7 +24448,7 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 			contact_shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			contact_shadow.set_anchors_preset(Control.PRESET_FULL_RECT)
 			if using_soft_shadow:
-				contact_shadow.modulate = Color(1.0, 1.0, 1.0, 0.96 if lifted_shadow != null else (0.96 if lying_felt_shadow != null else (0.86 if paper_contact_shadow != null else ((0.96 if felt_cast_shadow else 0.84) if is_standing_hand else ((1.0 if felt_cast_shadow else 0.68) if lying_body_tex != null else (0.68 if not lightweight_static_tile else 0.62))))))
+				contact_shadow.modulate = Color(1.0, 1.0, 1.0, 0.96 if lifted_shadow != null else ((0.86 if mini_felt_tile else 0.96) if lying_felt_shadow != null else (0.86 if paper_contact_shadow != null else ((0.96 if felt_cast_shadow else 0.84) if is_standing_hand else ((1.0 if felt_cast_shadow else 0.68) if lying_body_tex != null else (0.68 if not lightweight_static_tile else 0.62))))))
 				if lifted_shadow != null:
 					var lifted_is_v2 := lifted_shadow == optional_gpt_illustration_texture("tile_lifted_cast_shadow_v2_gpt")
 					if lifted_is_v2:
@@ -24376,16 +24467,16 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 						contact_shadow.offset_right = bleed.x + sh_x * 1.15
 						contact_shadow.offset_bottom = bleed.y + sh_y * 1.45
 				elif lying_felt_shadow != null:
-					# Wave 17: felt-only contact crease + soft penumbra hugging the
-					# lower jade lip of river tiles and horizontal/vertical melds;
-					# settlement/rules light-paper tiles never set tile_view_felt_cast_shadow.
+					# Wave 17 + Wave 28: felt-only contact crease + soft penumbra hugging the
+					# lower jade lip of river tiles, melds, and miniature flower tiles (tighter
+					# horizontal spread on small separation=2 flower strips to avoid neighbor bleed).
 					var body_w: float = size.x + bleed.x * 2.0
 					var body_h: float = size.y + bleed.y * 2.0 + lying_band_px
 					contact_shadow.stretch_mode = TextureRect.STRETCH_SCALE
-					contact_shadow.offset_left = -bleed.x - body_w * 0.182
-					contact_shadow.offset_top = -bleed.y - body_h * 0.175
-					contact_shadow.offset_right = bleed.x + body_w * 0.200
-					contact_shadow.offset_bottom = bleed.y + lying_band_px + body_h * 0.215
+					contact_shadow.offset_left = -bleed.x - body_w * (0.135 if mini_felt_tile else 0.182)
+					contact_shadow.offset_top = -bleed.y - body_h * (0.135 if mini_felt_tile else 0.175)
+					contact_shadow.offset_right = bleed.x + body_w * (0.150 if mini_felt_tile else 0.200)
+					contact_shadow.offset_bottom = bleed.y + lying_band_px + body_h * (0.165 if mini_felt_tile else 0.215)
 				elif paper_contact_shadow != null:
 					# Wave 20 + Wave 27: tight warm sandalwood-brown contact shadow for light
 					# Xuan-paper display tiles (settlement, win detail, rules) — crisp on small
@@ -24435,7 +24526,7 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 				contact_shadow.offset_right = bleed.x + shadow_dx
 				contact_shadow.offset_bottom = bleed.y + shadow_dy
 			tile_body.add_child(contact_shadow)
-		if not external_body_shadow and felt_cast_shadow and not is_standing_hand and lying_band_px > 0.0:
+		if not external_body_shadow and felt_cast_shadow and not is_standing_hand and lying_band_px > 0.0 and not mini_felt_tile:
 			var lip_crease_tex := guofeng_tile_lying_bottom_lip_crease_texture()
 			if lip_crease_tex != null:
 				# Wave 20 + Wave 23: crisp deep-emerald contact crease directly beneath the lying
