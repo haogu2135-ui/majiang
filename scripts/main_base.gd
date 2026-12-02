@@ -232,6 +232,7 @@ const GPT_ILLUSTRATION_ASSET_PATHS := {
 	"tile_back_jade_ivory_v2_gpt": "res://assets/illustrations/tile_back_jade_ivory_v2_gpt.png",
 	"tile_wall_double_stack_v2_gpt": "res://assets/illustrations/tile_wall_double_stack_v2_gpt.png",
 	"tile_standing_jade_shell_v3_gpt": "res://assets/illustrations/tile_standing_jade_shell_v3_gpt.png",
+	"tile_hand_porcelain_bevel_v3_gpt": "res://assets/illustrations/tile_hand_porcelain_bevel_v3_gpt.png",
 	"seat_plaque_jade_lacquer_gpt": "res://assets/illustrations/seat_plaque_jade_lacquer_gpt.png",
 	"table_felt_ambient_vignette_gpt": "res://assets/illustrations/table_felt_ambient_vignette_gpt.png",
 	"claim_btn_cinnabar_lacquer_gpt": "res://assets/illustrations/claim_btn_cinnabar_lacquer_gpt.png",
@@ -5517,8 +5518,11 @@ func guofeng_tile_last_discard_liuli_halo_texture() -> Texture2D:
 
 
 func guofeng_tile_hand_jade_glaze_texture() -> Texture2D:
-	# Wave 22: refined hand-buffed porcelain shoulder & lower-chamfer bevel catchlight
-	# replaces previous glaze in-place (zero extra nodes/overdraw).
+	# Wave 22 + Wave 26: dual-shoulder tumbled bone-porcelain specular bevel & lower-chamfer
+	# catchlight replaces previous glaze in-place (zero extra nodes/overdraw, 0% center alpha).
+	var bevel_v3 := optional_gpt_illustration_texture("tile_hand_porcelain_bevel_v3_gpt")
+	if bevel_v3 != null:
+		return bevel_v3
 	var bevel_v2 := optional_gpt_illustration_texture("tile_hand_porcelain_bevel_v2_gpt")
 	if bevel_v2 != null:
 		return bevel_v2

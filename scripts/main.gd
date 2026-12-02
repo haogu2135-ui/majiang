@@ -37363,12 +37363,12 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		tile_body = panel
 	var highlight_lift := 0.0
-	if highlighted:
+	if highlighted and clickable:
 		highlight_lift = 8.0 if hint_badge == "确认" else (6.0 if hint_badge == "荐" else (4.0 if interactive_guide_active else 6.0))
 	if frame != null:
 		frame.add_child(tile_body)
 		apply_centered_rect(tile_body, Vector2(0.5, 0.5), size)
-		if highlighted:
+		if highlighted and highlight_lift > 0.0:
 			frame.clip_contents = false
 			tile_body.clip_contents = false
 			tile_body.offset_top -= highlight_lift
@@ -37753,9 +37753,9 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 				hand_glaze.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 				hand_glaze.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 				hand_glaze.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				# 0% alpha over inner 82% glyph area; highlights top porcelain shoulder,
-				# left chamfer, and warm rosewood bottom bounce, brighter on drawn tile.
-				hand_glaze.modulate = Color(1.0, 1.0, 1.0, 0.84 if hint_badge == "摸" else 0.58)
+				# 0% alpha over inner 82% glyph area; dual-shoulder tumbled porcelain bevel
+				# highlight + warm rosewood bottom bounce, brighter on 14th drawn tile.
+				hand_glaze.modulate = Color(1.0, 1.0, 1.0, 0.86 if hint_badge == "摸" else 0.64)
 				hand_glaze.set_anchors_preset(Control.PRESET_FULL_RECT)
 				hand_glaze.offset_left = -bleed.x
 				hand_glaze.offset_top = -bleed.y
