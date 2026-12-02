@@ -15836,6 +15836,13 @@ func refresh_advisor_detail_hero_card(hero: Control) -> void:
 				mini_tile.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				mini_tile.focus_mode = Control.FOCUS_NONE
 				tile_holder.add_child(mini_tile)
+				# Wave 29: reserve vertical clearance below the lying tile's ivory-over-jade
+				# bottom lip so it never overlaps "推荐打 X" at 960x540 or 1280x720.
+				var lip_spacer := Control.new()
+				lip_spacer.name = "AdvisorDetailHeroLipSpacer"
+				lip_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				lip_spacer.custom_minimum_size = Vector2(0.0, 6.0 if compact_hero else 4.0)
+				vbox.add_child(lip_spacer)
 			var headline := make_label(vbox, "推荐打 %s" % tile_label(best_tile), 13 if compact_hero else 15, Color.WHITE, true)
 			headline.name = "AdvisorDetailHeroHeadline"
 			headline.add_theme_font_override("font", ui_heading_font())
@@ -37753,11 +37760,11 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 		var is_standing_hand := clickable or (size.y >= 64.0 and felt_cast_shadow)
 		var lying_body_tex: Texture2D = null if is_standing_hand else guofeng_tile_lying_body_texture()
 		var jade_body := guofeng_tile_standing_shell_texture() if is_standing_hand else (lying_body_tex if lying_body_tex != null else guofeng_tile_lying_block_texture())
-		# Wave 15 r2 + Wave 27–28: full thick ivory-over-jade side wall on green battle felt;
+		# Wave 15 r2 + Wave 27–29: full thick ivory-over-jade side wall on green battle felt;
 		# compact miniature felt proportion (3.2-5.0px) on small flower tiles (size.y <= 32px),
-		# and refined sleek proportion (2.4-6.4px) on light Xuan-paper display tiles.
+		# and refined sleek proportion (2.2-5.4px) on light Xuan-paper display tiles.
 		var mini_felt_tile := felt_cast_shadow and not is_standing_hand and size.y <= 32.0
-		var lying_band_px: float = ((clampf(size.y * 0.160, 3.2, 5.0) if mini_felt_tile else clampf(size.y * 0.19, 3.5, 10.0)) if felt_cast_shadow else clampf(size.y * 0.135, 2.4, 6.4)) if lying_body_tex != null else 0.0
+		var lying_band_px: float = ((clampf(size.y * 0.160, 3.2, 5.0) if mini_felt_tile else clampf(size.y * 0.19, 3.5, 10.0)) if felt_cast_shadow else clampf(size.y * 0.120, 2.2, 5.4)) if lying_body_tex != null else 0.0
 		var standing_crest_px: float = clampf(size.y * 0.12, 6.0, 11.0) if is_standing_hand else 0.0
 		var external_body_shadow := tile_view_external_body_shadow
 		var lifted_shadow := guofeng_tile_lifted_cast_shadow_texture() if (is_standing_hand and highlighted) else null
