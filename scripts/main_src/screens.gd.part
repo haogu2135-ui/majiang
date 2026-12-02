@@ -174,7 +174,15 @@ func polish_settings_overlay_walnut_frame() -> void:
 	for row_frame_node in settings_panel.find_children("SettingsRowCardFrame_*", "TextureRect", true, false):
 		var row_frame := row_frame_node as TextureRect
 		apply_guofeng_silk_card_plate(row_frame, 0.34, Color(1.0, 0.99, 0.96, 1.0))
-		attach_guofeng_card_rosewood_rim(row_frame, "SettingsRowRim_" + str(row_frame.name).trim_prefix("SettingsRowCardFrame_"), 12, 0.78)
+		attach_guofeng_elevation_shadow(row_frame, "SettingsRowDepth_" + str(row_frame.name).trim_prefix("SettingsRowCardFrame_"), Vector4(5.0, 2.0, 6.0, 7.0), 0.22, null, false, true)
+	for row_btn_node in settings_panel.find_children("SettingRowButton_*", "Button", true, false):
+		var row_btn := row_btn_node as Button
+		if row_btn != null:
+			sync_guofeng_button_face_state(row_btn)
+			var rb_face := row_btn.get_node_or_null("GptButtonFacePlate") as TextureRect
+			var rb_edges := rb_face.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect if rb_face != null else null
+			if rb_edges != null:
+				rb_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	var nav := settings_panel.find_child("SettingsSectionNavigation", true, false) as Control
 	if nav != null and settings_panel.get_node_or_null("SettingsSectionRule") == null:
 		var rule := add_guofeng_section_rule(settings_panel, "SettingsSectionRule", rect_full(0.036, 0.0, 0.964, 0.0), 0.88)
@@ -981,10 +989,10 @@ func _show_menu_impl() -> void:
 			var compact_dot := content_size.y <= 560.0 or content_size.x <= 960.0
 			daily_dot.custom_minimum_size = Vector2(13.0, 13.0)
 			apply_rect(daily_dot, rect_full(0.5, 0.5, 0.5, 0.5))
-			daily_dot.offset_left = -11.0 if compact_dot else -10.0
-			daily_dot.offset_right = 2.0 if compact_dot else 3.0
-			daily_dot.offset_top = -12.0 if compact_dot else -13.0
-			daily_dot.offset_bottom = 1.0 if compact_dot else 0.0
+			daily_dot.offset_left = -15.0 if compact_dot else -15.0
+			daily_dot.offset_right = -3.0 if compact_dot else -2.0
+			daily_dot.offset_top = -15.0 if compact_dot else -18.0
+			daily_dot.offset_bottom = -3.0 if compact_dot else -5.0
 			daily_dot.z_index = 12
 	# Season and daily status remain available in their dedicated screens; the main
 	# menu hero uses GPT art only to avoid legacy procedural point/line overlays.
@@ -1102,9 +1110,9 @@ func _show_menu_impl() -> void:
 		var footer_div_tex := guofeng_top_hud_vertical_divider_texture()
 		if footer_div_tex != null:
 			var div_xs: Array[float] = [
-				(version_right + currency_left) * 0.5,
-				(currency_right + (0.444 if compact_large_footer else 0.420)) * 0.5,
-				(0.584 + 0.592) * 0.5,
+				(version_right + currency_left) * 0.5 if compact_large_footer else 0.182,
+				(currency_right + (0.444 if compact_large_footer else 0.420)) * 0.5 if compact_large_footer else 0.415,
+				(0.584 + 0.592) * 0.5 if compact_large_footer else 0.585,
 			]
 			for d_idx in range(div_xs.size()):
 				var fdiv := TextureRect.new()
@@ -1114,13 +1122,13 @@ func _show_menu_impl() -> void:
 				fdiv.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 				fdiv.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 				fdiv.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				fdiv.modulate = Color(1.0, 0.93, 0.72, 0.92)
+				fdiv.modulate = Color(1.12, 1.04, 0.80, 0.94)
 				fdiv.anchor_left = div_xs[d_idx]
 				fdiv.anchor_right = div_xs[d_idx]
-				fdiv.anchor_top = 0.250
-				fdiv.anchor_bottom = 0.770
-				fdiv.offset_left = -4.0
-				fdiv.offset_right = 4.0
+				fdiv.anchor_top = 0.220
+				fdiv.anchor_bottom = 0.780
+				fdiv.offset_left = -8.0
+				fdiv.offset_right = 8.0
 				fdiv.offset_top = 0.0
 				fdiv.offset_bottom = 0.0
 				footer.add_child(fdiv)
@@ -1295,7 +1303,7 @@ func _show_menu_impl() -> void:
 				rank_glyph.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 				rank_glyph.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 				rank_glyph.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-				rank_glyph.modulate = Color(1.18, 1.13, 1.02, 1.0)
+				rank_glyph.modulate = Color(1.28, 1.22, 1.10, 1.0)
 				rank_glyph.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				rank_glyph.anchor_left = 0.0
 				rank_glyph.anchor_right = 0.0
@@ -1305,6 +1313,19 @@ func _show_menu_impl() -> void:
 				rank_glyph.offset_right = rank_start_x + rank_icon_px
 				rank_glyph.offset_top = -rank_icon_px * 0.5
 				rank_glyph.offset_bottom = rank_icon_px * 0.5
+				var rank_ped_tex := guofeng_overall_medallion_pedestal_texture()
+				if rank_ped_tex != null:
+					var rank_ped := TextureRect.new()
+					rank_ped.name = "MenuFooterRankSetting"
+					rank_ped.texture = rank_ped_tex
+					rank_ped.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+					rank_ped.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+					rank_ped.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+					rank_ped.mouse_filter = Control.MOUSE_FILTER_IGNORE
+					rank_ped.show_behind_parent = true
+					rank_ped.modulate = Color(1.18, 1.12, 0.94, 0.92)
+					apply_rect(rank_ped, rect_full(-0.14, -0.14, 1.14, 1.14))
+					rank_glyph.add_child(rank_ped)
 				rank_chip.add_child(rank_glyph)
 
 	# Keep the product title above the full-screen menu stages while leaving modal
@@ -4828,11 +4849,12 @@ func _show_shop_screen_impl() -> void:
 					configure_guofeng_button_slice(buy_face, true, 96, 0.125)
 			var buy_edges := buy_face.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
 			if buy_edges != null and buy_edges.visible:
-				buy_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+				buy_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+				buy_face.modulate = Color.WHITE
 				buy_face.self_modulate = Color(1.0, 1.0, 1.0, 0.0)
-				buy_edges.self_modulate = Color.WHITE if can_afford else (Color(0.88, 0.85, 0.80, 0.84) if w17_buy_tex != null else Color(0.86, 0.83, 0.78, 0.76))
+				buy_edges.self_modulate = Color.WHITE if can_afford else (Color(1.03, 1.02, 0.99, 0.96) if w17_buy_tex != null else Color(0.95, 0.93, 0.89, 0.88))
 			else:
-				buy_face.self_modulate = Color.WHITE if can_afford else Color(0.86, 0.83, 0.78, 0.76)
+				buy_face.self_modulate = Color.WHITE if can_afford else Color(0.95, 0.93, 0.89, 0.88)
 		buy_btn.tooltip_text = "购买%s，花费%d玉符" % [str(item_info.get("name", item_id)), cost] if can_afford else "缺少%d玉符：需要%d玉符，当前%d玉符" % [maxi(0, cost - int(currency.get("gems", 0))), cost, int(currency.get("gems", 0))]
 		buy_btn.set_meta("disabled_reason", "" if can_afford else buy_btn.tooltip_text)
 		set_ui_full_text(buy_btn, buy_btn.tooltip_text, "商品%s：%s" % [str(item_info.get("name", item_id)), buy_btn.tooltip_text])
@@ -4881,8 +4903,8 @@ func _show_shop_screen_impl() -> void:
 		mark_ui_optimization(buy_hit_host, "F-556")
 
 		# 按钮内容 - 单一 CTA，价格节点保留为逻辑/测试锚点
-		var command_color := Color(0.97, 0.93, 0.78) if can_afford else Color(0.60, 0.16, 0.13)
-		var buy_icon_color := Color(0.48, 0.88, 0.68) if can_afford else Color(0.60, 0.24, 0.20)
+		var command_color := Color(0.97, 0.93, 0.78) if can_afford else Color(0.48, 0.14, 0.10)
+		var buy_icon_color := Color(0.48, 0.88, 0.68) if can_afford else Color(0.48, 0.18, 0.14)
 		var compact_centered_cta := not shop_wide_layout and not large_text_enabled
 		var buy_icon_rect: Rect2 = rect_full(0.185, 0.290, 0.285, 0.710) if shop_wide_layout else (rect_full(0.145, 0.290, 0.245, 0.710) if compact_centered_cta else rect_full(0.060, 0.290, 0.175, 0.710))
 		var buy_icon: Control = null
@@ -4890,8 +4912,9 @@ func _show_shop_screen_impl() -> void:
 			buy_icon = add_optional_gpt_illustration_texture(buy_btn, "icon_jade_token_gpt", buy_icon_rect, 1.0, true)
 			if buy_icon != null:
 				buy_icon.name = "ShopBuyJadeGlyph_%s" % item_id
+				buy_icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 				if not can_afford:
-					buy_icon.self_modulate = Color(0.82, 0.62, 0.58, 0.92)
+					buy_icon.self_modulate = Color(0.92, 0.96, 0.90, 0.88)
 		else:
 			buy_icon = add_lucide_icon(buy_btn, "diamond", buy_icon_rect, buy_icon_color)
 		add_shop_focus_marker(buy_btn, buy_hit_host, buy_icon, rect_full(0.040, 0.12, 0.160, 0.88))

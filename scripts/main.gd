@@ -14766,43 +14766,74 @@ func draw_actions(parent: Control) -> void:
 				next_hand_button.set_meta("action_priority", "primary")
 				next_hand_button.tooltip_text = "继续当前牌局，进入下一局"
 				var next_face := next_hand_button.get_node_or_null("GptButtonFacePlate") as TextureRect
+				var jade_cta_tex: Texture2D = optional_gpt_illustration_texture("claim_btn_jade_lacquer_gpt") if not high_contrast_enabled else null
 				if next_face != null:
-					var plaque_tex := optional_gpt_illustration_texture("yaku_chip_plaque_gpt")
-					var gold_tex := plaque_tex if plaque_tex != null else optional_gpt_illustration_texture("button_face_jiangnan_gpt")
-					if gold_tex != null:
-						next_face.texture = gold_tex
-						if plaque_tex != null:
-							configure_guofeng_button_slice(next_face, false)
-							next_hand_button.set_meta("guofeng_button_face_key", "yaku_chip_plaque_gpt")
-							next_face.modulate = Color.WHITE
-							next_face.self_modulate = Color.WHITE
-						else:
-							configure_guofeng_button_slice(next_face, true, 96, 0.125, gold_tex, false)
-							next_hand_button.set_meta("guofeng_button_face_key", "button_face_jiangnan_gpt")
-							var next_edges := next_face.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
-							if next_edges != null:
-								next_edges.self_modulate = Color(1.0, 0.94, 0.74, 1.0)
+					if jade_cta_tex != null:
+						# Wave 27: imperial emerald-jade lacquer primary CTA matching the Song rosewood/lacquer dock.
+						next_face.texture = jade_cta_tex
+						configure_guofeng_button_slice(next_face, true, CLAIM_LACQUER_SLICE_MARGIN, CLAIM_LACQUER_SLICE_SCALE, jade_cta_tex, false)
+						apply_claim_lacquer_edge_filter(next_face)
+						next_hand_button.set_meta("guofeng_button_face_key", "claim_btn_jade_lacquer_gpt")
+						next_face.modulate = Color.WHITE
+						next_face.self_modulate = Color.WHITE
+						var next_lacquer_edges := next_face.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
+						if next_lacquer_edges != null:
+							next_lacquer_edges.self_modulate = Color.WHITE
+					else:
+						var plaque_tex := optional_gpt_illustration_texture("yaku_chip_plaque_gpt")
+						var gold_tex := plaque_tex if plaque_tex != null else optional_gpt_illustration_texture("button_face_jiangnan_gpt")
+						if gold_tex != null:
+							next_face.texture = gold_tex
+							if plaque_tex != null:
+								configure_guofeng_button_slice(next_face, false)
+								next_hand_button.set_meta("guofeng_button_face_key", "yaku_chip_plaque_gpt")
+								next_face.modulate = Color.WHITE
+								next_face.self_modulate = Color.WHITE
 							else:
-								next_face.self_modulate = Color(1.0, 0.94, 0.74, 1.0)
-					if plaque_tex != null and fx_enabled_effective() and not high_contrast_enabled and DisplayServer.get_name().to_lower() != "headless":
-						var cta_shimmer := TextureRect.new()
-						cta_shimmer.name = "NextHandGoldShimmer"
-						cta_shimmer.texture = plaque_tex
-						cta_shimmer.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-						cta_shimmer.stretch_mode = TextureRect.STRETCH_SCALE
-						cta_shimmer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-						cta_shimmer.modulate = Color(1.0, 0.95, 0.74, 0.42)
-						apply_rect(cta_shimmer, rect_full(0.06, 0.04, 0.94, 0.16))
-						next_face.add_child(cta_shimmer)
-						apply_gold_foil_shader(cta_shimmer, 0.55, 0.30)
-				for state in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color"]:
-					next_hand_button.add_theme_color_override(state, Color(0.12, 0.08, 0.03))
+								configure_guofeng_button_slice(next_face, true, 96, 0.125, gold_tex, false)
+								next_hand_button.set_meta("guofeng_button_face_key", "button_face_jiangnan_gpt")
+								var next_edges := next_face.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
+								if next_edges != null:
+									next_edges.self_modulate = Color(1.0, 0.94, 0.74, 1.0)
+								else:
+									next_face.self_modulate = Color(1.0, 0.94, 0.74, 1.0)
+						if plaque_tex != null and fx_enabled_effective() and not high_contrast_enabled and DisplayServer.get_name().to_lower() != "headless":
+							var cta_shimmer := TextureRect.new()
+							cta_shimmer.name = "NextHandGoldShimmer"
+							cta_shimmer.texture = plaque_tex
+							cta_shimmer.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+							cta_shimmer.stretch_mode = TextureRect.STRETCH_SCALE
+							cta_shimmer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+							cta_shimmer.modulate = Color(1.0, 0.95, 0.74, 0.42)
+							apply_rect(cta_shimmer, rect_full(0.06, 0.04, 0.94, 0.16))
+							next_face.add_child(cta_shimmer)
+							apply_gold_foil_shader(cta_shimmer, 0.55, 0.30)
+				if jade_cta_tex != null:
+					next_hand_button.add_theme_font_override("font", ui_heading_font())
+					for state in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color"]:
+						next_hand_button.add_theme_color_override(state, Color(0.99, 0.95, 0.84))
+				else:
+					for state in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color"]:
+						next_hand_button.add_theme_color_override(state, Color(0.12, 0.08, 0.03))
 				action_bar.add_child(next_hand_button)
 			var new_match_button = make_action_button("新赛", Color(0.86, 0.42, 0.32), func() -> void:
 				start_new_offline_match()
 			)
 			new_match_button.name = "NewMatchSecondaryButton"
 			new_match_button.set_meta("action_priority", "primary" if is_offline_match_finished() else "secondary")
+			if is_offline_match_finished() and not high_contrast_enabled:
+				var match_cta_tex: Texture2D = optional_gpt_illustration_texture("claim_btn_jade_lacquer_gpt")
+				var match_face := new_match_button.get_node_or_null("GptButtonFacePlate") as TextureRect
+				if match_cta_tex != null and match_face != null:
+					match_face.texture = match_cta_tex
+					configure_guofeng_button_slice(match_face, true, CLAIM_LACQUER_SLICE_MARGIN, CLAIM_LACQUER_SLICE_SCALE, match_cta_tex, false)
+					apply_claim_lacquer_edge_filter(match_face)
+					new_match_button.set_meta("guofeng_button_face_key", "claim_btn_jade_lacquer_gpt")
+					match_face.modulate = Color.WHITE
+					match_face.self_modulate = Color.WHITE
+					new_match_button.add_theme_font_override("font", ui_heading_font())
+					for state in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color"]:
+						new_match_button.add_theme_color_override(state, Color(0.99, 0.95, 0.84))
 			action_bar.add_child(new_match_button)
 			var summary_menu_button = make_action_button("菜单", Color(0.48, 0.54, 0.56), func() -> void:
 				show_menu()
@@ -14812,16 +14843,35 @@ func draw_actions(parent: Control) -> void:
 			summary_menu_button.mouse_filter = Control.MOUSE_FILTER_STOP
 			summary_menu_button.z_index = 2
 			action_bar.add_child(summary_menu_button)
+			var sec_ivory_tex: Texture2D = optional_gpt_illustration_texture("hud_btn_ivory_rosewood_gpt") if not high_contrast_enabled else null
 			for sec_btn in [replay_button, new_match_button, summary_menu_button]:
 				if sec_btn == null or str(sec_btn.get_meta("action_priority", "secondary")) == "primary":
 					continue
 				var sec_face := sec_btn.get_node_or_null("GptButtonFacePlate") as TextureRect
 				if sec_face != null:
-					var sec_edges := sec_face.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
-					if sec_edges != null:
-						sec_edges.self_modulate = Color(0.80, 0.80, 0.76, 0.92)
+					if sec_ivory_tex != null:
+						# Wave 27: sculpted ivory-rosewood plaques replacing legacy bevel grey rectangles.
+						sec_face.texture = sec_ivory_tex
+						configure_guofeng_button_slice(sec_face, true, CLAIM_LACQUER_SLICE_MARGIN, 0.20, sec_ivory_tex, false)
+						apply_claim_lacquer_edge_filter(sec_face)
+						sec_btn.set_meta("guofeng_button_face_key", "hud_btn_ivory_rosewood_gpt")
+						var sec_tint: Color = Color(0.86, 0.84, 0.80, 0.82) if sec_btn.disabled else Color(0.99, 0.97, 0.93, 1.0)
+						var sec_edges := sec_face.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
+						if sec_edges != null:
+							sec_edges.self_modulate = sec_tint
+						else:
+							sec_face.self_modulate = sec_tint
+						sec_btn.add_theme_color_override("font_color", Color(0.11, 0.19, 0.14))
+						sec_btn.add_theme_color_override("font_hover_color", Color(0.08, 0.15, 0.11))
+						sec_btn.add_theme_color_override("font_pressed_color", Color(0.08, 0.15, 0.11))
+						sec_btn.add_theme_color_override("font_focus_color", Color(0.97, 0.93, 0.78))
+						sec_btn.add_theme_color_override("font_disabled_color", Color(0.32, 0.34, 0.31, 0.86))
 					else:
-						sec_face.self_modulate = Color(0.80, 0.80, 0.76, 0.92)
+						var sec_edges := sec_face.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
+						if sec_edges != null:
+							sec_edges.self_modulate = Color(0.80, 0.80, 0.76, 0.92)
+						else:
+							sec_face.self_modulate = Color(0.80, 0.80, 0.76, 0.92)
 			prepare_ended_action_overflow(parent)
 			var ended_action_buttons: Array[Button] = draw_action_dock(parent, disconnected, int(pending_claim_window_snapshot), int(pending_danger_discard_snapshot), action_viewport_size, action_content_size)
 			finalize_action_bar_layout(ended_action_buttons, action_viewport_size, action_content_size)
@@ -30438,7 +30488,7 @@ func round_summary_paper_layout(panel_size: Vector2) -> Dictionary:
 	var title_height := ceilf(ui_cjk_font().get_height(accessibility_font_size(title_fs)))
 	var small_height := ceilf(ui_cjk_font().get_height(accessibility_font_size(small_fs)))
 	var row_height := ceilf(ui_cjk_font().get_height(accessibility_font_size(row_fs))) + (16.0 if wide_paper else 12.0)
-	var content_top := pad_top + title_height + (14.0 if wide_paper else 10.0)
+	var content_top := pad_top + title_height + (12.0 if wide_paper else 8.0)
 	var col_gap := 38.0 if wide_paper else 32.0
 	var left_width := floorf((panel_size.x - pad_x * 2.0 - col_gap) * 0.50)
 	var right_left := pad_x + left_width + col_gap
@@ -30447,15 +30497,15 @@ func round_summary_paper_layout(panel_size: Vector2) -> Dictionary:
 	var score_height := ceilf(maxf(ui_cjk_font().get_height(accessibility_font_size(score_fs)), ui_heading_font().get_height(accessibility_font_size(score_fs))))
 	var showcase_w := 54.0 if wide_paper else 42.0
 	var showcase_h := 76.0 if wide_paper else 58.0
-	var yaku_top := maxf(showcase_h + 6.0, winner_height + score_height + 10.0)
+	var yaku_top := maxf(showcase_h + 7.0, winner_height + score_height + 10.0)
 	var yaku_row_h := ceilf(ui_cjk_font().get_height(accessibility_font_size(yaku_fs))) + (2.0 if large_text_enabled else 6.0)
 	var yaku_v_sep := 2.0 if large_text_enabled else 5.0
 	var yaku_height := yaku_row_h * 2.0 + yaku_v_sep + 2.0
 	var show_hand_strip := not large_text_enabled and panel_size.x >= 720.0 and panel_size.y >= 300.0
-	var hand_strip_height := (114.0 if wide_paper else (98.0 if panel_size.y >= 500.0 else (84.0 if panel_size.y >= 415.0 else (76.0 if panel_size.y >= 340.0 else 70.0)))) if show_hand_strip else 0.0
-	var hand_strip_top := yaku_top + yaku_height + small_height + 14.0
-	var detail_height := (hand_strip_top + hand_strip_height + 6.0) if show_hand_strip else (yaku_top + yaku_height + small_height + 10.0)
-	var body_top := content_top + detail_height + 8.0
+	var hand_strip_height := (114.0 if wide_paper else (94.0 if panel_size.y >= 500.0 else (80.0 if panel_size.y >= 415.0 else (72.0 if panel_size.y >= 340.0 else 66.0)))) if show_hand_strip else 0.0
+	var hand_strip_top := yaku_top + yaku_height + small_height + 10.0
+	var detail_height := (hand_strip_top + hand_strip_height + 4.0) if show_hand_strip else (yaku_top + yaku_height + small_height + 10.0)
+	var body_top := content_top + detail_height + 5.0
 	var status_top := panel_size.y - (22.0 if wide_paper else 22.0) - small_height
 	var header_height := ceilf(ui_cjk_font().get_height(accessibility_font_size(header_fs))) + 8.0
 	var body_line_step := ceilf(ui_cjk_font().get_height(accessibility_font_size(body_fs))) + 4.0
@@ -30468,7 +30518,7 @@ func round_summary_paper_layout(panel_size: Vector2) -> Dictionary:
 		"winner_fs": winner_fs, "score_fs": score_fs, "yaku_fs": yaku_fs,
 		"header_fs": header_fs, "body_fs": body_fs,
 		"showcase_size": Vector2(showcase_w, showcase_h),
-		"winner_x": showcase_w + (14.0 if wide_paper else 12.0),
+		"winner_x": showcase_w + (20.0 if wide_paper else 18.0),
 		"title": Rect2(pad_x, pad_top, panel_size.x - pad_x * 2.0, title_height),
 		"detail": Rect2(pad_x, content_top, left_width, detail_height),
 		"body": Rect2(pad_x, body_top, left_width, snapped_body_h),
@@ -35549,9 +35599,9 @@ func draw_win_detail_section(parent: Control, score_data: Dictionary, viewport_s
 		reason.set_anchors_preset(Control.PRESET_TOP_LEFT)
 		style_guofeng_label(reason)
 		if item_fan >= 3:
-			reason.add_theme_color_override("font_color", Color(0.50, 0.11, 0.08, 1.0))
+			reason.add_theme_color_override("font_color", Color(0.50, 0.10, 0.08, 1.0))
 		else:
-			reason.add_theme_color_override("font_color", Color(0.08, 0.18, 0.13, 1.0))
+			reason.add_theme_color_override("font_color", Color(0.06, 0.16, 0.11, 1.0))
 		if not compact_yaku_list:
 			var chip_pad := StyleBoxEmpty.new()
 			chip_pad.content_margin_left = 10.0 if wide_paper else 8.0
@@ -35559,20 +35609,22 @@ func draw_win_detail_section(parent: Control, score_data: Dictionary, viewport_s
 			chip_pad.content_margin_top = 3.0
 			chip_pad.content_margin_bottom = 3.0
 			reason.add_theme_stylebox_override("normal", chip_pad)
-		var chip_key := ("yaku_chip_carved_jade_gpt" if yaku_carved_tex != null else "yaku_chip_plaque_gpt") if yaku_plaque_tex != null else "quiet_gold_accent"
+		var yaku_v2_ready: bool = yaku_carved_tex != null and optional_gpt_illustration_texture("yaku_chip_carved_jade_v2_gpt") != null
+		var chip_key: String = (("yaku_chip_carved_jade_v2_gpt" if yaku_v2_ready else "yaku_chip_carved_jade_gpt") if yaku_carved_tex != null else "yaku_chip_plaque_gpt") if yaku_plaque_tex != null else "quiet_gold_accent"
 		var chip_alpha := 0.99 if yaku_carved_tex != null else (0.98 if yaku_plaque_tex != null else (0.30 if item_fan >= 3 else 0.20))
 		var chip_bg := add_optional_gpt_illustration_texture(reason, chip_key, rect_full(0.0, 0.0, 1.0, 1.0), chip_alpha, false)
 		if chip_bg != null:
 			chip_bg.name = "WinDetailYakuChipBg_%d" % i
 			chip_bg.show_behind_parent = true
 			if yaku_carved_tex != null:
-				configure_guofeng_button_slice(chip_bg, true, 36, 0.22, yaku_carved_tex, false)
+				configure_guofeng_button_slice(chip_bg, true, 42 if yaku_v2_ready else 36, 0.22, yaku_carved_tex, false)
 				apply_claim_lacquer_edge_filter(chip_bg)
+				var high_fan_tint: Color = Color(1.06, 0.94, 0.80, 1.0) if yaku_v2_ready else Color(1.0, 0.96, 0.87, 0.99)
 				var chip_edges := chip_bg.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
 				if chip_edges != null:
-					chip_edges.self_modulate = Color(1.0, 0.96, 0.87, 0.99) if item_fan >= 3 else Color.WHITE
+					chip_edges.self_modulate = high_fan_tint if item_fan >= 3 else Color.WHITE
 				else:
-					chip_bg.self_modulate = Color(1.0, 0.96, 0.87, 0.99) if item_fan >= 3 else Color.WHITE
+					chip_bg.self_modulate = high_fan_tint if item_fan >= 3 else Color.WHITE
 			elif yaku_plaque_tex != null:
 				configure_guofeng_button_slice(chip_bg, true, 28, 0.20, yaku_plaque_tex, false)
 				chip_bg.self_modulate = Color(1.0, 0.94, 0.84, 0.98) if item_fan >= 3 else Color.WHITE
@@ -35657,9 +35709,9 @@ func draw_win_detail_section(parent: Control, score_data: Dictionary, viewport_s
 				var hand_stack := VBoxContainer.new()
 				hand_stack.name = "WinDetailHandRow"
 				configure_passive_container(hand_stack)
-				hand_stack.clip_contents = true
+				hand_stack.clip_contents = false
 				hand_stack.alignment = BoxContainer.ALIGNMENT_CENTER
-				hand_stack.add_theme_constant_override("separation", 3)
+				hand_stack.add_theme_constant_override("separation", 6)
 				detail_panel.add_child(hand_stack)
 				place_round_summary_control(hand_stack, Rect2(0.0, float(layout.get("hand_strip_top", 136.0)), avail_w, hand_strip_h))
 				var row1_tiles := concealed.size() + (1 if win_tile != "" else 0)
@@ -35668,7 +35720,9 @@ func draw_win_detail_section(parent: Control, score_data: Dictionary, viewport_s
 				var row2_gaps := maxi(0, meld_groups.size() - 1)
 				var row_sep := 4 if avail_w >= 540.0 else (3 if avail_w >= 380.0 else 2)
 				var row_gap_w := 11.0 if avail_w >= 540.0 else (7.0 if avail_w >= 380.0 else 5.0)
-				var max_row_h := floorf((hand_strip_h - 3.0) * 0.5)
+				# Wave 27: leave ~5px bottom headroom per row so each Xuan-paper display tile shows
+				# its full calibrated ivory-over-jade bottom lip + warm sandalwood contact shadow.
+				var max_row_h := floorf((hand_strip_h - 10.0) * 0.5)
 				var max_w1 := floorf((avail_w - float(maxi(0, row1_tiles + row1_gaps - 1)) * float(row_sep) - float(row1_gaps) * row_gap_w) / float(maxi(1, row1_tiles)))
 				var max_w2 := floorf((avail_w - float(maxi(0, row2_tiles + row2_gaps - 1)) * float(row_sep) - float(row2_gaps) * row_gap_w) / float(maxi(1, row2_tiles)))
 				var tile_w := clampf(minf(minf(max_w1, max_w2), floorf(max_row_h / 1.4)), 10.0, 38.0 if avail_w >= 540.0 else 32.0)
@@ -35677,7 +35731,7 @@ func draw_win_detail_section(parent: Control, score_data: Dictionary, viewport_s
 				var concealed_row := HBoxContainer.new()
 				concealed_row.name = "WinDetailConcealedRow"
 				configure_passive_container(concealed_row)
-				concealed_row.clip_contents = true
+				concealed_row.clip_contents = false
 				concealed_row.add_theme_constant_override("separation", row_sep)
 				hand_stack.add_child(concealed_row)
 				for code in concealed:
@@ -35699,7 +35753,7 @@ func draw_win_detail_section(parent: Control, score_data: Dictionary, viewport_s
 				var melds_row := HBoxContainer.new()
 				melds_row.name = "WinDetailMeldsRow"
 				configure_passive_container(melds_row)
-				melds_row.clip_contents = true
+				melds_row.clip_contents = false
 				melds_row.add_theme_constant_override("separation", row_sep)
 				hand_stack.add_child(melds_row)
 				for m_idx in range(meld_groups.size()):
@@ -35718,7 +35772,7 @@ func draw_win_detail_section(parent: Control, score_data: Dictionary, viewport_s
 				var hand_row := HBoxContainer.new()
 				hand_row.name = "WinDetailHandRow"
 				configure_passive_container(hand_row)
-				hand_row.clip_contents = true
+				hand_row.clip_contents = false
 				var sep := 3 if avail_w >= 540.0 else (2 if total_tile_count > 14 else 3)
 				var gap_w := 11.0 if avail_w >= 540.0 else (5.0 if total_tile_count > 14 else 7.0)
 				hand_row.add_theme_constant_override("separation", sep)
@@ -35727,7 +35781,7 @@ func draw_win_detail_section(parent: Control, score_data: Dictionary, viewport_s
 				var num_gaps := meld_groups.size() + (1 if win_tile != "" and not concealed.is_empty() else 0)
 				var child_count := total_tile_count + num_gaps
 				var tile_w := clampf(floorf((avail_w - float(maxi(0, child_count - 1)) * float(sep) - float(num_gaps) * gap_w) / float(total_tile_count)), 10.0, 44.0 if avail_w >= 540.0 else 36.0)
-				var tile_h := minf(hand_strip_h, floorf(tile_w * 1.4))
+				var tile_h := minf(maxf(20.0, hand_strip_h - 8.0), floorf(tile_w * 1.4))
 				tile_w = floorf(tile_h / 1.4)
 				for code in concealed:
 					var tv := make_tile_view(code, Vector2(tile_w, tile_h), false, Callable(), false)
@@ -35766,33 +35820,84 @@ func draw_win_detail_showcase(parent: Control, win_tile: String, self_draw: bool
 	showcase.set_meta("viewport_snapshot", showcase_viewport)
 	showcase.set_meta("viewport_snapshot_policy", "one_viewport_snapshot_per_draw")
 	parent.add_child(showcase)
-	var showcase_sz := Vector2(54.0, 76.0) if showcase_viewport.x >= 1600.0 and showcase_viewport.y >= 900.0 else Vector2(42.0, 58.0)
-	place_round_summary_control(showcase, Rect2(Vector2.ZERO, showcase_sz))
+	var wide_showcase: bool = showcase_viewport.x >= 1600.0 and showcase_viewport.y >= 900.0
+	var showcase_sz := Vector2(54.0, 76.0) if wide_showcase else Vector2(42.0, 58.0)
+	# Wave 27: inset +4px from left column margin so the carved rosewood silk tray breathes cleanly
+	# inside the outer walnut border while staying strictly clear of winner/score/yaku lanes.
+	place_round_summary_control(showcase, Rect2(Vector2(4.0, 1.0), showcase_sz))
 	if win_tile != "":
-		attach_guofeng_elevation_shadow(showcase, "WinDetailShowcaseShadow", Vector4(10.0, 6.0, 12.0, 14.0), 0.38, null, false, true)
-		var win_frame_tex := guofeng_settlement_win_tile_frame_texture()
-		if win_frame_tex != null and not high_contrast_enabled:
-			var reliquary := TextureRect.new()
-			reliquary.name = "WinDetailGoldReliquary"
-			reliquary.texture = win_frame_tex
-			reliquary.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			reliquary.stretch_mode = TextureRect.STRETCH_SCALE
-			reliquary.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-			reliquary.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			reliquary.modulate = Color(1.0, 0.98, 0.92, 0.94)
-			reliquary.set_anchors_preset(Control.PRESET_FULL_RECT)
-			reliquary.offset_left = -7.0
-			reliquary.offset_top = -7.0
-			reliquary.offset_right = 7.0
-			reliquary.offset_bottom = 7.0
-			showcase.add_child(reliquary)
-		var tile := make_tile_view(win_tile, showcase_sz, false, Callable(), true)
+		attach_guofeng_elevation_shadow(showcase, "WinDetailShowcaseShadow", Vector4(10.0, 6.0, 12.0, 14.0), 0.34, null, false, true)
+		var reliquary_top: Control = null
+		if not high_contrast_enabled:
+			var silk_mat_tex := guofeng_overall_inner_card_silk_texture()
+			if silk_mat_tex != null:
+				var silk_mat := TextureRect.new()
+				silk_mat.name = "WinDetailShowcaseMat"
+				silk_mat.texture = silk_mat_tex
+				silk_mat.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				silk_mat.stretch_mode = TextureRect.STRETCH_SCALE
+				silk_mat.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+				silk_mat.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				silk_mat.modulate = Color(1.0, 0.96, 0.86, 0.92)
+				silk_mat.set_anchors_preset(Control.PRESET_FULL_RECT)
+				silk_mat.offset_left = -4.0
+				silk_mat.offset_top = -3.0
+				silk_mat.offset_right = 4.0
+				silk_mat.offset_bottom = 4.0
+				showcase.add_child(silk_mat)
+			var rosewood_frame_tex := guofeng_card_frame_rosewood_gold_texture()
+			if rosewood_frame_tex != null:
+				var reliquary_frame := NinePatchRect.new()
+				reliquary_frame.name = "WinDetailGoldReliquary"
+				reliquary_frame.texture = rosewood_frame_tex
+				reliquary_frame.draw_center = false
+				reliquary_frame.patch_margin_left = 14
+				reliquary_frame.patch_margin_right = 14
+				reliquary_frame.patch_margin_top = 14
+				reliquary_frame.patch_margin_bottom = 14
+				reliquary_frame.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+				reliquary_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				reliquary_frame.modulate = Color.WHITE
+				reliquary_frame.set_anchors_preset(Control.PRESET_FULL_RECT)
+				reliquary_frame.offset_left = -5.0
+				reliquary_frame.offset_top = -4.0
+				reliquary_frame.offset_right = 5.0
+				reliquary_frame.offset_bottom = 5.0
+				showcase.add_child(reliquary_frame)
+				reliquary_top = reliquary_frame
+			else:
+				var win_frame_tex := guofeng_settlement_win_tile_frame_texture()
+				if win_frame_tex != null:
+					var reliquary := TextureRect.new()
+					reliquary.name = "WinDetailGoldReliquary"
+					reliquary.texture = win_frame_tex
+					reliquary.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+					reliquary.stretch_mode = TextureRect.STRETCH_SCALE
+					reliquary.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+					reliquary.mouse_filter = Control.MOUSE_FILTER_IGNORE
+					reliquary.modulate = Color(1.0, 0.98, 0.92, 0.94)
+					reliquary.set_anchors_preset(Control.PRESET_FULL_RECT)
+					reliquary.offset_left = -5.0
+					reliquary.offset_top = -4.0
+					reliquary.offset_right = 5.0
+					reliquary.offset_bottom = 5.0
+					showcase.add_child(reliquary)
+					reliquary_top = reliquary
+		var inner_tile_sz: Vector2 = (Vector2(40.0, 55.0) if wide_showcase else Vector2(32.0, 44.0)) if not high_contrast_enabled else showcase_sz
+		var tile := make_tile_view(win_tile, inner_tile_sz, false, Callable(), true)
 		tile.name = "WinDetailTile"
+		tile.custom_minimum_size = Vector2.ZERO
 		var tile_tag := "决胜牌 · %s%s" % [tile_label(win_tile), "（自摸）" if self_draw else "（胡牌）"]
 		tile.tooltip_text = tile_tag
 		set_ui_full_text(tile, tile_tag, "决胜牌：" + tile_label(win_tile))
 		showcase.add_child(tile)
-		tile.position = Vector2.ZERO
+		if high_contrast_enabled:
+			tile.position = Vector2.ZERO
+		else:
+			var tile_cy: float = clampf(0.5 - (0.070 * inner_tile_sz.y) / maxf(1.0, showcase_sz.y), 0.40, 0.48)
+			apply_centered_rect(tile, Vector2(0.50, tile_cy), inner_tile_sz)
+		if reliquary_top != null:
+			showcase.move_child(reliquary_top, showcase.get_child_count() - 1)
 	return showcase
 
 
@@ -39973,7 +40078,15 @@ func polish_settings_overlay_walnut_frame() -> void:
 	for row_frame_node in settings_panel.find_children("SettingsRowCardFrame_*", "TextureRect", true, false):
 		var row_frame := row_frame_node as TextureRect
 		apply_guofeng_silk_card_plate(row_frame, 0.34, Color(1.0, 0.99, 0.96, 1.0))
-		attach_guofeng_card_rosewood_rim(row_frame, "SettingsRowRim_" + str(row_frame.name).trim_prefix("SettingsRowCardFrame_"), 12, 0.78)
+		attach_guofeng_elevation_shadow(row_frame, "SettingsRowDepth_" + str(row_frame.name).trim_prefix("SettingsRowCardFrame_"), Vector4(5.0, 2.0, 6.0, 7.0), 0.22, null, false, true)
+	for row_btn_node in settings_panel.find_children("SettingRowButton_*", "Button", true, false):
+		var row_btn := row_btn_node as Button
+		if row_btn != null:
+			sync_guofeng_button_face_state(row_btn)
+			var rb_face := row_btn.get_node_or_null("GptButtonFacePlate") as TextureRect
+			var rb_edges := rb_face.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect if rb_face != null else null
+			if rb_edges != null:
+				rb_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	var nav := settings_panel.find_child("SettingsSectionNavigation", true, false) as Control
 	if nav != null and settings_panel.get_node_or_null("SettingsSectionRule") == null:
 		var rule := add_guofeng_section_rule(settings_panel, "SettingsSectionRule", rect_full(0.036, 0.0, 0.964, 0.0), 0.88)
@@ -40780,10 +40893,10 @@ func _show_menu_impl() -> void:
 			var compact_dot := content_size.y <= 560.0 or content_size.x <= 960.0
 			daily_dot.custom_minimum_size = Vector2(13.0, 13.0)
 			apply_rect(daily_dot, rect_full(0.5, 0.5, 0.5, 0.5))
-			daily_dot.offset_left = -11.0 if compact_dot else -10.0
-			daily_dot.offset_right = 2.0 if compact_dot else 3.0
-			daily_dot.offset_top = -12.0 if compact_dot else -13.0
-			daily_dot.offset_bottom = 1.0 if compact_dot else 0.0
+			daily_dot.offset_left = -15.0 if compact_dot else -15.0
+			daily_dot.offset_right = -3.0 if compact_dot else -2.0
+			daily_dot.offset_top = -15.0 if compact_dot else -18.0
+			daily_dot.offset_bottom = -3.0 if compact_dot else -5.0
 			daily_dot.z_index = 12
 	# Season and daily status remain available in their dedicated screens; the main
 	# menu hero uses GPT art only to avoid legacy procedural point/line overlays.
@@ -40901,9 +41014,9 @@ func _show_menu_impl() -> void:
 		var footer_div_tex := guofeng_top_hud_vertical_divider_texture()
 		if footer_div_tex != null:
 			var div_xs: Array[float] = [
-				(version_right + currency_left) * 0.5,
-				(currency_right + (0.444 if compact_large_footer else 0.420)) * 0.5,
-				(0.584 + 0.592) * 0.5,
+				(version_right + currency_left) * 0.5 if compact_large_footer else 0.182,
+				(currency_right + (0.444 if compact_large_footer else 0.420)) * 0.5 if compact_large_footer else 0.415,
+				(0.584 + 0.592) * 0.5 if compact_large_footer else 0.585,
 			]
 			for d_idx in range(div_xs.size()):
 				var fdiv := TextureRect.new()
@@ -40913,13 +41026,13 @@ func _show_menu_impl() -> void:
 				fdiv.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 				fdiv.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 				fdiv.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				fdiv.modulate = Color(1.0, 0.93, 0.72, 0.92)
+				fdiv.modulate = Color(1.12, 1.04, 0.80, 0.94)
 				fdiv.anchor_left = div_xs[d_idx]
 				fdiv.anchor_right = div_xs[d_idx]
-				fdiv.anchor_top = 0.250
-				fdiv.anchor_bottom = 0.770
-				fdiv.offset_left = -4.0
-				fdiv.offset_right = 4.0
+				fdiv.anchor_top = 0.220
+				fdiv.anchor_bottom = 0.780
+				fdiv.offset_left = -8.0
+				fdiv.offset_right = 8.0
 				fdiv.offset_top = 0.0
 				fdiv.offset_bottom = 0.0
 				footer.add_child(fdiv)
@@ -41094,7 +41207,7 @@ func _show_menu_impl() -> void:
 				rank_glyph.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 				rank_glyph.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 				rank_glyph.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-				rank_glyph.modulate = Color(1.18, 1.13, 1.02, 1.0)
+				rank_glyph.modulate = Color(1.28, 1.22, 1.10, 1.0)
 				rank_glyph.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				rank_glyph.anchor_left = 0.0
 				rank_glyph.anchor_right = 0.0
@@ -41104,6 +41217,19 @@ func _show_menu_impl() -> void:
 				rank_glyph.offset_right = rank_start_x + rank_icon_px
 				rank_glyph.offset_top = -rank_icon_px * 0.5
 				rank_glyph.offset_bottom = rank_icon_px * 0.5
+				var rank_ped_tex := guofeng_overall_medallion_pedestal_texture()
+				if rank_ped_tex != null:
+					var rank_ped := TextureRect.new()
+					rank_ped.name = "MenuFooterRankSetting"
+					rank_ped.texture = rank_ped_tex
+					rank_ped.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+					rank_ped.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+					rank_ped.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+					rank_ped.mouse_filter = Control.MOUSE_FILTER_IGNORE
+					rank_ped.show_behind_parent = true
+					rank_ped.modulate = Color(1.18, 1.12, 0.94, 0.92)
+					apply_rect(rank_ped, rect_full(-0.14, -0.14, 1.14, 1.14))
+					rank_glyph.add_child(rank_ped)
 				rank_chip.add_child(rank_glyph)
 
 	# Keep the product title above the full-screen menu stages while leaving modal
@@ -44627,11 +44753,12 @@ func _show_shop_screen_impl() -> void:
 					configure_guofeng_button_slice(buy_face, true, 96, 0.125)
 			var buy_edges := buy_face.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
 			if buy_edges != null and buy_edges.visible:
-				buy_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+				buy_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+				buy_face.modulate = Color.WHITE
 				buy_face.self_modulate = Color(1.0, 1.0, 1.0, 0.0)
-				buy_edges.self_modulate = Color.WHITE if can_afford else (Color(0.88, 0.85, 0.80, 0.84) if w17_buy_tex != null else Color(0.86, 0.83, 0.78, 0.76))
+				buy_edges.self_modulate = Color.WHITE if can_afford else (Color(1.03, 1.02, 0.99, 0.96) if w17_buy_tex != null else Color(0.95, 0.93, 0.89, 0.88))
 			else:
-				buy_face.self_modulate = Color.WHITE if can_afford else Color(0.86, 0.83, 0.78, 0.76)
+				buy_face.self_modulate = Color.WHITE if can_afford else Color(0.95, 0.93, 0.89, 0.88)
 		buy_btn.tooltip_text = "购买%s，花费%d玉符" % [str(item_info.get("name", item_id)), cost] if can_afford else "缺少%d玉符：需要%d玉符，当前%d玉符" % [maxi(0, cost - int(currency.get("gems", 0))), cost, int(currency.get("gems", 0))]
 		buy_btn.set_meta("disabled_reason", "" if can_afford else buy_btn.tooltip_text)
 		set_ui_full_text(buy_btn, buy_btn.tooltip_text, "商品%s：%s" % [str(item_info.get("name", item_id)), buy_btn.tooltip_text])
@@ -44680,8 +44807,8 @@ func _show_shop_screen_impl() -> void:
 		mark_ui_optimization(buy_hit_host, "F-556")
 
 		# 按钮内容 - 单一 CTA，价格节点保留为逻辑/测试锚点
-		var command_color := Color(0.97, 0.93, 0.78) if can_afford else Color(0.60, 0.16, 0.13)
-		var buy_icon_color := Color(0.48, 0.88, 0.68) if can_afford else Color(0.60, 0.24, 0.20)
+		var command_color := Color(0.97, 0.93, 0.78) if can_afford else Color(0.48, 0.14, 0.10)
+		var buy_icon_color := Color(0.48, 0.88, 0.68) if can_afford else Color(0.48, 0.18, 0.14)
 		var compact_centered_cta := not shop_wide_layout and not large_text_enabled
 		var buy_icon_rect: Rect2 = rect_full(0.185, 0.290, 0.285, 0.710) if shop_wide_layout else (rect_full(0.145, 0.290, 0.245, 0.710) if compact_centered_cta else rect_full(0.060, 0.290, 0.175, 0.710))
 		var buy_icon: Control = null
@@ -44689,8 +44816,9 @@ func _show_shop_screen_impl() -> void:
 			buy_icon = add_optional_gpt_illustration_texture(buy_btn, "icon_jade_token_gpt", buy_icon_rect, 1.0, true)
 			if buy_icon != null:
 				buy_icon.name = "ShopBuyJadeGlyph_%s" % item_id
+				buy_icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 				if not can_afford:
-					buy_icon.self_modulate = Color(0.82, 0.62, 0.58, 0.92)
+					buy_icon.self_modulate = Color(0.92, 0.96, 0.90, 0.88)
 		else:
 			buy_icon = add_lucide_icon(buy_btn, "diamond", buy_icon_rect, buy_icon_color)
 		add_shop_focus_marker(buy_btn, buy_hit_host, buy_icon, rect_full(0.040, 0.12, 0.160, 0.88))

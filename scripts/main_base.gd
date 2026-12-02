@@ -282,6 +282,7 @@ const GPT_ILLUSTRATION_ASSET_PATHS := {
 	"table_felt_brocade_aura_gpt": "res://assets/illustrations/table_felt_brocade_aura_gpt.png",
 	"table_rim_inner_shadow_gpt": "res://assets/illustrations/table_rim_inner_shadow_gpt.png",
 	"yaku_chip_carved_jade_gpt": "res://assets/illustrations/yaku_chip_carved_jade_gpt.png",
+	"yaku_chip_carved_jade_v2_gpt": "res://assets/illustrations/yaku_chip_carved_jade_v2_gpt.png",
 	"center_compass_well_medallion_gpt": "res://assets/illustrations/center_compass_well_medallion_gpt.png",
 	"settlement_header_scroll_crest_gpt": "res://assets/illustrations/settlement_header_scroll_crest_gpt.png",
 	"claim_timer_cinnabar_fill_gpt": "res://assets/illustrations/claim_timer_cinnabar_fill_gpt.png",
@@ -3678,13 +3679,17 @@ func sync_guofeng_button_face_state(button: Button) -> void:
 	var base_modulate: Color = button.get_meta("guofeng_button_base_modulate", Color.WHITE)
 	var ink_face := str(button.get_meta("guofeng_button_face_key", "")) == "menu_ink_primary"
 	if button.disabled:
-		var disabled_alpha := 0.92 if high_contrast_enabled else (0.78 if ink_face else 0.86)
-		face.modulate = Color(
-			base_modulate.r * (0.88 if ink_face else 0.95),
-			base_modulate.g * (0.90 if ink_face else 0.93),
-			base_modulate.b * (0.88 if ink_face else 0.87),
-			disabled_alpha
-		)
+		if high_contrast_enabled:
+			face.modulate = Color(
+				base_modulate.r * (0.88 if ink_face else 0.95),
+				base_modulate.g * (0.90 if ink_face else 0.93),
+				base_modulate.b * (0.88 if ink_face else 0.87),
+				0.92
+			)
+		elif ink_face:
+			face.modulate = Color(base_modulate.r * 0.88, base_modulate.g * 0.90, base_modulate.b * 0.88, 0.78)
+		else:
+			face.modulate = Color(base_modulate.r * 1.02, base_modulate.g * 1.01, base_modulate.b * 0.98, 0.92)
 	else:
 		face.modulate = base_modulate
 	if button.has_meta("guofeng_chamfer_focus_enabled") and bool(button.get_meta("guofeng_chamfer_focus_enabled")):
@@ -3857,7 +3862,7 @@ func apply_guofeng_button_face(button: Button, ink_face: bool = false) -> void:
 	var text_color := danger_ivory_color if filled_danger_visual else (danger_paper_color if is_danger_action else (ink_text_color if ink_face else paper_ink_color))
 	var hover_text_color := Color(1.0, 0.99, 0.92) if filled_danger_visual else (Color(0.42, 0.06, 0.05) if is_danger_action else text_color)
 	var disabled_ink_color := Color(0.86, 0.85, 0.76) if high_contrast_enabled else Color(0.80, 0.79, 0.69)
-	var disabled_paper_color := Color(0.16, 0.22, 0.18) if high_contrast_enabled else Color(0.24, 0.30, 0.26)
+	var disabled_paper_color := Color(0.16, 0.22, 0.18) if high_contrast_enabled else Color(0.30, 0.22, 0.15)
 	var disabled_text_color := disabled_ink_color if (ink_face or filled_danger_visual) else (Color(0.50, 0.26, 0.23) if is_danger_action else disabled_paper_color)
 	var base_face_modulate := Color.WHITE
 	if is_danger_action and danger_cinnabar_tex == null:
@@ -4956,10 +4961,10 @@ func menu_quick_dock_metrics() -> Dictionary:
 			"icon_right": -6.0,
 			"icon_top": -23.0,
 			"icon_bottom": 23.0,
-			"claim_left": -17.0,
-			"claim_right": 3.0,
-			"claim_top": -30.0,
-			"claim_bottom": -10.0,
+			"claim_left": -22.0,
+			"claim_right": -2.0,
+			"claim_top": -28.0,
+			"claim_bottom": -8.0,
 			"claim_min_size": Vector2(20.0, 20.0),
 			"claim_font_size": 11,
 			"label_left": 4.0,
@@ -5137,8 +5142,8 @@ func apply_wide_menu_scale(menu_root: Control) -> void:
 			if div_node != null:
 				div_node.anchor_left = wide_div_xs[d_idx]
 				div_node.anchor_right = wide_div_xs[d_idx]
-				div_node.offset_left = -4.0
-				div_node.offset_right = 4.0
+				div_node.offset_left = -8.0
+				div_node.offset_right = 8.0
 	for entry in footer_chips:
 		var chip_id: String = str(entry[0])
 		var badge_name: String = str(entry[1])
@@ -5659,6 +5664,9 @@ func guofeng_table_rim_inner_shadow_texture() -> Texture2D:
 
 
 func guofeng_yaku_chip_carved_jade_texture() -> Texture2D:
+	var v2_tex := optional_gpt_illustration_texture("yaku_chip_carved_jade_v2_gpt")
+	if v2_tex != null:
+		return v2_tex
 	return optional_gpt_illustration_texture("yaku_chip_carved_jade_gpt")
 
 
