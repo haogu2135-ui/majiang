@@ -2,6 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://dyyea8kjj43fg"
+path="res://.godot/imported/yaku_chip_carved_jade_v2_gpt.png-45cf3722987ed702c813c17b879dbd04.ctex"
 metadata={
 "vram_texture": false
 }
@@ -9,6 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/illustrations/yaku_chip_carved_jade_v2_gpt.png"
+dest_files=["res://.godot/imported/yaku_chip_carved_jade_v2_gpt.png-45cf3722987ed702c813c17b879dbd04.ctex"]
 
 [params]
 
