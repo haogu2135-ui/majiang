@@ -5703,8 +5703,9 @@ func _show_stats_screen_impl() -> void:
 	var stats_source := stats_source_for_filter(stats_selected_rule)
 	panel.set_meta("stats_source", stats_source.duplicate(true))
 	var stats_dash := draw_stats_dashboard_art(panel, stats_viewport_size)
+	var stats_compact_dash := not high_contrast_enabled and not large_text_enabled
 	if stats_dash != null:
-		apply_rect(stats_dash, rect_full(0.055, 0.128, 0.945, 0.281))
+		apply_rect(stats_dash, rect_full(0.055, 0.128, 0.945, 0.281 if stats_compact_dash else 0.290))
 		for unbounded_chip_id in ["games", "best"]:
 			var hide_rail := stats_dash.find_child("StatsSummaryMeterRail_%s" % unbounded_chip_id, true, false) as Control
 			if hide_rail != null:
@@ -5713,12 +5714,12 @@ func _show_stats_screen_impl() -> void:
 			if chip_val != null:
 				apply_rect(chip_val, rect_full(0.07, 0.38, 0.93, 0.88))
 		var wr_val := stats_dash.find_child("StatsSummaryValue_winrate", true, false) as Control
-		if wr_val != null and not high_contrast_enabled:
-			apply_rect(wr_val, rect_full(0.065, 0.308, 0.935, 0.715))
+		if wr_val != null:
+			apply_rect(wr_val, rect_full(0.065, 0.308, 0.935, 0.705) if stats_compact_dash else rect_full(0.065, 0.285, 0.935, 0.700))
 		var wr_rail := stats_dash.find_child("StatsSummaryMeterRail_winrate", true, false) as Control
 		var wr_fill := stats_dash.find_child("StatsSummaryMeterFill_winrate", true, false) as Control
 		if wr_rail != null:
-			apply_rect(wr_rail, rect_full(0.07, 0.80, 0.93, 0.94))
+			apply_rect(wr_rail, rect_full(0.07, 0.805, 0.93, 0.945))
 			_apply_wave5_guofeng_meter_skin(wr_rail, wr_fill, false, false)
 		if not high_contrast_enabled:
 			for chip_id in ["winrate", "games", "best"]:
@@ -5728,7 +5729,7 @@ func _show_stats_screen_impl() -> void:
 					apply_guofeng_silk_card_plate(chip_plate, 0.36, Color(1.0, 0.99, 0.96, 1.0))
 				if chip_ctrl != null:
 					add_guofeng_section_rule(chip_ctrl, "StatsSummaryCaptionRule_%s" % chip_id, rect_full(0.065, 0.282, 0.935, 0.312), 0.76)
-	add_guofeng_section_rule(panel, "StatsSectionRule", rect_full(0.055, 0.287, 0.945, 0.298), 0.86)
+	add_guofeng_section_rule(panel, "StatsSectionRule", rect_full(0.055, 0.287 if stats_compact_dash else 0.293, 0.945, 0.298 if stats_compact_dash else 0.302), 0.86)
 	var stats_games_played := maxi(0, int(stats_source.get("games", stats_source.get("games_played", 0))))
 	var stats_games_won := clampi(int(stats_source.get("wins", stats_source.get("games_won", 0))), 0, stats_games_played)
 	var stats_win_rate_display := 0.0 if stats_games_played <= 0 else float(stats_games_won) / float(stats_games_played)

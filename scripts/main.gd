@@ -15934,6 +15934,7 @@ func draw_advisor_detail_panel(parent: Control) -> void:
 	input_shield.set_meta("layout_role", "advisor_read_only_inspect_shield")
 	var backdrop_scrim := make_fullrect_overlay(Color(0.02, 0.04, 0.03, 0.54), "ui_dark_scrim")
 	backdrop_scrim.name = "AdvisorDetailBackdropScrim"
+	backdrop_scrim.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	input_shield.add_child(backdrop_scrim)
 	parent.add_child(input_shield)
 	var compact_detail := effective_viewport_size().y <= 560.0 or large_text_enabled
@@ -15974,6 +15975,7 @@ func draw_advisor_detail_panel(parent: Control) -> void:
 	var paper := make_gpt_center_crop_plate_rect(rect_full(0.0, 0.0, 1.0, 1.0), Color.WHITE, "settings_readable_gpt", 1.0)
 	paper.name = "AdvisorDetailPaper"
 	paper.self_modulate = Color.WHITE
+	paper.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	panel.add_child(paper)
 	var advisor_detail_walnut_tex := optional_gpt_illustration_texture(SETTLEMENT_FRAME_KEY) if not high_contrast_enabled else null
 	if advisor_detail_walnut_tex != null:
@@ -16021,6 +16023,7 @@ func draw_advisor_detail_panel(parent: Control) -> void:
 	refresh_advisor_recommendation_button(recommended_button)
 	connect_immediate_button_action(recommended_button, func() -> void: locate_advisor_recommended_tile(recommended_button))
 	apply_guofeng_button_face(recommended_button, true)
+	apply_claim_lacquer_edge_filter(recommended_button.get_node_or_null("GptButtonFacePlate") as TextureRect)
 	apply_rect(recommended_button, rect_full(0.59, 0.0, 0.84, 0.0))
 	recommended_button.offset_top = 8.0
 	recommended_button.offset_bottom = 52.0
@@ -16079,8 +16082,8 @@ func draw_advisor_detail_panel(parent: Control) -> void:
 	panel.add_child(hero_card)
 	var hero_silk_tex: Texture2D = guofeng_overall_inner_card_silk_texture() if not high_contrast_enabled else null
 	if hero_silk_tex != null:
-		# Wave 29: warm brocade silk hero card + hollow carved rosewood-gold frame + soft elevation depth.
-		attach_guofeng_elevation_shadow(hero_card, "AdvisorDetailHeroDepth", Vector4(10.0, 6.0, 12.0, 14.0), 0.36, panel, true, true)
+		# Wave 29: warm brocade silk hero card + hollow carved rosewood-gold frame + hollow NinePatch shadow (draw_center=false).
+		attach_guofeng_elevation_shadow(hero_card, "AdvisorDetailHeroDepth", Vector4(10.0, 6.0, 12.0, 14.0), 0.36, panel, true, false)
 		var hero_plate := add_optional_gpt_illustration_texture(hero_card, "overall_inner_card_silk_gpt", rect_full(0.0, 0.0, 1.0, 1.0), 1.0, false)
 		if hero_plate != null:
 			hero_plate.name = "AdvisorDetailHeroFrame"
@@ -30854,6 +30857,7 @@ func draw_round_summary(parent: Control) -> void:
 	modal_input_shield.set_meta("layout_role", "settlement_modal_input_shield")
 	var modal_backdrop_scrim := make_gpt_center_crop_plate_rect(rect_full(0.0, 0.0, 1.0, 1.0), Color(0.004, 0.010, 0.012, 0.95 if high_contrast_enabled else 0.93), "ui_dark_scrim", 0.13)
 	modal_backdrop_scrim.name = "RoundSummaryBackdropScrim"
+	modal_backdrop_scrim.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	modal_backdrop_scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	modal_backdrop_scrim.set_meta("modal_backdrop_owner", "RoundSummaryPanel")
 	modal_backdrop_scrim.set_meta("backdrop_layer_count", 1)
@@ -30895,6 +30899,7 @@ func draw_round_summary(parent: Control) -> void:
 	var panel := make_gpt_center_crop_plate_rect(rect_full(panel_left, panel_top, panel_right, panel_bottom), Color.WHITE, "settings_readable_gpt", 1.0)
 	panel.name = "RoundSummaryPanel"
 	panel.self_modulate = Color.WHITE
+	panel.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	panel.z_index = ROUND_SUMMARY_PANEL_Z_INDEX
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	panel.clip_contents = true
@@ -34402,6 +34407,7 @@ func draw_table_log_archive_panel(parent: Control) -> void:
 	var archive_bottom := 0.420 if archive_viewport_size.y <= 560.0 and has_pending_claim_window() else 0.545
 	var panel = make_gpt_plate_rect(rect_full(0.230, 0.120, 0.870, archive_bottom), Color(0.014, 0.034, 0.040, 0.96), "ui_jade_reading_plate")
 	panel.name = "TableLogArchivePanel"
+	panel.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	panel.set_meta("table_log_viewport_snapshot", archive_viewport_size)
 	panel.set_meta("table_log_viewport_snapshot_policy", "one_viewport_snapshot_per_draw")
 	panel.z_index = 43
@@ -34413,6 +34419,7 @@ func draw_table_log_archive_panel(parent: Control) -> void:
 	var texture = add_optional_gpt_illustration_texture(panel, "table_log_gpt_scroll", rect_full(0.010, 0.025, 0.990, 0.975), 0.12, false)
 	if texture != null:
 		texture.name = "TableLogArchiveTexture"
+		texture.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		panel.move_child(texture, 0)
 	if not high_contrast_enabled:
 		var archive_walnut_tex := optional_gpt_illustration_texture(SETTLEMENT_FRAME_KEY)
@@ -45900,8 +45907,9 @@ func _show_stats_screen_impl() -> void:
 	var stats_source := stats_source_for_filter(stats_selected_rule)
 	panel.set_meta("stats_source", stats_source.duplicate(true))
 	var stats_dash := draw_stats_dashboard_art(panel, stats_viewport_size)
+	var stats_compact_dash := not high_contrast_enabled and not large_text_enabled
 	if stats_dash != null:
-		apply_rect(stats_dash, rect_full(0.055, 0.128, 0.945, 0.281))
+		apply_rect(stats_dash, rect_full(0.055, 0.128, 0.945, 0.281 if stats_compact_dash else 0.290))
 		for unbounded_chip_id in ["games", "best"]:
 			var hide_rail := stats_dash.find_child("StatsSummaryMeterRail_%s" % unbounded_chip_id, true, false) as Control
 			if hide_rail != null:
@@ -45910,12 +45918,12 @@ func _show_stats_screen_impl() -> void:
 			if chip_val != null:
 				apply_rect(chip_val, rect_full(0.07, 0.38, 0.93, 0.88))
 		var wr_val := stats_dash.find_child("StatsSummaryValue_winrate", true, false) as Control
-		if wr_val != null and not high_contrast_enabled:
-			apply_rect(wr_val, rect_full(0.065, 0.308, 0.935, 0.715))
+		if wr_val != null:
+			apply_rect(wr_val, rect_full(0.065, 0.308, 0.935, 0.705) if stats_compact_dash else rect_full(0.065, 0.285, 0.935, 0.700))
 		var wr_rail := stats_dash.find_child("StatsSummaryMeterRail_winrate", true, false) as Control
 		var wr_fill := stats_dash.find_child("StatsSummaryMeterFill_winrate", true, false) as Control
 		if wr_rail != null:
-			apply_rect(wr_rail, rect_full(0.07, 0.80, 0.93, 0.94))
+			apply_rect(wr_rail, rect_full(0.07, 0.805, 0.93, 0.945))
 			_apply_wave5_guofeng_meter_skin(wr_rail, wr_fill, false, false)
 		if not high_contrast_enabled:
 			for chip_id in ["winrate", "games", "best"]:
@@ -45925,7 +45933,7 @@ func _show_stats_screen_impl() -> void:
 					apply_guofeng_silk_card_plate(chip_plate, 0.36, Color(1.0, 0.99, 0.96, 1.0))
 				if chip_ctrl != null:
 					add_guofeng_section_rule(chip_ctrl, "StatsSummaryCaptionRule_%s" % chip_id, rect_full(0.065, 0.282, 0.935, 0.312), 0.76)
-	add_guofeng_section_rule(panel, "StatsSectionRule", rect_full(0.055, 0.287, 0.945, 0.298), 0.86)
+	add_guofeng_section_rule(panel, "StatsSectionRule", rect_full(0.055, 0.287 if stats_compact_dash else 0.293, 0.945, 0.298 if stats_compact_dash else 0.302), 0.86)
 	var stats_games_played := maxi(0, int(stats_source.get("games", stats_source.get("games_played", 0))))
 	var stats_games_won := clampi(int(stats_source.get("wins", stats_source.get("games_won", 0))), 0, stats_games_played)
 	var stats_win_rate_display := 0.0 if stats_games_played <= 0 else float(stats_games_won) / float(stats_games_played)
