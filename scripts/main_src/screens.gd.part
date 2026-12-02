@@ -871,7 +871,8 @@ func _show_menu_impl() -> void:
 		var hero_gold_edges := hero_gold_rim.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
 		if hero_gold_edges != null:
 			hero_gold_edges.draw_center = false
-			hero_gold_edges.self_modulate = Color(1.0, 0.94, 0.72, 0.88)
+			hero_gold_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+			hero_gold_edges.self_modulate = Color(1.0, 0.96, 0.78, 0.95)
 	cards.append(card1)
 
 	var card2 = make_menu_card("联机房间\n本机 / 局域网", Color(0.18, 0.52, 0.50), func() -> void:
@@ -907,12 +908,19 @@ func _show_menu_impl() -> void:
 		if hero_title != null:
 			unified_card_title_size = mini(unified_card_title_size, hero_title.get_theme_font_size("font_size"))
 	if unified_card_title_size < 999:
-		for hero_card in cards:
-			var hero_title := (hero_card as Control).find_child("MenuCardTitleLabel", true, false) as Label
+		for c_idx in range(cards.size()):
+			var hero_card := cards[c_idx] as Control
+			var hero_title := hero_card.find_child("MenuCardTitleLabel", true, false) as Label
 			if hero_title != null:
 				hero_title.add_theme_font_size_override("font_size", unified_card_title_size)
-				apply_rect(hero_title, rect_full(0.10, 0.14, 0.680, 0.48))
+				apply_rect(hero_title, rect_full(0.10, 0.13, 0.680, 0.455))
 				hero_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			var hero_sub := hero_card.find_child("MenuCardSubtitleLabel", true, false) as Label
+			if hero_sub != null and not large_text_enabled:
+				hero_sub.anchor_top = 0.545
+				hero_sub.anchor_bottom = 0.90
+				if not high_contrast_enabled:
+					add_guofeng_section_rule(hero_card, "MenuHeroSubtitleRule_%d" % c_idx, rect_full(0.10, 0.478, 0.44 if c_idx == 0 else 0.48, 0.514), 0.64 if c_idx == 0 else 0.54)
 
 	# The wider local entry supplies emphasis without continuously moving its hit target.
 	var quick_rail = draw_menu_quick_action_rail(root_layer)
@@ -1106,7 +1114,7 @@ func _show_menu_impl() -> void:
 				fdiv.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 				fdiv.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 				fdiv.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				fdiv.modulate = Color(1.0, 0.94, 0.78, 0.78)
+				fdiv.modulate = Color(1.0, 0.93, 0.72, 0.92)
 				fdiv.anchor_left = div_xs[d_idx]
 				fdiv.anchor_right = div_xs[d_idx]
 				fdiv.anchor_top = 0.250
@@ -1260,6 +1268,43 @@ func _show_menu_impl() -> void:
 			jade_glyph.offset_top = -cur_icon_px * 0.5
 			jade_glyph.offset_bottom = cur_icon_px * 0.5
 			currency_chip.add_child(jade_glyph)
+
+	# Mount subtle antique rank medallion beside MenuRankBadge when the slot has breathing room.
+	if not high_contrast_enabled and rank_label != null:
+		var season_pts: int = int(season_data.get("points", 0))
+		var rank_medal_key: String = "achievement_medal_gold" if season_pts >= 2000 else ("achievement_medal_jade" if season_pts >= 1000 else "achievement_medal_bronze")
+		var rank_medal_tex: Texture2D = optional_gpt_illustration_texture(rank_medal_key)
+		if rank_medal_tex != null:
+			var rank_span: float = maxf(0.10, rank_chip.anchor_right - rank_chip.anchor_left)
+			var rank_chip_w: float = maxf(80.0, content_size.x * menu_footer_span * rank_span)
+			var rank_font: Font = rank_label.get_theme_font("font")
+			var rank_font_sz: int = rank_label.get_theme_font_size("font_size")
+			var rank_text_w: float = rank_font.get_string_size(rank_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, rank_font_sz).x if rank_font != null else 0.0
+			var rank_icon_px: float = 22.0 if wide_menu else (17.0 if content_size.x >= 1100.0 else 14.0)
+			var rank_group_w: float = rank_icon_px + 5.0 + rank_text_w
+			if rank_text_w > 1.0 and rank_group_w + 6.0 <= rank_chip_w:
+				var rank_start_x: float = maxf(3.0, floorf((rank_chip_w - rank_group_w) * 0.5))
+				rank_label.anchor_left = 0.0
+				rank_label.anchor_right = 1.0
+				rank_label.offset_left = rank_start_x + rank_icon_px + 5.0
+				rank_label.offset_right = -2.0
+				rank_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+				var rank_glyph := TextureRect.new()
+				rank_glyph.name = "MenuFooterRankGlyph"
+				rank_glyph.texture = rank_medal_tex
+				rank_glyph.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				rank_glyph.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+				rank_glyph.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+				rank_glyph.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				rank_glyph.anchor_left = 0.0
+				rank_glyph.anchor_right = 0.0
+				rank_glyph.anchor_top = 0.5
+				rank_glyph.anchor_bottom = 0.5
+				rank_glyph.offset_left = rank_start_x
+				rank_glyph.offset_right = rank_start_x + rank_icon_px
+				rank_glyph.offset_top = -rank_icon_px * 0.5
+				rank_glyph.offset_bottom = rank_icon_px * 0.5
+				rank_chip.add_child(rank_glyph)
 
 	# Keep the product title above the full-screen menu stages while leaving modal
 	# overlays free to cover it when settings/update UI is intentionally open.
@@ -4598,10 +4643,26 @@ func _show_shop_screen_impl() -> void:
 			var shop_row_plate := row.get_node_or_null("ShopItemRowGptPlate") as TextureRect
 			if shop_row_plate != null:
 				apply_guofeng_silk_card_plate(shop_row_plate, 0.40, Color.WHITE, true, true)
+			attach_guofeng_elevation_shadow(row, "ShopItemCardDepth_%s" % item_id, Vector4(8.0, 4.0, 10.0, 12.0), 0.26, null, false, true)
 			var charm_box := row.get_node_or_null("ShopItemCharmBox_%s" % item_id) as TextureRect
 			if charm_box != null:
 				apply_guofeng_silk_card_plate(charm_box, 0.30, Color(0.96, 0.93, 0.87, 1.0))
-				attach_guofeng_card_rosewood_rim(charm_box, "ShopCharmRosewoodRim_%s" % item_id, 14, 0.78)
+				attach_guofeng_card_rosewood_rim(charm_box, "ShopCharmRosewoodRim_%s" % item_id, 14, 0.82)
+				attach_guofeng_elevation_shadow(charm_box, "ShopCharmBoxDepth_%s" % item_id, Vector4(5.0, 3.0, 6.0, 8.0), 0.26, null, false, true)
+				var ped_tex := guofeng_overall_medallion_pedestal_texture()
+				if ped_tex != null and charm_box.get_node_or_null("ShopCharmNest_%s" % item_id) == null:
+					var charm_nest := TextureRect.new()
+					charm_nest.name = "ShopCharmNest_%s" % item_id
+					charm_nest.texture = ped_tex
+					charm_nest.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+					charm_nest.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+					charm_nest.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+					charm_nest.mouse_filter = Control.MOUSE_FILTER_IGNORE
+					charm_nest.modulate = Color(1.0, 0.97, 0.88, 0.46)
+					apply_rect(charm_nest, rect_full(0.10, 0.10, 0.90, 0.90))
+					charm_box.add_child(charm_nest)
+			if shop_wide_layout:
+				add_guofeng_section_rule(row, "ShopItemCardRule_%s" % item_id, rect_full(0.365, 0.410, 0.955, 0.428), 0.56)
 		if not shop_wide_layout:
 			var compact_charm := row.get_node_or_null("ShopItemCharmTexture_%s" % item_id) as Control
 			if compact_charm != null:
@@ -4684,7 +4745,10 @@ func _show_shop_screen_impl() -> void:
 			count_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		apply_rect(count_label, rect_full(0.0, 0.0, 1.0, 1.0))
 		if not high_contrast_enabled:
-			var stock_pill_tex := guofeng_chat_bubble_texture()
+			var stock_pill_tex := guofeng_overall_currency_jade_pill_texture()
+			var using_treasury_pill: bool = stock_pill_tex != null
+			if stock_pill_tex == null:
+				stock_pill_tex = guofeng_chat_bubble_texture()
 			if stock_pill_tex != null:
 				var stock_pill := TextureRect.new()
 				stock_pill.name = "ShopItemStockPill"
@@ -4692,16 +4756,20 @@ func _show_shop_screen_impl() -> void:
 				stock_pill.stretch_mode = TextureRect.STRETCH_SCALE
 				stock_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				stock_pill.show_behind_parent = true
-				apply_rect(stock_pill, rect_full(0.32 if shop_wide_layout else 0.04, 0.02, 0.98, 0.98))
+				apply_rect(stock_pill, rect_full(0.30 if shop_wide_layout else 0.04, 0.02, 0.98, 0.98))
 				count_badge.add_child(stock_pill)
 				count_badge.move_child(stock_pill, 0)
-				configure_guofeng_button_slice(stock_pill, true, 24, 0.22, stock_pill_tex, false)
-				var sp_edges := stock_pill.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
-				if sp_edges != null:
-					sp_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-					sp_edges.self_modulate = Color(0.87, 0.98, 0.90, 0.96) if count > 0 else Color(0.98, 0.95, 0.89, 0.88)
+				var stock_tint: Color = Color(0.92, 1.0, 0.94, 0.98) if count > 0 else Color(0.99, 0.97, 0.92, 0.90)
+				if using_treasury_pill:
+					apply_guofeng_currency_pill_plate(stock_pill, 0.20, stock_tint)
+				else:
+					configure_guofeng_button_slice(stock_pill, true, 24, 0.22, stock_pill_tex, false)
+					var sp_edges := stock_pill.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
+					if sp_edges != null:
+						sp_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+						sp_edges.self_modulate = stock_tint
 				if shop_wide_layout:
-					apply_rect(count_label, rect_full(0.32, 0.0, 0.98, 1.0))
+					apply_rect(count_label, rect_full(0.30, 0.0, 0.98, 1.0))
 			if count > 0:
 				count_label.set_meta("preserve_semantic_color", true)
 				count_label.add_theme_color_override("font_color", Color(0.07, 0.34, 0.19))

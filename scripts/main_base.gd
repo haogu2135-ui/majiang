@@ -271,6 +271,7 @@ const GPT_ILLUSTRATION_ASSET_PATHS := {
 	"overall_currency_jade_pill_gpt": "res://assets/illustrations/overall_currency_jade_pill_gpt.png",
 	"overall_daily_day7_gold_card_gpt": "res://assets/illustrations/overall_daily_day7_gold_card_gpt.png",
 	"overall_scrollbar_bronze_track_gpt": "res://assets/illustrations/overall_scrollbar_bronze_track_gpt.png",
+	"overall_focus_ring_carved_gpt": "res://assets/illustrations/overall_focus_ring_carved_gpt.png",
 	"seat_active_jade_gold_glow_gpt": "res://assets/illustrations/seat_active_jade_gold_glow_gpt.png",
 	"hand_prompt_jade_ribbon_gpt": "res://assets/illustrations/hand_prompt_jade_ribbon_gpt.png",
 	"meld_inlay_feathered_mat_gpt": "res://assets/illustrations/meld_inlay_feathered_mat_gpt.png",
@@ -282,6 +283,7 @@ const GPT_ILLUSTRATION_ASSET_PATHS := {
 	"center_compass_well_medallion_gpt": "res://assets/illustrations/center_compass_well_medallion_gpt.png",
 	"settlement_header_scroll_crest_gpt": "res://assets/illustrations/settlement_header_scroll_crest_gpt.png",
 	"claim_timer_cinnabar_fill_gpt": "res://assets/illustrations/claim_timer_cinnabar_fill_gpt.png",
+	"battle_action_call_seal_gpt": "res://assets/illustrations/battle_action_call_seal_gpt.png",
 	"river_last_discard_ring_gpt": "res://assets/illustrations/river_last_discard_ring_gpt.png",
 	"loading_emblem_halo_gpt": "res://assets/illustrations/loading_emblem_halo_gpt.png",
 	"loading_scene_gpt_backdrop": "res://assets/illustrations/loading_scene_gpt_backdrop.png",
@@ -3695,6 +3697,26 @@ func mark_guofeng_danger_button(button: Button, filled_cinnabar: bool = false) -
 
 
 func _make_guofeng_focus_ring_style(left_aligned: bool = false, ink_face: bool = false) -> StyleBox:
+	var carved_tex := guofeng_focus_ring_carved_texture()
+	if carved_tex != null:
+		var carved_ring := StyleBoxTexture.new()
+		carved_ring.texture = carved_tex
+		carved_ring.draw_center = false
+		carved_ring.modulate_color = Color(1.04, 1.01, 0.94, 1.0) if ink_face else Color(0.95, 0.87, 0.68, 1.0)
+		var carved_margin: float = 18.0
+		carved_ring.texture_margin_left = carved_margin
+		carved_ring.texture_margin_top = carved_margin
+		carved_ring.texture_margin_right = carved_margin
+		carved_ring.texture_margin_bottom = carved_margin
+		carved_ring.expand_margin_left = 0.0
+		carved_ring.expand_margin_top = 0.0
+		carved_ring.expand_margin_right = 0.0
+		carved_ring.expand_margin_bottom = 0.0
+		carved_ring.content_margin_left = 14.0 if left_aligned else 0.0
+		carved_ring.content_margin_right = 12.0 if left_aligned else 0.0
+		carved_ring.content_margin_top = 0.0
+		carved_ring.content_margin_bottom = 0.0
+		return carved_ring
 	var focus_tex := optional_gpt_illustration_texture("focus_ring_gold_gpt")
 	var use_authored_ring := focus_tex != null and minf(focus_tex.get_size().x, focus_tex.get_size().y) <= 160.0
 	var border_tex := focus_tex if use_authored_ring else optional_gpt_illustration_texture("quiet_gold_accent")
@@ -5242,6 +5264,13 @@ func guofeng_scrollbar_track_texture() -> Texture2D:
 	return null
 
 
+# Wave 25: GPT-authored hollow Song 24k antique-gold ruyi corner focus ring.
+func guofeng_focus_ring_carved_texture() -> Texture2D:
+	if not high_contrast_enabled:
+		return optional_gpt_illustration_texture("overall_focus_ring_carved_gpt")
+	return null
+
+
 func apply_guofeng_scrollbar_track_plate(plate: TextureRect, tint: Color = Color(1.0, 1.0, 1.0, 0.94), keep_plate_texture: bool = false) -> bool:
 	if plate == null or high_contrast_enabled:
 		return false
@@ -5637,6 +5666,11 @@ func guofeng_settlement_header_scroll_crest_texture() -> Texture2D:
 # Wave 22: GPT Song cinnabar-vermilion & antique-gold enamel fill bar for pending-claim countdowns.
 func guofeng_claim_timer_cinnabar_fill_texture() -> Texture2D:
 	return optional_gpt_illustration_texture("claim_timer_cinnabar_fill_gpt")
+
+
+# Wave 25: GPT Song imperial cinnabar-lacquer & antique-gold ruyi scholar seal medallion for action stamps & warning crests.
+func guofeng_battle_action_call_seal_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("battle_action_call_seal_gpt")
 
 
 # Wave 17: GPT-authored overall-UI chrome (secondary page walnut-gold frame,

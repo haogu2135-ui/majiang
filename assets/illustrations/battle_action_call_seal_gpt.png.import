@@ -2,6 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://by6uj83j1eunw"
+path="res://.godot/imported/battle_action_call_seal_gpt.png-f2a5ce247cff8e087cb9b2c1a48c2dfd.ctex"
 metadata={
 "vram_texture": false
 }
@@ -9,6 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/illustrations/battle_action_call_seal_gpt.png"
+dest_files=["res://.godot/imported/battle_action_call_seal_gpt.png-f2a5ce247cff8e087cb9b2c1a48c2dfd.ctex"]
 
 [params]
 

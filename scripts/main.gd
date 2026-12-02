@@ -15032,13 +15032,19 @@ func draw_actions(parent: Control) -> void:
 				network_menu_button.tooltip_text = "网络控制：打开取消等待或重试菜单"
 				set_ui_full_text(network_menu_button, network_menu_button.tooltip_text, "网络控制")
 				var net_face := network_menu_button.get_node_or_null("GptButtonFacePlate") as TextureRect
-				var utility_paper := optional_gpt_illustration_texture("button_face_jiangnan_gpt")
+				var net_carved_tex := optional_gpt_illustration_texture("hud_btn_ivory_rosewood_gpt") if not high_contrast_enabled else null
+				var utility_paper := net_carved_tex if net_carved_tex != null else optional_gpt_illustration_texture("button_face_jiangnan_gpt")
 				if net_face != null and utility_paper != null:
 					net_face.texture = utility_paper
-					configure_guofeng_button_slice(net_face, true, 96, 0.125, utility_paper, false)
+					if net_carved_tex != null:
+						configure_guofeng_button_slice(net_face, true, CLAIM_LACQUER_SLICE_MARGIN, 0.20, utility_paper, true)
+						apply_claim_lacquer_edge_filter(net_face)
+						network_menu_button.set_meta("guofeng_button_face_key", "hud_btn_ivory_rosewood_gpt")
+					else:
+						configure_guofeng_button_slice(net_face, true, 96, 0.125, utility_paper, false)
+						network_menu_button.set_meta("guofeng_button_face_key", "button_face_jiangnan_gpt")
 					net_face.modulate = Color.WHITE
 					net_face.self_modulate = Color.WHITE
-					network_menu_button.set_meta("guofeng_button_face_key", "button_face_jiangnan_gpt")
 				sync_action_button_focus_art(network_menu_button, network_menu_button.has_focus())
 				pending_claim_network_lane.add_child(network_menu_button)
 			draw_pending_claim_illustration(parent)
@@ -15053,11 +15059,17 @@ func draw_actions(parent: Control) -> void:
 				voice.set_meta("pending_lane", "voice")
 				voice.set_meta("pending_utility_button", true)
 				var voice_face := voice.get_node_or_null("GptButtonFacePlate") as TextureRect
-				var utility_voice_key := "button_face_danger_cinnabar_gpt" if voice_enabled else "button_face_jiangnan_gpt"
-				var utility_voice_plaque := optional_gpt_illustration_texture(utility_voice_key)
+				var utility_voice_carved_key: String = "claim_btn_cinnabar_lacquer_gpt" if voice_enabled else "hud_btn_ivory_rosewood_gpt"
+				var utility_voice_carved := optional_gpt_illustration_texture(utility_voice_carved_key) if not high_contrast_enabled else null
+				var utility_voice_key: String = utility_voice_carved_key if utility_voice_carved != null else ("button_face_danger_cinnabar_gpt" if voice_enabled else "button_face_jiangnan_gpt")
+				var utility_voice_plaque := utility_voice_carved if utility_voice_carved != null else optional_gpt_illustration_texture(utility_voice_key)
 				if voice_face != null and utility_voice_plaque != null:
 					voice_face.texture = utility_voice_plaque
-					configure_guofeng_button_slice(voice_face, true, 96, 0.125, utility_voice_plaque, false)
+					if utility_voice_carved != null:
+						configure_guofeng_button_slice(voice_face, true, CLAIM_LACQUER_SLICE_MARGIN, 0.20, utility_voice_plaque, true)
+						apply_claim_lacquer_edge_filter(voice_face)
+					else:
+						configure_guofeng_button_slice(voice_face, true, 96, 0.125, utility_voice_plaque, false)
 					voice_face.modulate = Color.WHITE
 					voice_face.self_modulate = Color.WHITE
 					voice.set_meta("guofeng_button_face_key", utility_voice_key)
@@ -24196,14 +24208,19 @@ func draw_chat_panel_art(parent: Control, compact_chat: bool = false) -> Control
 	count_badge.set_meta("compact_count_visible", compact_chat)
 	count_badge.set_meta("count_source", "chat_messages")
 	var badge_plate := count_badge.get_node_or_null("GptPanelPlate") as TextureRect
-	var badge_jade_tex := optional_gpt_illustration_texture("table_log_dark_jade_gpt")
+	var badge_mini_jade_tex := guofeng_mini_jade_plaque_button_texture() if not high_contrast_enabled else null
+	var badge_jade_tex := badge_mini_jade_tex if badge_mini_jade_tex != null else optional_gpt_illustration_texture("table_log_dark_jade_gpt")
 	if badge_jade_tex == null:
 		badge_jade_tex = optional_gpt_illustration_texture("battle_ink_plaque_20261112")
 	if badge_plate != null and badge_jade_tex != null:
 		badge_plate.texture = badge_jade_tex
 		badge_plate.modulate = Color.WHITE
 		badge_plate.self_modulate = Color.WHITE
-		configure_guofeng_button_slice(badge_plate, true, 32, 0.16, badge_jade_tex, false)
+		if badge_mini_jade_tex != null:
+			configure_guofeng_button_slice(badge_plate, true, 36, 0.24, badge_mini_jade_tex, false)
+			apply_claim_lacquer_edge_filter(badge_plate)
+		else:
+			configure_guofeng_button_slice(badge_plate, true, 32, 0.16, badge_jade_tex, false)
 	if compact_chat:
 		# The decorative header is hidden in the narrow drawer; keep the live
 		# message count in the visible art host as a real scan cue.
@@ -24627,9 +24644,46 @@ func draw_danger_discard_confirmation_art(parent: Control, tile: String, report:
 	var background = add_optional_gpt_illustration_texture(panel, "danger_gpt_discard", rect_full(0.014, 0.030, 0.986, 0.970), 0.24, false)
 	if background != null:
 		background.name = "DangerWarningTexture"
-	var warning_rail := add_optional_gpt_illustration_texture(panel, "quiet_gold_accent", rect_full(0.040, 0.032, 0.960, 0.072), 0.92, false)
+	if not high_contrast_enabled:
+		var danger_frame_tex := guofeng_card_frame_rosewood_gold_texture()
+		if danger_frame_tex != null:
+			var danger_frame := NinePatchRect.new()
+			danger_frame.name = "DangerDiscardRosewoodFrame"
+			danger_frame.texture = danger_frame_tex
+			danger_frame.draw_center = false
+			danger_frame.patch_margin_left = 14
+			danger_frame.patch_margin_right = 14
+			danger_frame.patch_margin_top = 14
+			danger_frame.patch_margin_bottom = 14
+			danger_frame.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+			danger_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			danger_frame.modulate = Color(1.0, 0.94, 0.86, 0.94)
+			apply_rect(danger_frame, rect_full(0.0, 0.0, 1.0, 1.0))
+			panel.add_child(danger_frame)
+	var danger_rule_tex := guofeng_overall_section_rule_gold_texture() if not high_contrast_enabled else null
+	var warning_rail := add_optional_gpt_illustration_texture(panel, "overall_section_rule_gold_gpt" if danger_rule_tex != null else "quiet_gold_accent", rect_full(0.040, 0.032, 0.960, 0.072), 0.92, false)
 	if warning_rail != null:
-		warning_rail.modulate = Color(0.86, 0.24, 0.18, 0.92)
+		if danger_rule_tex != null:
+			warning_rail.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+			warning_rail.modulate = Color(0.96, 0.44, 0.28, 0.90)
+		else:
+			warning_rail.modulate = Color(0.86, 0.24, 0.18, 0.92)
+	var danger_seal_tex := guofeng_battle_action_call_seal_texture() if not high_contrast_enabled else null
+	if danger_seal_tex != null:
+		var danger_crest := TextureRect.new()
+		danger_crest.name = "DangerDiscardCallCrest"
+		danger_crest.texture = danger_seal_tex
+		danger_crest.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		danger_crest.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		danger_crest.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		danger_crest.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		danger_crest.modulate = Color(1.0, 1.0, 1.0, 0.92)
+		apply_rect(danger_crest, rect_full(1.0, 0.0, 1.0, 0.0))
+		danger_crest.offset_left = -28.0
+		danger_crest.offset_right = -6.0
+		danger_crest.offset_top = 8.0
+		danger_crest.offset_bottom = 30.0
+		panel.add_child(danger_crest)
 	var danger_tile_slot := CenterContainer.new()
 	danger_tile_slot.name = "DangerDiscardTileSlot"
 	danger_tile_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -24650,6 +24704,8 @@ func draw_danger_discard_confirmation_art(parent: Control, tile: String, report:
 	title.name = "DangerDiscardTitleText"
 	title.add_theme_font_override("font", ui_heading_font())
 	apply_rect(title, rect_full(0.350, 0.070, 0.970, 0.320))
+	if danger_seal_tex != null:
+		title.offset_right = -28.0
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	set_ui_full_text(title, pending_danger_discard_text(), "危险弃牌标题")
 	configure_clipped_label(title)
@@ -29847,6 +29903,19 @@ func draw_pending_claim_illustration(parent: Control) -> void:
 	var narrow_context := viewport_size.x <= 960.0
 	var compact_large_context := large_text_enabled
 	var preview_tile_size := Vector2(24, 34) if (narrow_context and compact_large_context) else Vector2(34, 46)
+	if not high_contrast_enabled and not (narrow_context and compact_large_context):
+		var claim_cushion_tex := guofeng_overall_inner_card_silk_texture()
+		if claim_cushion_tex != null:
+			var tile_cushion := TextureRect.new()
+			tile_cushion.name = "PendingClaimTileCushion"
+			tile_cushion.texture = claim_cushion_tex
+			tile_cushion.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			tile_cushion.stretch_mode = TextureRect.STRETCH_SCALE
+			tile_cushion.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+			tile_cushion.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			tile_cushion.modulate = Color(1.0, 0.95, 0.82, 0.72)
+			apply_rect(tile_cushion, rect_full(0.018, 0.055, 0.172 if narrow_context else 0.218, 0.945))
+			panel.add_child(tile_cushion)
 	var tile_preview := make_tile_view(tile, preview_tile_size, false, Callable(), true)
 	tile_preview.name = "PendingClaimTile"
 	tile_preview.tooltip_text = "%s打出的%s · 点击行动按钮选择响应" % [source_name, tile_label(tile)]
@@ -29865,6 +29934,21 @@ func draw_pending_claim_illustration(parent: Control) -> void:
 	var top_lane_bottom := 0.510 if compact_large_context else 0.520
 	var bottom_lane_top := 0.535 if compact_large_context else 0.540
 	var bottom_lane_bottom := 1.000 if compact_large_context else 0.980
+	if not high_contrast_enabled and not compact_large_context:
+		var claim_lane_rule_tex := guofeng_overall_section_rule_gold_texture()
+		if claim_lane_rule_tex != null:
+			var lane_div := TextureRect.new()
+			lane_div.name = "PendingClaimLaneDivider"
+			lane_div.texture = claim_lane_rule_tex
+			lane_div.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			lane_div.stretch_mode = TextureRect.STRETCH_SCALE
+			lane_div.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+			lane_div.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			lane_div.modulate = Color(0.96, 0.88, 0.68, 0.56)
+			apply_rect(lane_div, rect_full(text_left, 0.528, 0.970, 0.528))
+			lane_div.offset_top = -1.5
+			lane_div.offset_bottom = 2.0
+			panel.add_child(lane_div)
 	var title := make_label(panel, "%s 打出" % source_name, 13, Color.WHITE, true)
 	title.name = "PendingClaimSourceText"
 	title.add_theme_font_override("font", ui_heading_font())
@@ -29884,14 +29968,36 @@ func draw_pending_claim_illustration(parent: Control) -> void:
 	configure_clipped_label(tile_name)
 	fit_label_font_size(tile_name, panel_px_width * 0.235, accessibility_font_size(14), 13)
 	var urgency_text := pending_claim_urgency_text()
+	var urgency_seal_offset: float = 0.0
+	if urgency_text.contains("高") and not high_contrast_enabled and not compact_large_context:
+		var urgency_seal_tex := guofeng_battle_action_call_seal_texture()
+		if urgency_seal_tex != null:
+			var urgency_crest := TextureRect.new()
+			urgency_crest.name = "PendingClaimUrgencyCrest"
+			urgency_crest.texture = urgency_seal_tex
+			urgency_crest.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			urgency_crest.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			urgency_crest.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+			urgency_crest.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			urgency_crest.modulate = Color(1.0, 1.0, 1.0, 0.94)
+			var mid_y: float = (bottom_lane_top + bottom_lane_bottom) * 0.5
+			apply_rect(urgency_crest, rect_full(text_left, mid_y, text_left, mid_y))
+			urgency_crest.offset_left = 0.0
+			urgency_crest.offset_right = 13.0
+			urgency_crest.offset_top = -6.5
+			urgency_crest.offset_bottom = 6.5
+			panel.add_child(urgency_crest)
+			urgency_seal_offset = 16.0
 	var urgency := make_label(panel, urgency_text.split(" · ")[0], 11, Color.WHITE, false)
 	urgency.name = "PendingClaimUrgencyText"
 	apply_rect(urgency, rect_full(text_left, bottom_lane_top, 0.515, bottom_lane_bottom))
+	if urgency_seal_offset > 0.0:
+		urgency.offset_left = urgency_seal_offset
 	urgency.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	style_guofeng_label(urgency)
 	urgency.add_theme_color_override("font_color", Color(0.60, 0.16, 0.12, 1.0) if urgency_text.contains("高") else Color(0.14, 0.26, 0.20, 1.0))
 	configure_clipped_label(urgency)
-	fit_label_font_size(urgency, panel_px_width * (0.515 - text_left), accessibility_font_size(11), 9)
+	fit_label_font_size(urgency, maxf(24.0, panel_px_width * (0.515 - text_left) - urgency_seal_offset), accessibility_font_size(11), 9)
 	set_ui_full_text(urgency, urgency_text, "响应紧迫提示")
 	var options: Array = pending.get("options", [])
 	var focus_text := "X过"
@@ -31710,6 +31816,23 @@ func draw_seat(parent: Control, seat: int, rect: Rect2, side: String, seat_threa
 		apply_rect(status, rect_full(0.115, 0.750, 0.535, 0.920))
 		if threat != null:
 			apply_rect(threat, rect_full(0.555, 0.750, 0.900, 0.920))
+		if not high_contrast_enabled:
+			var side_rule_tex := guofeng_overall_section_rule_gold_texture()
+			if side_rule_tex != null:
+				# Wave 25: whisper-fine antique-gold divider separating score numeral from
+				# hand/flower/discard metadata on vertical left, right, and bottom seat plaques.
+				var side_div := TextureRect.new()
+				side_div.name = "SeatSideScoreDivider_%d" % seat
+				side_div.texture = side_rule_tex
+				side_div.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				side_div.stretch_mode = TextureRect.STRETCH_SCALE
+				side_div.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+				side_div.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				side_div.modulate = Color(1.0, 0.94, 0.76, 0.42)
+				apply_rect(side_div, rect_full(0.115, 0.550, 0.885, 0.550))
+				side_div.offset_top = -1.5
+				side_div.offset_bottom = 2.0
+				panel.add_child(side_div)
 	name.add_theme_font_override("font", ui_heading_font())
 	score.add_theme_font_override("font", ui_heading_font())
 	if dealer != null:
@@ -38779,6 +38902,26 @@ func play_fx_gang_burst(gang_type: String, seat: int) -> void:
 	fx_burst_label.modulate.a = 0.0
 	fx_burst_label.offset_top = 28.0
 	fx_burst_label.offset_bottom = 28.0
+	if not high_contrast_enabled:
+		var burst_seal_tex := guofeng_battle_action_call_seal_texture()
+		if burst_seal_tex != null:
+			var burst_crest := fx_burst_label.get_node_or_null("FxBurstCallCrest") as TextureRect
+			if burst_crest == null:
+				burst_crest = TextureRect.new()
+				burst_crest.name = "FxBurstCallCrest"
+				burst_crest.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				burst_crest.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+				burst_crest.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+				burst_crest.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				burst_crest.show_behind_parent = true
+				apply_rect(burst_crest, rect_full(0.5, 0.5, 0.5, 0.5))
+				burst_crest.offset_left = -46.0
+				burst_crest.offset_right = 46.0
+				burst_crest.offset_top = -46.0
+				burst_crest.offset_bottom = 46.0
+				fx_burst_label.add_child(burst_crest)
+			burst_crest.texture = burst_seal_tex
+			burst_crest.modulate = Color(1.0, 0.96, 0.88, 0.88)
 	var gang_key = "gang_closeup_added" if gang_type == "added" else "gang_closeup_concealed" if gang_type == "concealed" else "gang_closeup_open"
 	var gang_texture_resource = optional_gpt_illustration_texture(gang_key)
 	var gang_texture: TextureRect = null
@@ -38950,6 +39093,26 @@ func play_fx_win_burst(text: String, color: Color) -> void:
 	fx_burst_label.modulate.a = 0.0
 	fx_burst_label.offset_top = 28.0
 	fx_burst_label.offset_bottom = 28.0
+	if not high_contrast_enabled:
+		var win_seal_tex := guofeng_battle_action_call_seal_texture()
+		if win_seal_tex != null:
+			var win_crest := fx_burst_label.get_node_or_null("FxBurstCallCrest") as TextureRect
+			if win_crest == null:
+				win_crest = TextureRect.new()
+				win_crest.name = "FxBurstCallCrest"
+				win_crest.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				win_crest.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+				win_crest.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+				win_crest.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				win_crest.show_behind_parent = true
+				apply_rect(win_crest, rect_full(0.5, 0.5, 0.5, 0.5))
+				win_crest.offset_left = -52.0
+				win_crest.offset_right = 52.0
+				win_crest.offset_top = -52.0
+				win_crest.offset_bottom = 52.0
+				fx_burst_label.add_child(win_crest)
+			win_crest.texture = win_seal_tex
+			win_crest.modulate = Color(1.0, 0.98, 0.90, 0.92)
 	fx_burst_root.visible = true
 	var half := float(FX_WIN_BURST_DURATION_MSEC) / 1000.0
 	var tw := create_screen_tween()
@@ -40476,7 +40639,8 @@ func _show_menu_impl() -> void:
 		var hero_gold_edges := hero_gold_rim.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
 		if hero_gold_edges != null:
 			hero_gold_edges.draw_center = false
-			hero_gold_edges.self_modulate = Color(1.0, 0.94, 0.72, 0.88)
+			hero_gold_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+			hero_gold_edges.self_modulate = Color(1.0, 0.96, 0.78, 0.95)
 	cards.append(card1)
 
 	var card2 = make_menu_card("联机房间\n本机 / 局域网", Color(0.18, 0.52, 0.50), func() -> void:
@@ -40512,12 +40676,19 @@ func _show_menu_impl() -> void:
 		if hero_title != null:
 			unified_card_title_size = mini(unified_card_title_size, hero_title.get_theme_font_size("font_size"))
 	if unified_card_title_size < 999:
-		for hero_card in cards:
-			var hero_title := (hero_card as Control).find_child("MenuCardTitleLabel", true, false) as Label
+		for c_idx in range(cards.size()):
+			var hero_card := cards[c_idx] as Control
+			var hero_title := hero_card.find_child("MenuCardTitleLabel", true, false) as Label
 			if hero_title != null:
 				hero_title.add_theme_font_size_override("font_size", unified_card_title_size)
-				apply_rect(hero_title, rect_full(0.10, 0.14, 0.680, 0.48))
+				apply_rect(hero_title, rect_full(0.10, 0.13, 0.680, 0.455))
 				hero_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			var hero_sub := hero_card.find_child("MenuCardSubtitleLabel", true, false) as Label
+			if hero_sub != null and not large_text_enabled:
+				hero_sub.anchor_top = 0.545
+				hero_sub.anchor_bottom = 0.90
+				if not high_contrast_enabled:
+					add_guofeng_section_rule(hero_card, "MenuHeroSubtitleRule_%d" % c_idx, rect_full(0.10, 0.478, 0.44 if c_idx == 0 else 0.48, 0.514), 0.64 if c_idx == 0 else 0.54)
 
 	# The wider local entry supplies emphasis without continuously moving its hit target.
 	var quick_rail = draw_menu_quick_action_rail(root_layer)
@@ -40711,7 +40882,7 @@ func _show_menu_impl() -> void:
 				fdiv.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 				fdiv.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 				fdiv.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				fdiv.modulate = Color(1.0, 0.94, 0.78, 0.78)
+				fdiv.modulate = Color(1.0, 0.93, 0.72, 0.92)
 				fdiv.anchor_left = div_xs[d_idx]
 				fdiv.anchor_right = div_xs[d_idx]
 				fdiv.anchor_top = 0.250
@@ -40865,6 +41036,43 @@ func _show_menu_impl() -> void:
 			jade_glyph.offset_top = -cur_icon_px * 0.5
 			jade_glyph.offset_bottom = cur_icon_px * 0.5
 			currency_chip.add_child(jade_glyph)
+
+	# Mount subtle antique rank medallion beside MenuRankBadge when the slot has breathing room.
+	if not high_contrast_enabled and rank_label != null:
+		var season_pts: int = int(season_data.get("points", 0))
+		var rank_medal_key: String = "achievement_medal_gold" if season_pts >= 2000 else ("achievement_medal_jade" if season_pts >= 1000 else "achievement_medal_bronze")
+		var rank_medal_tex: Texture2D = optional_gpt_illustration_texture(rank_medal_key)
+		if rank_medal_tex != null:
+			var rank_span: float = maxf(0.10, rank_chip.anchor_right - rank_chip.anchor_left)
+			var rank_chip_w: float = maxf(80.0, content_size.x * menu_footer_span * rank_span)
+			var rank_font: Font = rank_label.get_theme_font("font")
+			var rank_font_sz: int = rank_label.get_theme_font_size("font_size")
+			var rank_text_w: float = rank_font.get_string_size(rank_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, rank_font_sz).x if rank_font != null else 0.0
+			var rank_icon_px: float = 22.0 if wide_menu else (17.0 if content_size.x >= 1100.0 else 14.0)
+			var rank_group_w: float = rank_icon_px + 5.0 + rank_text_w
+			if rank_text_w > 1.0 and rank_group_w + 6.0 <= rank_chip_w:
+				var rank_start_x: float = maxf(3.0, floorf((rank_chip_w - rank_group_w) * 0.5))
+				rank_label.anchor_left = 0.0
+				rank_label.anchor_right = 1.0
+				rank_label.offset_left = rank_start_x + rank_icon_px + 5.0
+				rank_label.offset_right = -2.0
+				rank_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+				var rank_glyph := TextureRect.new()
+				rank_glyph.name = "MenuFooterRankGlyph"
+				rank_glyph.texture = rank_medal_tex
+				rank_glyph.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				rank_glyph.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+				rank_glyph.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+				rank_glyph.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				rank_glyph.anchor_left = 0.0
+				rank_glyph.anchor_right = 0.0
+				rank_glyph.anchor_top = 0.5
+				rank_glyph.anchor_bottom = 0.5
+				rank_glyph.offset_left = rank_start_x
+				rank_glyph.offset_right = rank_start_x + rank_icon_px
+				rank_glyph.offset_top = -rank_icon_px * 0.5
+				rank_glyph.offset_bottom = rank_icon_px * 0.5
+				rank_chip.add_child(rank_glyph)
 
 	# Keep the product title above the full-screen menu stages while leaving modal
 	# overlays free to cover it when settings/update UI is intentionally open.
@@ -44203,10 +44411,26 @@ func _show_shop_screen_impl() -> void:
 			var shop_row_plate := row.get_node_or_null("ShopItemRowGptPlate") as TextureRect
 			if shop_row_plate != null:
 				apply_guofeng_silk_card_plate(shop_row_plate, 0.40, Color.WHITE, true, true)
+			attach_guofeng_elevation_shadow(row, "ShopItemCardDepth_%s" % item_id, Vector4(8.0, 4.0, 10.0, 12.0), 0.26, null, false, true)
 			var charm_box := row.get_node_or_null("ShopItemCharmBox_%s" % item_id) as TextureRect
 			if charm_box != null:
 				apply_guofeng_silk_card_plate(charm_box, 0.30, Color(0.96, 0.93, 0.87, 1.0))
-				attach_guofeng_card_rosewood_rim(charm_box, "ShopCharmRosewoodRim_%s" % item_id, 14, 0.78)
+				attach_guofeng_card_rosewood_rim(charm_box, "ShopCharmRosewoodRim_%s" % item_id, 14, 0.82)
+				attach_guofeng_elevation_shadow(charm_box, "ShopCharmBoxDepth_%s" % item_id, Vector4(5.0, 3.0, 6.0, 8.0), 0.26, null, false, true)
+				var ped_tex := guofeng_overall_medallion_pedestal_texture()
+				if ped_tex != null and charm_box.get_node_or_null("ShopCharmNest_%s" % item_id) == null:
+					var charm_nest := TextureRect.new()
+					charm_nest.name = "ShopCharmNest_%s" % item_id
+					charm_nest.texture = ped_tex
+					charm_nest.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+					charm_nest.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+					charm_nest.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+					charm_nest.mouse_filter = Control.MOUSE_FILTER_IGNORE
+					charm_nest.modulate = Color(1.0, 0.97, 0.88, 0.46)
+					apply_rect(charm_nest, rect_full(0.10, 0.10, 0.90, 0.90))
+					charm_box.add_child(charm_nest)
+			if shop_wide_layout:
+				add_guofeng_section_rule(row, "ShopItemCardRule_%s" % item_id, rect_full(0.365, 0.410, 0.955, 0.428), 0.56)
 		if not shop_wide_layout:
 			var compact_charm := row.get_node_or_null("ShopItemCharmTexture_%s" % item_id) as Control
 			if compact_charm != null:
@@ -44289,7 +44513,10 @@ func _show_shop_screen_impl() -> void:
 			count_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		apply_rect(count_label, rect_full(0.0, 0.0, 1.0, 1.0))
 		if not high_contrast_enabled:
-			var stock_pill_tex := guofeng_chat_bubble_texture()
+			var stock_pill_tex := guofeng_overall_currency_jade_pill_texture()
+			var using_treasury_pill: bool = stock_pill_tex != null
+			if stock_pill_tex == null:
+				stock_pill_tex = guofeng_chat_bubble_texture()
 			if stock_pill_tex != null:
 				var stock_pill := TextureRect.new()
 				stock_pill.name = "ShopItemStockPill"
@@ -44297,16 +44524,20 @@ func _show_shop_screen_impl() -> void:
 				stock_pill.stretch_mode = TextureRect.STRETCH_SCALE
 				stock_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				stock_pill.show_behind_parent = true
-				apply_rect(stock_pill, rect_full(0.32 if shop_wide_layout else 0.04, 0.02, 0.98, 0.98))
+				apply_rect(stock_pill, rect_full(0.30 if shop_wide_layout else 0.04, 0.02, 0.98, 0.98))
 				count_badge.add_child(stock_pill)
 				count_badge.move_child(stock_pill, 0)
-				configure_guofeng_button_slice(stock_pill, true, 24, 0.22, stock_pill_tex, false)
-				var sp_edges := stock_pill.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
-				if sp_edges != null:
-					sp_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-					sp_edges.self_modulate = Color(0.87, 0.98, 0.90, 0.96) if count > 0 else Color(0.98, 0.95, 0.89, 0.88)
+				var stock_tint: Color = Color(0.92, 1.0, 0.94, 0.98) if count > 0 else Color(0.99, 0.97, 0.92, 0.90)
+				if using_treasury_pill:
+					apply_guofeng_currency_pill_plate(stock_pill, 0.20, stock_tint)
+				else:
+					configure_guofeng_button_slice(stock_pill, true, 24, 0.22, stock_pill_tex, false)
+					var sp_edges := stock_pill.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
+					if sp_edges != null:
+						sp_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+						sp_edges.self_modulate = stock_tint
 				if shop_wide_layout:
-					apply_rect(count_label, rect_full(0.32, 0.0, 0.98, 1.0))
+					apply_rect(count_label, rect_full(0.30, 0.0, 0.98, 1.0))
 			if count > 0:
 				count_label.set_meta("preserve_semantic_color", true)
 				count_label.add_theme_color_override("font_color", Color(0.07, 0.34, 0.19))
