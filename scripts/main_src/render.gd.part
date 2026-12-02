@@ -524,9 +524,10 @@ const CLAIM_LACQUER_FACE_KEYS := {
 	"gang": "claim_btn_ochre_lacquer_gpt",
 	"peng": "claim_btn_jade_lacquer_gpt",
 	"chi": "claim_btn_celadon_lacquer_gpt",
-	"pass": "claim_btn_ink_slate_gpt",
+	"pass": "hud_btn_ivory_rosewood_gpt",
+	"tools": "claim_btn_ink_slate_gpt",
 }
-const CLAIM_LACQUER_LIGHT_FACE_KEYS := ["claim_btn_celadon_lacquer_gpt"]
+const CLAIM_LACQUER_LIGHT_FACE_KEYS := ["claim_btn_celadon_lacquer_gpt", "hud_btn_ivory_rosewood_gpt"]
 # Settlement modal + its external action dock share one GPT walnut/gilt frame (drawn 1:1).
 const SETTLEMENT_FRAME_KEY := "settlement_frame_walnut_gold_gpt"
 const SETTLEMENT_FRAME_MARGIN := 24
@@ -1122,12 +1123,19 @@ func draw_action_intent_dock(parent: Control, count: int, force_icon_fallback :=
 	var intent_rect := action_intent_rect_for_count(count)
 	var intent_vp := effective_viewport_size()
 	var intent_content := safe_content_pixel_size()
+	var alert_plaque_tex: Texture2D = guofeng_battle_alert_plaque_texture() if (disconnected and not high_contrast_enabled) else null
 	var dark_jade_tex := optional_gpt_illustration_texture("table_log_dark_jade_gpt")
 	if dark_jade_tex == null:
 		dark_jade_tex = optional_gpt_illustration_texture("battle_ink_plaque_20261112")
 	var intent: TextureRect
-	var use_dark_intent := dark_jade_tex != null
-	if use_dark_intent:
+	var use_dark_intent := alert_plaque_tex != null or dark_jade_tex != null
+	if alert_plaque_tex != null:
+		# Wave 30: bespoke carved obsidian-lacquer & 24k gold Song battle alert cartouche.
+		intent = make_gpt_plate_rect(intent_rect, Color.WHITE, "table_battle_alert_plaque_gpt")
+		intent.self_modulate = Color.WHITE
+		configure_guofeng_button_slice(intent, true, 68, 0.16, alert_plaque_tex, false)
+		apply_claim_lacquer_edge_filter(intent)
+	elif use_dark_intent:
 		var intent_key := "table_log_dark_jade_gpt" if optional_gpt_illustration_texture("table_log_dark_jade_gpt") != null else "battle_ink_plaque_20261112"
 		intent = make_gpt_plate_rect(intent_rect, Color.WHITE, intent_key)
 		intent.self_modulate = Color.WHITE
@@ -1137,12 +1145,12 @@ func draw_action_intent_dock(parent: Control, count: int, force_icon_fallback :=
 		intent = make_gpt_center_crop_plate_rect(intent_rect, Color.WHITE, "menu_card_readable_gpt", 0.65)
 		intent.self_modulate = Color.WHITE
 	intent.name = "ActionIntentDock"
-	intent.set_meta("guofeng_surface_key", "table_log_dark_jade_gpt" if use_dark_intent else "menu_card_readable_gpt")
+	intent.set_meta("guofeng_surface_key", "table_battle_alert_plaque_gpt" if alert_plaque_tex != null else ("table_log_dark_jade_gpt" if use_dark_intent else "menu_card_readable_gpt"))
 	intent.set_meta("layout_rect", intent_rect)
 	intent.set_meta("layout_role", "action_intent")
 	parent.add_child(intent)
 	attach_guofeng_elevation_shadow(intent, "ActionIntentDockDropShadow", Vector4(10.0, 5.0, 12.0, 13.0), 0.44, null, false, true)
-	if use_dark_intent and not high_contrast_enabled:
+	if use_dark_intent and alert_plaque_tex == null and not high_contrast_enabled:
 		var intent_rosewood_tex := guofeng_card_frame_rosewood_gold_texture()
 		var intent_brass_tex := intent_rosewood_tex if intent_rosewood_tex != null else guofeng_action_dock_brass_frame_texture()
 		if intent_brass_tex != null:
@@ -1730,6 +1738,28 @@ func draw_actions(parent: Control) -> void:
 			mark_ui_optimization(cancel_danger_button, "F-099")
 			action_bar.add_child(cancel_danger_button)
 			action_bar.add_child(confirm_danger_button)
+			if not high_contrast_enabled:
+				# Wave 30: unify danger-discard actions onto the carved Song lacquer/rosewood tablet family.
+				for danger_btn_node in action_bar.get_children():
+					if not (danger_btn_node is Button):
+						continue
+					var d_btn := danger_btn_node as Button
+					var d_kind: String = str(d_btn.get_meta("danger_action", ""))
+					var d_key: String = "claim_btn_cinnabar_lacquer_gpt" if d_kind == "confirm" else ("claim_btn_ink_slate_gpt" if d_kind == "cancel" else "hud_btn_ivory_rosewood_gpt")
+					var d_tex: Texture2D = optional_gpt_illustration_texture(d_key)
+					var d_face := d_btn.get_node_or_null("GptButtonFacePlate") as TextureRect
+					if d_tex != null and d_face != null:
+						d_btn.set_meta("guofeng_button_face_key", d_key)
+						d_face.texture = d_tex
+						d_face.modulate = Color.WHITE
+						d_face.self_modulate = Color.WHITE
+						var d_scale: float = 0.20 if d_key == "hud_btn_ivory_rosewood_gpt" else CLAIM_LACQUER_SLICE_SCALE
+						configure_guofeng_button_slice(d_face, true, CLAIM_LACQUER_SLICE_MARGIN, d_scale, d_tex, true)
+						apply_claim_lacquer_edge_filter(d_face)
+						var d_edges := d_face.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
+						if d_edges != null:
+							d_edges.self_modulate = Color(0.99, 0.97, 0.92, 1.0) if d_key == "hud_btn_ivory_rosewood_gpt" else Color.WHITE
+						sync_action_button_focus_art(d_btn, d_btn.has_focus())
 			action_bar.set_meta("danger_confirmation_lane", "dedicated_confirmation_panel_above_action_dock")
 			action_bar.set_meta("danger_shortcut_state", {"confirm": "Enter", "cancel": "Esc"})
 			action_bar.set_meta("danger_action_order", "alternatives_then_cancel_then_confirm")
@@ -1910,6 +1940,8 @@ func draw_actions(parent: Control) -> void:
 						voice_face.self_modulate = Color.WHITE
 						voice.set_meta("guofeng_button_face_key", carved_voice_key)
 						sync_action_button_focus_art(voice, voice.has_focus())
+						if voice.get_node_or_null("VoiceActionDepth") == null:
+							attach_guofeng_elevation_shadow(voice, "VoiceActionDepth", Vector4(6.0, 3.0, 7.0, 8.0), 0.40, null, false, true)
 				action_bar.add_child(voice)
 	if mode == "online_game" and online_waiting_for_server:
 		var cancel_sync_button := make_action_button("取消等待", Color(0.46, 0.50, 0.52), Callable(self, "cancel_online_pending_action"))
@@ -2055,6 +2087,8 @@ func draw_chat_action_button(parent: Control) -> void:
 			chat_face.self_modulate = Color.WHITE
 			chat_button.set_meta("guofeng_button_face_key", chat_face_key)
 			sync_action_button_focus_art(chat_button, chat_button.has_focus())
+			if chat_button.get_node_or_null("ChatActionDepth") == null:
+				attach_guofeng_elevation_shadow(chat_button, "ChatActionDepth", Vector4(6.0, 3.0, 7.0, 8.0), 0.40, null, false, true)
 			chat_carved_applied = true
 	if chat_panel_open and not chat_carved_applied:
 		chat_button.modulate = Color(0.78, 0.92, 0.82, 0.92)
@@ -11541,7 +11575,14 @@ func draw_danger_discard_confirmation_art(parent: Control, tile: String, report:
 	var right_meld_limit := (0.825 if effective_viewport_size().x >= 1600.0 else 0.805) if not get_melds(1).is_empty() else 0.945
 	danger_rect = rect_full(0.625, DANGER_DISCARD_CONFIRMATION_RECT.position.y, right_meld_limit, DANGER_DISCARD_CONFIRMATION_RECT.size.y)
 	var panel: Control
-	if optional_gpt_illustration_texture("battle_ink_plaque_20261112") != null:
+	var alert_plaque_tex: Texture2D = guofeng_battle_alert_plaque_texture() if not high_contrast_enabled else null
+	if alert_plaque_tex != null:
+		# Wave 30: bespoke carved obsidian-lacquer & 24k antique-gold Song battle alert cartouche.
+		panel = make_gpt_plate_rect(danger_rect, Color.WHITE, "table_battle_alert_plaque_gpt")
+		(panel as TextureRect).self_modulate = Color.WHITE
+		configure_guofeng_button_slice(panel as TextureRect, true, 68, 0.28, alert_plaque_tex, false)
+		apply_claim_lacquer_edge_filter(panel as TextureRect)
+	elif optional_gpt_illustration_texture("battle_ink_plaque_20261112") != null:
 		panel = make_gpt_plate_rect(danger_rect, Color.WHITE, "battle_ink_plaque_20261112")
 		configure_guofeng_button_slice(panel as TextureRect, true, 32, 0.25)
 	else:
@@ -11555,7 +11596,7 @@ func draw_danger_discard_confirmation_art(parent: Control, tile: String, report:
 	panel.set_meta("layout_role", "danger_warning_above_action_dock")
 	panel.set_meta("modal_input_shield", true)
 	parent.add_child(panel)
-	var danger_shadow := attach_guofeng_elevation_shadow(panel, "DangerDiscardDropShadow", Vector4(12.0, 6.0, 14.0, 16.0), 0.54, parent, true, true)
+	var danger_shadow := attach_guofeng_elevation_shadow(panel, "DangerDiscardDropShadow", Vector4(12.0, 6.0, 14.0, 16.0), 0.56, parent, true, true)
 	if danger_shadow != null:
 		danger_shadow.z_index = 20
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -11573,10 +11614,11 @@ func draw_danger_discard_confirmation_art(parent: Control, tile: String, report:
 	)
 	# The real dock owns actions and shortcuts. This small card only names the
 	# target and risk, with three complete text lines beside the unchanged tile.
-	var background = add_optional_gpt_illustration_texture(panel, "danger_gpt_discard", rect_full(0.014, 0.030, 0.986, 0.970), 0.24, false)
+	var background = add_optional_gpt_illustration_texture(panel, "danger_gpt_discard", rect_full(0.014, 0.030, 0.986, 0.970), 0.14 if alert_plaque_tex != null else 0.24, false)
 	if background != null:
 		background.name = "DangerWarningTexture"
-	if not high_contrast_enabled:
+		background.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	if alert_plaque_tex == null and not high_contrast_enabled:
 		var danger_frame_tex := guofeng_card_frame_rosewood_gold_texture()
 		if danger_frame_tex != null:
 			var danger_frame := NinePatchRect.new()
@@ -11593,11 +11635,12 @@ func draw_danger_discard_confirmation_art(parent: Control, tile: String, report:
 			apply_rect(danger_frame, rect_full(0.0, 0.0, 1.0, 1.0))
 			panel.add_child(danger_frame)
 	var danger_rule_tex := guofeng_overall_section_rule_gold_texture() if not high_contrast_enabled else null
-	var warning_rail := add_optional_gpt_illustration_texture(panel, "overall_section_rule_gold_gpt" if danger_rule_tex != null else "quiet_gold_accent", rect_full(0.040, 0.032, 0.960, 0.072), 0.92, false)
+	var warning_rail := add_optional_gpt_illustration_texture(panel, "overall_section_rule_gold_gpt" if danger_rule_tex != null else "quiet_gold_accent", rect_full(0.350, 0.315, 0.945, 0.352) if danger_rule_tex != null else rect_full(0.040, 0.032, 0.960, 0.072), 0.90, false)
 	if warning_rail != null:
 		if danger_rule_tex != null:
+			warning_rail.name = "DangerDiscardHeaderRule"
 			warning_rail.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-			warning_rail.modulate = Color(0.96, 0.44, 0.28, 0.90)
+			warning_rail.modulate = Color(1.0, 0.74, 0.44, 0.88)
 		else:
 			warning_rail.modulate = Color(0.86, 0.24, 0.18, 0.92)
 	var danger_seal_tex := guofeng_battle_action_call_seal_texture() if not high_contrast_enabled else null
@@ -11616,6 +11659,19 @@ func draw_danger_discard_confirmation_art(parent: Control, tile: String, report:
 		danger_crest.offset_top = 8.0
 		danger_crest.offset_bottom = 30.0
 		panel.add_child(danger_crest)
+	if not high_contrast_enabled:
+		var danger_cushion_tex := guofeng_overall_inner_card_silk_texture()
+		if danger_cushion_tex != null:
+			var danger_cushion := TextureRect.new()
+			danger_cushion.name = "DangerDiscardTileCushion"
+			danger_cushion.texture = danger_cushion_tex
+			danger_cushion.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			danger_cushion.stretch_mode = TextureRect.STRETCH_SCALE
+			danger_cushion.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+			danger_cushion.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			danger_cushion.modulate = Color(1.0, 0.94, 0.80, 0.22)
+			apply_rect(danger_cushion, rect_full(0.055, 0.155, 0.320, 0.885))
+			panel.add_child(danger_cushion)
 	var danger_tile_slot := CenterContainer.new()
 	danger_tile_slot.name = "DangerDiscardTileSlot"
 	danger_tile_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -16869,6 +16925,7 @@ func draw_pending_claim_illustration(parent: Control) -> void:
 	var context_rect := pending_claim_context_layout_rect(safe_content_pixel_size(), viewport_size)
 	var panel := make_gpt_center_crop_plate_rect(context_rect, Color.WHITE, "menu_card_readable_gpt", 1.0)
 	panel.self_modulate = Color.WHITE
+	panel.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	panel.name = "PendingClaimIllustration"
 	panel.z_index = 20
 	panel.clip_contents = true
@@ -16876,9 +16933,22 @@ func draw_pending_claim_illustration(parent: Control) -> void:
 	panel.set_meta("viewport_snapshot", viewport_size)
 	panel.set_meta("viewport_snapshot_policy", "one_viewport_snapshot_per_draw")
 	parent.add_child(panel)
-	var claim_shadow := attach_guofeng_elevation_shadow(panel, "PendingClaimIllustrationShadow", Vector4(12.0, 6.0, 14.0, 16.0), 0.52, parent, true, true)
+	var claim_shadow := attach_guofeng_elevation_shadow(panel, "PendingClaimIllustrationShadow", Vector4(12.0, 6.0, 14.0, 16.0), 0.54, parent, true, true)
 	if claim_shadow != null:
 		claim_shadow.z_index = 20
+	if not high_contrast_enabled:
+		var claim_silk_tex := guofeng_overall_inner_card_silk_texture()
+		if claim_silk_tex != null:
+			var claim_silk := TextureRect.new()
+			claim_silk.name = "PendingClaimSilkMat"
+			claim_silk.texture = claim_silk_tex
+			claim_silk.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			claim_silk.stretch_mode = TextureRect.STRETCH_SCALE
+			claim_silk.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+			claim_silk.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			claim_silk.modulate = Color(1.0, 0.96, 0.87, 0.94)
+			apply_rect(claim_silk, rect_full(0.0, 0.0, 1.0, 1.0))
+			panel.add_child(claim_silk)
 	var claim_rosewood_tex := guofeng_card_frame_rosewood_gold_texture() if not high_contrast_enabled else null
 	var claim_frame_tex := claim_rosewood_tex if claim_rosewood_tex != null else optional_gpt_illustration_texture("focus_ring_gold_gpt")
 	var context_frame_node: NinePatchRect = null
@@ -16923,7 +16993,7 @@ func draw_pending_claim_illustration(parent: Control) -> void:
 			tile_cushion.stretch_mode = TextureRect.STRETCH_SCALE
 			tile_cushion.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 			tile_cushion.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			tile_cushion.modulate = Color(1.0, 0.95, 0.82, 0.72)
+			tile_cushion.modulate = Color(1.0, 0.92, 0.72, 0.90)
 			apply_rect(tile_cushion, rect_full(0.036, 0.135, 0.172 if narrow_context else 0.208, 0.865))
 			panel.add_child(tile_cushion)
 	# Wave 26: host the read-only lying tile inside a 32x44 preview slot (satisfying the
@@ -17052,6 +17122,7 @@ func draw_pending_claim_timer_art(parent: Control, root_slot: bool = false) -> C
 		timer_rect = rect_full(seat_rect.position.x, timer_top, seat_rect.size.x, timer_bottom)
 	var timer := make_gpt_center_crop_plate_rect(timer_rect, Color.WHITE, "menu_card_readable_gpt", 1.0)
 	timer.self_modulate = Color.WHITE
+	timer.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	timer.name = "PendingClaimTimerArt"
 	timer.set_meta("guofeng_surface_key", "menu_card_readable_gpt")
 	timer.set_meta("layout_role", "pending_claim_primary_countdown")
@@ -17059,7 +17130,20 @@ func draw_pending_claim_timer_art(parent: Control, root_slot: bool = false) -> C
 	timer.set_meta("response_summary", pending_claim_focus_text())
 	timer.set_meta("timeout_result", "到0秒自动过")
 	parent.add_child(timer)
-	attach_guofeng_elevation_shadow(timer, "PendingClaimTimerShadow", Vector4(10.0, 6.0, 12.0, 14.0), 0.46, null, false, true)
+	attach_guofeng_elevation_shadow(timer, "PendingClaimTimerShadow", Vector4(10.0, 6.0, 12.0, 14.0), 0.48, null, false, true)
+	if not high_contrast_enabled:
+		var timer_silk_tex := guofeng_overall_inner_card_silk_texture()
+		if timer_silk_tex != null:
+			var timer_silk := TextureRect.new()
+			timer_silk.name = "PendingClaimTimerSilkMat"
+			timer_silk.texture = timer_silk_tex
+			timer_silk.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			timer_silk.stretch_mode = TextureRect.STRETCH_SCALE
+			timer_silk.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+			timer_silk.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			timer_silk.modulate = Color(1.0, 0.96, 0.87, 0.94)
+			apply_rect(timer_silk, rect_full(0.0, 0.0, 1.0, 1.0))
+			timer.add_child(timer_silk)
 	var timer_rosewood_tex := guofeng_card_frame_rosewood_gold_texture() if not high_contrast_enabled else null
 	var timer_frame_tex := timer_rosewood_tex if timer_rosewood_tex != null else optional_gpt_illustration_texture("focus_ring_gold_gpt")
 	if timer_frame_tex != null:
@@ -18382,24 +18466,37 @@ func draw_score_strip(parent: Control, rect: Rect2) -> void:
 	strip.set_meta("current_seat_snapshot", score_strip_current_seat)
 	strip.set_meta("current_seat_snapshot_policy", "one_current_seat_snapshot_per_draw")
 	var score_strip_tex_key := "table_log_dark_jade_gpt" if optional_gpt_illustration_texture("table_log_dark_jade_gpt") != null else "battle_ink_plaque_20261112"
+	var score_mini_jade_tex: Texture2D = guofeng_mini_jade_plaque_button_texture() if not high_contrast_enabled else null
 	for seat in range(4):
 		var active = score_strip_current_seat == seat
 		var player = get_player_info(seat)
-		var chip_fill = Color(0.84, 0.98, 0.90, 0.96) if active else Color(0.72, 0.84, 0.78, 0.94)
-		var chip = make_gpt_center_crop_plate_rect(SCORE_STRIP_CHIP_RECTS[seat], chip_fill, score_strip_tex_key, 0.55)
+		var chip: Control
+		if score_mini_jade_tex != null:
+			# Wave 30: crisp carved mini jade plaques replacing flat dark-green online top score pills.
+			chip = make_gpt_plate_rect(SCORE_STRIP_CHIP_RECTS[seat], Color.WHITE, "mini_jade_plaque_btn_gpt")
+			(chip as TextureRect).self_modulate = Color.WHITE
+			configure_guofeng_button_slice(chip as TextureRect, true, 34, 0.22, score_mini_jade_tex, false)
+			apply_claim_lacquer_edge_filter(chip as TextureRect)
+			var chip_edges := chip.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
+			if chip_edges != null:
+				chip_edges.self_modulate = Color(1.24, 1.20, 1.04, 1.0) if active else Color(1.06, 1.08, 1.02, 0.96)
+		else:
+			var chip_fill = Color(0.84, 0.98, 0.90, 0.96) if active else Color(0.72, 0.84, 0.78, 0.94)
+			chip = make_gpt_center_crop_plate_rect(SCORE_STRIP_CHIP_RECTS[seat], chip_fill, score_strip_tex_key, 0.55)
 		chip.name = "ScoreStripChip_%d" % seat
 		chip.set_meta("active_snapshot", active)
 		strip.add_child(chip)
-		var milestone_chip_tex := guofeng_daily_milestone_frame_texture()
-		var inlay_tex_key := "daily_milestone_gold_frame_gpt" if (active and milestone_chip_tex != null) else "guofeng_card_frame_gpt"
-		var chip_border := add_optional_gpt_illustration_texture(chip, inlay_tex_key, rect_full(0.0, 0.0, 1.0, 1.0), 0.92 if active else 0.56, false)
-		if chip_border != null:
-			chip_border.name = "ScoreChipInlay_%d" % seat
-			configure_guofeng_button_slice(chip_border, true, 72 if (active and milestone_chip_tex != null) else 104, 0.08)
-			var inlay_edges := chip_border.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
-			if inlay_edges != null:
-				inlay_edges.draw_center = false
-				inlay_edges.self_modulate = Color(1.0, 0.92, 0.60, 0.96) if active else Color(0.84, 0.78, 0.60, 0.65)
+		if score_mini_jade_tex == null:
+			var milestone_chip_tex := guofeng_daily_milestone_frame_texture()
+			var inlay_tex_key := "daily_milestone_gold_frame_gpt" if (active and milestone_chip_tex != null) else "guofeng_card_frame_gpt"
+			var chip_border := add_optional_gpt_illustration_texture(chip, inlay_tex_key, rect_full(0.0, 0.0, 1.0, 1.0), 0.92 if active else 0.56, false)
+			if chip_border != null:
+				chip_border.name = "ScoreChipInlay_%d" % seat
+				configure_guofeng_button_slice(chip_border, true, 72 if (active and milestone_chip_tex != null) else 104, 0.08)
+				var inlay_edges := chip_border.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
+				if inlay_edges != null:
+					inlay_edges.draw_center = false
+					inlay_edges.self_modulate = Color(1.0, 0.92, 0.60, 0.96) if active else Color(0.84, 0.78, 0.60, 0.65)
 		var accent_bar = make_gpt_meter_fill(SCORE_STRIP_ACCENT_RECT, SEAT_ACCENT_COLORS[seat])
 		accent_bar.name = "ScoreStripAccent_%d" % seat
 		chip.add_child(accent_bar)
@@ -18435,7 +18532,7 @@ func draw_score_strip(parent: Control, rect: Rect2) -> void:
 		if stacked_score_strip:
 			name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		configure_clipped_label(name)
-		var score_ink := Color(1.0, 0.97, 0.86) if active else Color(0.96, 0.95, 0.88)
+		var score_ink := Color(1.0, 0.98, 0.88) if active else Color(0.98, 0.97, 0.92)
 		var score = make_label(chip, compact_score_text(int(player.get("score", 0))), 14 if wide_score_strip else (9 if compact_score_strip else 12), score_ink, true)
 		score.name = "ScoreStripScore_%d" % seat
 		score.z_index = 2
@@ -23124,11 +23221,16 @@ func make_action_button(text: String, color: Color, callback: Callable, claim_ch
 		var face_source := optional_gpt_illustration_texture(face_key)
 		if face_source != null:
 			if lacquer_key != "":
-				# Wave-15 lacquer tablet family: one GPT-authored frame language across
-				# 胡/杠/碰/吃/过, nine-sliced so wide 吃 choices never stretch the corners.
+				# Wave-15/30 lacquer & ivory-rosewood tablet family: one GPT-authored frame
+				# language across 胡/杠/碰/吃/过, nine-sliced so wide 吃 choices never stretch corners.
 				action_face.texture = face_source
-				configure_guofeng_button_slice(action_face, true, CLAIM_LACQUER_SLICE_MARGIN, CLAIM_LACQUER_SLICE_SCALE, face_source, true)
+				var lacquer_scale: float = 0.20 if lacquer_key == "hud_btn_ivory_rosewood_gpt" else CLAIM_LACQUER_SLICE_SCALE
+				configure_guofeng_button_slice(action_face, true, CLAIM_LACQUER_SLICE_MARGIN, lacquer_scale, face_source, true)
 				apply_claim_lacquer_edge_filter(action_face)
+				if role == "pass" and lacquer_key == "hud_btn_ivory_rosewood_gpt":
+					var pass_edges := action_face.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
+					if pass_edges != null:
+						pass_edges.self_modulate = Color(0.90, 0.88, 0.82, 1.0)
 			elif use_raw_pending_face:
 				configure_guofeng_button_slice(action_face, false)
 				action_face.texture = face_source
@@ -24814,7 +24916,11 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 		texture.offset_right = bleed.x
 		texture.offset_bottom = bleed.y
 		tile_body.add_child(texture)
-		if size.y >= 30.0:
+		# Wave 30: extend porcelain inner-rim AO & convex domed sheen down to 20px ONLY on
+		# light Xuan-paper display tiles (16_win_detail, 04_rules) so mini parchment tiles
+		# lift crisply off cream silk (0 extra battle-table nodes -> 0ms battle perf cost).
+		var mini_paper_bevel := not felt_cast_shadow and not is_standing_hand and size.y >= 20.0 and size.y < 30.0
+		if size.y >= 30.0 or mini_paper_bevel:
 			var inner_ao_tex := guofeng_tile_face_inner_ao_texture()
 			if inner_ao_tex != null:
 				var inner_ao := TextureRect.new()
@@ -24824,7 +24930,7 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 				inner_ao.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 				inner_ao.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 				inner_ao.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				inner_ao.modulate = Color(1.0, 1.0, 1.0, 0.70 if is_standing_hand else (0.56 if felt_cast_shadow else 0.64))
+				inner_ao.modulate = Color(1.0, 1.0, 1.0, 0.70 if is_standing_hand else (0.56 if felt_cast_shadow else (0.58 if mini_paper_bevel else 0.64)))
 				inner_ao.set_anchors_preset(Control.PRESET_FULL_RECT)
 				inner_ao.offset_left = -bleed.x
 				inner_ao.offset_top = -bleed.y
@@ -24878,7 +24984,7 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 				gloss_sheen.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 				gloss_sheen.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 				gloss_sheen.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				gloss_sheen.modulate = Color(1.0, 1.0, 1.0, (0.86 if (highlighted or hint_badge == "摸") else 0.72) if is_standing_hand else ((0.70 if felt_cast_shadow else 0.76) if lying_sheen_tex != null else 0.56))
+				gloss_sheen.modulate = Color(1.0, 1.0, 1.0, (0.86 if (highlighted or hint_badge == "摸") else 0.72) if is_standing_hand else ((0.70 if felt_cast_shadow else (0.68 if mini_paper_bevel else 0.76)) if lying_sheen_tex != null else 0.56))
 				gloss_sheen.set_anchors_preset(Control.PRESET_FULL_RECT)
 				gloss_sheen.offset_left = -bleed.x
 				gloss_sheen.offset_top = -bleed.y

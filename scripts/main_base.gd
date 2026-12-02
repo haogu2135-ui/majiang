@@ -289,6 +289,7 @@ const GPT_ILLUSTRATION_ASSET_PATHS := {
 	"settlement_header_scroll_crest_gpt": "res://assets/illustrations/settlement_header_scroll_crest_gpt.png",
 	"claim_timer_cinnabar_fill_gpt": "res://assets/illustrations/claim_timer_cinnabar_fill_gpt.png",
 	"battle_action_call_seal_gpt": "res://assets/illustrations/battle_action_call_seal_gpt.png",
+	"table_battle_alert_plaque_gpt": "res://assets/illustrations/table_battle_alert_plaque_gpt.png",
 	"river_last_discard_ring_gpt": "res://assets/illustrations/river_last_discard_ring_gpt.png",
 	"loading_emblem_halo_gpt": "res://assets/illustrations/loading_emblem_halo_gpt.png",
 	"loading_scene_gpt_backdrop": "res://assets/illustrations/loading_scene_gpt_backdrop.png",
@@ -5678,6 +5679,11 @@ func guofeng_yaku_chip_carved_jade_texture() -> Texture2D:
 # Wave 21: GPT Song cloud-scroll compass inner-well medallion + imperial Xuan-paper settlement header scroll crest.
 func guofeng_center_compass_well_medallion_texture() -> Texture2D:
 	return optional_gpt_illustration_texture("center_compass_well_medallion_gpt")
+
+
+# Wave 30: GPT carved dark-lacquer & 24k gold Song battle alert cartouche (danger discard + online disconnect).
+func guofeng_battle_alert_plaque_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("table_battle_alert_plaque_gpt")
 
 
 func guofeng_settlement_header_scroll_crest_texture() -> Texture2D:
