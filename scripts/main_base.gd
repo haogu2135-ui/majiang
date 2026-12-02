@@ -252,6 +252,7 @@ const GPT_ILLUSTRATION_ASSET_PATHS := {
 	"top_hud_phase_cartouche_gpt": "res://assets/illustrations/top_hud_phase_cartouche_gpt.png",
 	"card_frame_rosewood_gold_gpt": "res://assets/illustrations/card_frame_rosewood_gold_gpt.png",
 	"battle_dock_carved_lacquer_gpt": "res://assets/illustrations/battle_dock_carved_lacquer_gpt.png",
+	"battle_dock_carved_lacquer_v2_gpt": "res://assets/illustrations/battle_dock_carved_lacquer_v2_gpt.png",
 	"mini_jade_plaque_btn_gpt": "res://assets/illustrations/mini_jade_plaque_btn_gpt.png",
 	"battle_river_inlay_mat_w17_gpt": "res://assets/illustrations/battle_river_inlay_mat_w17_gpt.png",
 	"overall_page_frame_walnut_gold_gpt": "res://assets/illustrations/overall_page_frame_walnut_gold_gpt.png",
@@ -5610,6 +5611,9 @@ func guofeng_card_frame_rosewood_gold_texture() -> Texture2D:
 
 
 func guofeng_battle_dock_carved_lacquer_texture() -> Texture2D:
+	var v2_tex := optional_gpt_illustration_texture("battle_dock_carved_lacquer_v2_gpt")
+	if v2_tex != null:
+		return v2_tex
 	return optional_gpt_illustration_texture("battle_dock_carved_lacquer_gpt")
 
 

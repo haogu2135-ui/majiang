@@ -14271,7 +14271,8 @@ func draw_action_dock(parent: Control, disconnected: bool = false, pending_claim
 		lacquer_tex = optional_gpt_illustration_texture("table_log_dark_jade_gpt")
 	var dock: TextureRect
 	if use_lacquer_dock and lacquer_tex != null:
-		var lacquer_key := "battle_dock_carved_lacquer_gpt" if carved_dock_tex != null else ("battle_dock_lacquer_gpt" if guofeng_battle_dock_lacquer_texture() != null else "table_log_dark_jade_gpt")
+		var carved_dock_v2_ready: bool = carved_dock_tex != null and optional_gpt_illustration_texture("battle_dock_carved_lacquer_v2_gpt") != null
+		var lacquer_key: String = ("battle_dock_carved_lacquer_v2_gpt" if carved_dock_v2_ready else "battle_dock_carved_lacquer_gpt") if carved_dock_tex != null else ("battle_dock_lacquer_gpt" if guofeng_battle_dock_lacquer_texture() != null else "table_log_dark_jade_gpt")
 		dock = make_gpt_plate_rect(dock_rect, Color.WHITE, lacquer_key)
 		dock.self_modulate = Color.WHITE
 		if carved_dock_tex != null:
@@ -29882,6 +29883,7 @@ func draw_pending_claim_illustration(parent: Control) -> void:
 		claim_shadow.z_index = 20
 	var claim_rosewood_tex := guofeng_card_frame_rosewood_gold_texture() if not high_contrast_enabled else null
 	var claim_frame_tex := claim_rosewood_tex if claim_rosewood_tex != null else optional_gpt_illustration_texture("focus_ring_gold_gpt")
+	var context_frame_node: NinePatchRect = null
 	if claim_frame_tex != null:
 		var context_frame := NinePatchRect.new()
 		context_frame.name = "PendingClaimContextFrame"
@@ -29898,11 +29900,21 @@ func draw_pending_claim_illustration(parent: Control) -> void:
 		context_frame.modulate = Color.WHITE if claim_rosewood_tex != null else Color(0.84, 0.70, 0.36, 0.86)
 		apply_rect(context_frame, rect_full(0.0, 0.0, 1.0, 1.0))
 		panel.add_child(context_frame)
+		context_frame_node = context_frame
 	var source_seat := int(pending.get("from_seat", -1))
 	var source_name := pending_claim_source_name(source_seat)
-	var narrow_context := viewport_size.x <= 960.0
-	var compact_large_context := large_text_enabled
-	var preview_tile_size := Vector2(24, 34) if (narrow_context and compact_large_context) else Vector2(34, 46)
+	var narrow_context: bool = viewport_size.x <= 960.0
+	var compact_large_context: bool = large_text_enabled
+	var panel_px_height: float = maxf(46.0, safe_content_pixel_size().y * maxf(0.05, context_rect.size.y - context_rect.position.y))
+	var preview_tile_size: Vector2
+	if narrow_context and compact_large_context:
+		preview_tile_size = Vector2(18.0, 25.0)
+	else:
+		# Wave 26: keep the full lying tile + ivory-over-jade bottom lip (~19% height) +
+		# subtle gold rim cleanly inside the 6px carved rosewood border across 960/1280/1920.
+		var tile_h: float = clampf(floorf((panel_px_height - 13.0) / 1.38), 24.0, 42.0)
+		var tile_w: float = roundf(tile_h * 0.72)
+		preview_tile_size = Vector2(tile_w, tile_h)
 	if not high_contrast_enabled and not (narrow_context and compact_large_context):
 		var claim_cushion_tex := guofeng_overall_inner_card_silk_texture()
 		if claim_cushion_tex != null:
@@ -29914,20 +29926,18 @@ func draw_pending_claim_illustration(parent: Control) -> void:
 			tile_cushion.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 			tile_cushion.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			tile_cushion.modulate = Color(1.0, 0.95, 0.82, 0.72)
-			apply_rect(tile_cushion, rect_full(0.018, 0.055, 0.172 if narrow_context else 0.218, 0.945))
+			apply_rect(tile_cushion, rect_full(0.036, 0.135, 0.172 if narrow_context else 0.208, 0.865))
 			panel.add_child(tile_cushion)
 	var tile_preview := make_tile_view(tile, preview_tile_size, false, Callable(), true)
 	tile_preview.name = "PendingClaimTile"
+	tile_preview.custom_minimum_size = Vector2.ZERO
 	tile_preview.tooltip_text = "%s打出的%s · 点击行动按钮选择响应" % [source_name, tile_label(tile)]
 	panel.add_child(tile_preview)
+	var tile_center_y: float = clampf(0.5 - (0.095 * preview_tile_size.y) / maxf(1.0, panel_px_height), 0.41, 0.48)
 	if narrow_context and compact_large_context:
-		apply_rect(tile_preview, rect_full(0.020, 0.5, 0.020, 0.5))
-		tile_preview.offset_left = 0.0
-		tile_preview.offset_right = 24.0
-		tile_preview.offset_top = -17.0
-		tile_preview.offset_bottom = 17.0
+		apply_centered_rect(tile_preview, Vector2(0.088, tile_center_y), preview_tile_size)
 	else:
-		apply_rect(tile_preview, rect_full(0.025, 0.040, 0.165 if narrow_context else 0.210, 0.960))
+		apply_centered_rect(tile_preview, Vector2(0.104 if narrow_context else 0.122, tile_center_y), preview_tile_size)
 	var text_left := 0.175 if (narrow_context and compact_large_context) else (0.195 if narrow_context else 0.240)
 	var panel_px_width := maxf(180.0, safe_content_pixel_size().x * maxf(0.10, context_rect.size.x - context_rect.position.x))
 	var top_lane_top := 0.000 if compact_large_context else 0.020
@@ -30013,6 +30023,8 @@ func draw_pending_claim_illustration(parent: Control) -> void:
 	configure_clipped_label(focus)
 	fit_label_font_size(focus, panel_px_width * 0.445, accessibility_font_size(11), 9)
 	set_ui_full_text(focus, pending_claim_focus_text(), "响应选项提示")
+	if context_frame_node != null:
+		panel.move_child(context_frame_node, panel.get_child_count() - 1)
 	draw_pending_claim_timer_art(parent, true)
 
 
@@ -30023,12 +30035,13 @@ func draw_pending_claim_timer_art(parent: Control, root_slot: bool = false) -> C
 		var timer_viewport := effective_viewport_size()
 		var seat_rect := battle_seat_layout_rect(3, SEAT_LAYOUTS[1][1], timer_viewport)
 		var context_rect := pending_claim_context_layout_rect(content_size, timer_viewport)
-		var context_gap_px := 2.0 if (large_text_enabled and timer_viewport.y <= 560.0) else 4.0
+		var compact_timer_lt_top: bool = large_text_enabled and timer_viewport.y <= 560.0
+		var context_gap_px: float = 2.0 if compact_timer_lt_top else 4.0
 		var timer_top := context_rect.size.y + context_gap_px / content_size.y
-		var seat_gap_px := 2.0 if (large_text_enabled and timer_viewport.y <= 560.0) else 8.0
+		var seat_gap_px: float = 2.0 if compact_timer_lt_top else 8.0
 		var est_countdown_h := ceilf(ui_heading_font().get_height(accessibility_font_size(12)))
 		var est_warning_h := ceilf(ui_cjk_font().get_height(accessibility_font_size(10)))
-		var desired_timer_h := maxf(50.0, est_countdown_h + est_warning_h + 18.0)
+		var desired_timer_h: float = maxf(50.0 if compact_timer_lt_top else 62.0, est_countdown_h + est_warning_h + (18.0 if compact_timer_lt_top else 30.0))
 		var timer_bottom := minf(timer_top + desired_timer_h / content_size.y, seat_rect.position.y - seat_gap_px / content_size.y)
 		timer_rect = rect_full(seat_rect.position.x, timer_top, seat_rect.size.x, timer_bottom)
 	var timer := make_gpt_center_crop_plate_rect(timer_rect, Color.WHITE, "menu_card_readable_gpt", 1.0)
@@ -30091,20 +30104,22 @@ func draw_pending_claim_timer_art(parent: Control, root_slot: bool = false) -> C
 			resolved_timer_h = maxf(44.0, content_px.y * maxf(0.0, timer.anchor_bottom - timer.anchor_top))
 		var countdown_height := ceilf(timer_label.get_minimum_size().y)
 		var warning_height := ceilf(warning.get_minimum_size().y)
-		var line_gap := 1.0
-		var compact_timer_lt := large_text_enabled and effective_viewport_size().y <= 560.0
+		var line_gap: float = 1.0
+		var timer_vp: Vector2 = effective_viewport_size()
+		var compact_timer_lt: bool = large_text_enabled and timer_vp.y <= 560.0
 		var bronze_rail_tex := guofeng_meter_rail_texture() if not high_contrast_enabled else null
-		var gauge_height := 6.0 if compact_timer_lt else (11.0 if bronze_rail_tex != null else 8.0)
-		var gauge_bottom_pad := 2.0 if (compact_timer_lt or bronze_rail_tex == null) else 4.0
-		var gauge_reserve := gauge_height + gauge_bottom_pad + 2.0
-		if countdown_height + line_gap + warning_height + gauge_reserve + 4.0 > resolved_timer_h:
+		var gauge_height: float = 6.0 if compact_timer_lt else (10.0 if bronze_rail_tex != null else 8.0)
+		var gauge_bottom_pad: float = 2.0 if (compact_timer_lt or bronze_rail_tex == null) else 9.0
+		var gauge_reserve: float = gauge_height + gauge_bottom_pad + (2.0 if compact_timer_lt else 4.0)
+		var top_pad_min: float = 2.0 if compact_timer_lt else 8.0
+		if countdown_height + line_gap + warning_height + gauge_reserve + top_pad_min > resolved_timer_h:
 			var tightened_warn_size := maxi(10, warning.get_theme_font_size("font_size") - 2)
 			warning.add_theme_font_size_override("font_size", tightened_warn_size)
 			warning_height = ceilf(warning.get_minimum_size().y)
-		var content_height := countdown_height + line_gap + warning_height
-		var countdown_top := maxf(2.0 if compact_timer_lt else 4.0, floorf((resolved_timer_h - gauge_reserve - content_height) * 0.5))
-		var warning_top := countdown_top + countdown_height + line_gap
-		var h_pad := 3.0 if (large_text_enabled and effective_viewport_size().x <= 960.0) else 8.0
+		var content_height: float = countdown_height + line_gap + warning_height
+		var countdown_top: float = maxf(top_pad_min, floorf((resolved_timer_h - gauge_reserve - content_height) * 0.5))
+		var warning_top: float = countdown_top + countdown_height + line_gap
+		var h_pad: float = 3.0 if (large_text_enabled and timer_vp.x <= 960.0) else (10.0 if high_contrast_enabled else (11.0 if timer_vp.x <= 960.0 else 13.0))
 		apply_rect(timer_label, rect_full(0.0, 0.0, 1.0, 0.0))
 		timer_label.offset_left = h_pad
 		timer_label.offset_right = -h_pad
@@ -30120,7 +30135,8 @@ func draw_pending_claim_timer_art(parent: Control, root_slot: bool = false) -> C
 		var remaining_init := pending_claim_remaining_seconds()
 		var ratio_init := clampf(pending_claim_remaining_ratio(), 0.04, 1.0) if remaining_init >= 0 else 0.68
 		if bronze_rail_tex != null:
-			# Wave 22: carved antique-bronze trough + luminous emerald-jade / cinnabar-gold lacquer fill.
+			# Wave 22/26: carved antique-bronze trough + luminous emerald-jade / cinnabar-gold lacquer fill,
+			# inset symmetrically inside the 6px carved rosewood border & ruyi corners.
 			var track := TextureRect.new()
 			track.name = "PendingClaimTimeTrack"
 			track.texture = bronze_rail_tex
@@ -30129,7 +30145,10 @@ func draw_pending_claim_timer_art(parent: Control, root_slot: bool = false) -> C
 			track.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 			track.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			track.clip_contents = true
-			apply_rect(track, rect_full(0.045, 1.0, 0.955, 1.0))
+			var track_h_pad: float = maxf(3.0, h_pad - 1.0)
+			apply_rect(track, rect_full(0.0, 1.0, 1.0, 1.0))
+			track.offset_left = track_h_pad
+			track.offset_right = -track_h_pad
 			track.offset_top = -(gauge_height + gauge_bottom_pad)
 			track.offset_bottom = -gauge_bottom_pad
 			timer.add_child(track)
@@ -41063,6 +41082,7 @@ func _show_menu_impl() -> void:
 				rank_glyph.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 				rank_glyph.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 				rank_glyph.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+				rank_glyph.modulate = Color(1.18, 1.13, 1.02, 1.0)
 				rank_glyph.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				rank_glyph.anchor_left = 0.0
 				rank_glyph.anchor_right = 0.0
@@ -41877,7 +41897,7 @@ func _show_online_lobby_impl() -> void:
 			configure_guofeng_button_slice(state_badge_plate, true, 96, 0.125)
 		var state_edges := state_badge_plate.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
 		if state_edges != null:
-			state_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			state_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 			state_edges.self_modulate = Color.WHITE if state_w17_tex != null else Color(0.98, 0.95, 0.88, 1.0)
 	var state_badge_label = state_badge.get_child(state_badge.get_child_count() - 1) as Label if state_badge.get_child_count() > 0 else null
 	if state_badge_label != null:
@@ -41907,7 +41927,7 @@ func _show_online_lobby_impl() -> void:
 	retry_connection_button.set_meta("layout_role", "connection_state_retry_lane")
 	retry_connection_button.set_meta("minimum_clearance_px", 8.0)
 	set_ui_full_text(retry_connection_button, retry_connection_button.tooltip_text, "连接状态恢复操作")
-	var retry_top_px: float = hdr_top_px + hdr_h_px + (4.0 if compact_lobby_hdr else 10.0)
+	var retry_top_px: float = hdr_top_px + hdr_h_px + (4.0 if compact_lobby_hdr else 5.0)
 	apply_rect(retry_connection_button, rect_full(hdr_state_left, 0.0, hdr_right, 0.0))
 	retry_connection_button.offset_top = retry_top_px
 	retry_connection_button.offset_bottom = retry_top_px + float(UI_MIN_TOUCH_TARGET)
@@ -41932,7 +41952,7 @@ func _show_online_lobby_impl() -> void:
 		lobby_log_left = 0.035
 		lobby_log_right = 0.565
 	var lobby_recovery_open: bool = connection_state == "异常" or online_retry_available or online_feedback_requires_recovery()
-	var wide_compact_columns_top := (0.188 if lobby_recovery_open else 0.170) if (wide_lobby_layout and not large_text_enabled) else (0.214 if lobby_recovery_open else 0.192)
+	var wide_compact_columns_top := (0.200 if lobby_recovery_open else 0.170) if (wide_lobby_layout and not large_text_enabled) else (0.228 if lobby_recovery_open else 0.192)
 	var lobby_columns_top := wide_compact_columns_top if room_first_layout else (0.145 if compact_large_lobby_form else (0.206 if compact_lobby_form else 0.192))
 	var online_split_divider = make_layout_host(rect_full(0.495 if wide_lobby_layout else 0.488, lobby_columns_top, 0.505 if wide_lobby_layout else 0.491, 0.855))
 	if room_first_layout:
@@ -41951,7 +41971,8 @@ func _show_online_lobby_impl() -> void:
 		apply_rect(form_silk, rect_full(0.0, 0.0, 1.0, 1.0))
 		form_panel.add_child(form_silk)
 		apply_guofeng_silk_card_plate(form_silk, 0.40, Color(1.0, 0.99, 0.96, 0.94))
-		attach_guofeng_card_rosewood_rim(form_silk, "OnlineLobbyFormRosewoodRim", 16, 0.78)
+		attach_guofeng_card_rosewood_rim(form_silk, "OnlineLobbyFormRosewoodRim", 16, 0.82)
+		attach_guofeng_elevation_shadow(form_silk, "OnlineLobbyFormDepth", Vector4(10.0, 5.0, 12.0, 14.0), 0.30, null, false, true)
 	var form_title = make_label(form_panel, "连接设置" if room_first_layout else "连接与房间", commercial_ui_font_size(20, 3), Color(0.11, 0.23, 0.18), true)
 	apply_rect(form_title, rect_full(0.05, 0.020, 0.50, 0.095))
 	form_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -42385,9 +42406,13 @@ func _tint_online_lobby_roster_row_wave5(roster_row: Node, entry: Dictionary) ->
 		var state_ink := Color(0.07, 0.34, 0.19) if is_ready else (Color(0.46, 0.28, 0.08) if active else Color(0.40, 0.42, 0.38))
 		state_lbl.set_meta("preserve_semantic_color", true)
 		state_lbl.add_theme_color_override("font_color", state_ink)
-		var pill_tex := guofeng_chat_bubble_texture()
+		var pill_tex := guofeng_overall_currency_jade_pill_texture()
+		var using_roster_treasury_pill: bool = pill_tex != null
+		if pill_tex == null:
+			pill_tex = guofeng_chat_bubble_texture()
 		var existing_pill := state_lbl.get_node_or_null("LobbyRosterStatePill") as TextureRect
 		if active and pill_tex != null:
+			var pill_tint: Color = Color(0.90, 1.0, 0.92, 0.98) if is_ready else Color(1.0, 0.97, 0.89, 0.94)
 			if existing_pill == null:
 				existing_pill = TextureRect.new()
 				existing_pill.name = "LobbyRosterStatePill"
@@ -42397,11 +42422,14 @@ func _tint_online_lobby_roster_row_wave5(roster_row: Node, entry: Dictionary) ->
 				existing_pill.show_behind_parent = true
 				apply_rect(existing_pill, rect_full(-0.04, 0.06, 1.04, 0.94))
 				state_lbl.add_child(existing_pill)
-				configure_guofeng_button_slice(existing_pill, true, 24, 0.22, pill_tex, false)
+				if using_roster_treasury_pill:
+					apply_guofeng_currency_pill_plate(existing_pill, 0.18, pill_tint)
+				else:
+					configure_guofeng_button_slice(existing_pill, true, 24, 0.22, pill_tex, false)
 			var p_edges := existing_pill.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
 			if p_edges != null:
 				p_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-				p_edges.self_modulate = Color(0.86, 0.97, 0.89, 0.95) if is_ready else Color(1.0, 0.97, 0.88, 0.92)
+				p_edges.self_modulate = pill_tint
 			existing_pill.visible = true
 		elif existing_pill != null:
 			existing_pill.visible = false
@@ -42457,13 +42485,13 @@ func online_connection_state_icon(state: String) -> String:
 func online_connection_state_tint(state: String) -> Color:
 	match state:
 		"已连接":
-			return Color(0.14, 0.48, 0.28, 0.98)
+			return Color(0.08, 0.28, 0.15, 0.98)
 		"连接中":
-			return Color(0.62, 0.38, 0.08, 0.98)
+			return Color(0.42, 0.20, 0.04, 0.98)
 		"异常":
-			return Color(0.68, 0.16, 0.12, 0.98)
+			return Color(0.50, 0.10, 0.08, 0.98)
 		_:
-			return Color(0.42, 0.34, 0.26, 0.96)
+			return Color(0.26, 0.19, 0.14, 0.96)
 
 
 func online_lobby_start_gate(connection_state_override: String = "") -> Dictionary:
@@ -43006,16 +43034,17 @@ func _polish_online_lobby_feedback_wave6(feedback_art: Control, viewport_snapsho
 				var alert_edges: NinePatchRect = alert_bg.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
 				if alert_edges != null:
 					alert_edges.self_modulate = Color(0.99, 0.93, 0.89, 0.94)
+			attach_guofeng_elevation_shadow(alert_bg, "OnlineRecoveryDepth", Vector4(6.0, 3.0, 8.0, 9.0), 0.26, null, false, true)
 		if fb_title != null:
 			fb_title.set_meta("preserve_semantic_color", true)
-			fb_title.add_theme_color_override("font_color", Color(0.62, 0.14, 0.10))
-			apply_rect(fb_title, rect_full(0.025, 0.04, 0.975, 0.36))
+			fb_title.add_theme_color_override("font_color", Color(0.50, 0.10, 0.08))
+			apply_rect(fb_title, rect_full(0.048, 0.06, 0.952, 0.38))
 		if fb_reason != null:
 			var cleaned_reason: String = fb_reason.text.replace("。 · ", " · ").replace("。·", " · ")
 			fb_reason.text = cleaned_reason
 			fb_reason.set_meta("preserve_semantic_color", true)
-			fb_reason.add_theme_color_override("font_color", Color(0.28, 0.15, 0.11))
-			apply_rect(fb_reason, rect_full(0.025, 0.36, 0.975, 0.96))
+			fb_reason.add_theme_color_override("font_color", Color(0.24, 0.13, 0.09))
+			apply_rect(fb_reason, rect_full(0.048, 0.38, 0.952, 0.94))
 
 
 func refresh_online_feedback_art() -> void:
@@ -46757,25 +46786,28 @@ func show_chat_panel() -> void:
 	chat_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	chat_scroll.mouse_filter = Control.MOUSE_FILTER_STOP
 	chat_scroll.set_meta("content_lane_contract", "messages_above_quick_and_input_lanes")
-	if not compact_chat and chat_frame_tex != null:
+	if chat_frame_tex != null:
 		var chat_silk_tex: Texture2D = guofeng_overall_inner_card_silk_texture() if not high_contrast_enabled else null
-		var scroll_box := StyleBoxTexture.new()
-		scroll_box.texture = chat_silk_tex if chat_silk_tex != null else chat_frame_tex
-		var sb_margin: float = 18.0 if chat_silk_tex != null else 14.0
-		scroll_box.texture_margin_left = sb_margin
-		scroll_box.texture_margin_right = sb_margin
-		scroll_box.texture_margin_top = sb_margin
-		scroll_box.texture_margin_bottom = sb_margin
-		var inset_frame_margins: bool = mode != "online_game"
-		scroll_box.content_margin_left = 14.0 if inset_frame_margins else 10.0
-		scroll_box.content_margin_right = 14.0 if inset_frame_margins else 8.0
-		scroll_box.content_margin_top = 14.0 if inset_frame_margins else 0.0
-		scroll_box.content_margin_bottom = 14.0 if inset_frame_margins else 0.0
-		scroll_box.modulate_color = Color(1.0, 0.99, 0.96, 0.98) if chat_silk_tex != null else Color(0.95, 0.91, 0.84, 0.72)
-		chat_scroll.add_theme_stylebox_override("panel", scroll_box)
-		chat_scroll.clip_contents = true
+		if not compact_chat or chat_silk_tex != null:
+			var scroll_box := StyleBoxTexture.new()
+			scroll_box.texture = chat_silk_tex if chat_silk_tex != null else chat_frame_tex
+			var sb_margin: float = (10.0 if compact_chat else 18.0) if chat_silk_tex != null else 14.0
+			scroll_box.texture_margin_left = sb_margin
+			scroll_box.texture_margin_right = sb_margin
+			scroll_box.texture_margin_top = sb_margin
+			scroll_box.texture_margin_bottom = sb_margin
+			var inset_frame_margins: bool = not compact_chat and mode != "online_game"
+			scroll_box.content_margin_left = 14.0 if inset_frame_margins else (6.0 if compact_chat else 10.0)
+			scroll_box.content_margin_right = 14.0 if inset_frame_margins else (6.0 if compact_chat else 8.0)
+			scroll_box.content_margin_top = 14.0 if inset_frame_margins else (4.0 if compact_chat else 0.0)
+			scroll_box.content_margin_bottom = 14.0 if inset_frame_margins else (4.0 if compact_chat else 0.0)
+			scroll_box.modulate_color = Color(1.0, 0.99, 0.96, 0.98) if chat_silk_tex != null else Color(0.95, 0.91, 0.84, 0.72)
+			chat_scroll.add_theme_stylebox_override("panel", scroll_box)
+			chat_scroll.clip_contents = true
 	apply_rect(chat_scroll, rect_full(0.060, 0.145 if compact_chat else 0.285, 0.940, 0.300 if compact_chat else 0.775))
 	chat_panel.add_child(chat_scroll)
+	if not high_contrast_enabled:
+		attach_guofeng_card_rosewood_rim(chat_scroll, "ChatScrollRim", 10 if compact_chat else 14, 0.80)
 	var chat_label = make_label(chat_scroll, chat_display_text, chat_msg_sz, Color(0.11, 0.21, 0.16), false)
 	style_guofeng_label(chat_label)
 	chat_label.name = "ChatPanelMessageText"
@@ -46827,10 +46859,17 @@ func show_chat_panel() -> void:
 	close_button.set_meta("ui_navigation_role", "modal_close")
 	close_button.custom_minimum_size = Vector2(UI_MIN_TOUCH_TARGET, UI_MIN_TOUCH_TARGET)
 	style_guofeng_secondary_action(close_button, false)
+	if not high_contrast_enabled:
+		var close_face := close_button.get_node_or_null("GptButtonFacePlate") as TextureRect
+		var close_edges := close_face.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect if close_face != null else null
+		if close_edges != null:
+			close_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	close_button.add_theme_font_override("font", ui_heading_font())
 	close_button.add_theme_font_size_override("font_size", accessibility_font_size(13) if compact_chat else guofeng_modal_font_size(13, chat_vp, 1.22))
 	apply_rect(close_button, rect_full(0.760 if compact_chat else 0.820, 0.010 if compact_chat else 0.015, 1.000 if compact_chat else 0.950, 0.390 if compact_chat else 0.190))
 	chat_panel.add_child(close_button)
+	if not high_contrast_enabled and not compact_chat:
+		attach_guofeng_elevation_shadow(close_button, "ChatCloseDepth", Vector4(4.0, 2.0, 5.0, 6.0), 0.28, null, false, true)
 
 	var quick_row := HFlowContainer.new()
 	quick_row.name = "ChatPanelQuickMessages"
@@ -47028,7 +47067,7 @@ func show_chat_panel() -> void:
 	send_button.set_meta("send_state_source", "ChatSendCooldownLabel")
 	mark_ui_optimization(send_button, "F-121")
 	chat_panel.add_child(send_button)
-	var cooldown_label := make_label(chat_panel, "发送 · 可用", chat_section_sz, Color(0.14, 0.46, 0.28), true)
+	var cooldown_label := make_label(chat_panel, "发送 · 可用", chat_section_sz, Color(0.08, 0.28, 0.15), true)
 	cooldown_label.name = "ChatSendCooldownLabel"
 	cooldown_label.add_theme_font_size_override("font_size", chat_section_sz)
 	cooldown_label.set_meta("preserve_semantic_color", true)
@@ -47055,10 +47094,17 @@ func show_chat_panel() -> void:
 		table_log_button.custom_minimum_size = Vector2(UI_MIN_TOUCH_TARGET, UI_MIN_TOUCH_TARGET)
 		table_log_button.tooltip_text = "查看牌桌记录 · 关闭聊天后打开完整历史"
 		style_guofeng_secondary_action(table_log_button, false)
+		if not high_contrast_enabled:
+			var tlog_face := table_log_button.get_node_or_null("GptButtonFacePlate") as TextureRect
+			var tlog_edges := tlog_face.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect if tlog_face != null else null
+			if tlog_edges != null:
+				tlog_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		table_log_button.add_theme_font_override("font", ui_heading_font())
 		table_log_button.add_theme_font_size_override("font_size", accessibility_font_size(12))
 		apply_rect(table_log_button, rect_full(0.505, 0.010, 0.750, 0.285) if compact_chat else rect_full(0.700, 0.035, 0.805, 0.190))
 		chat_panel.add_child(table_log_button)
+		if not high_contrast_enabled and not compact_chat:
+			attach_guofeng_elevation_shadow(table_log_button, "ChatTableLogDepth", Vector4(4.0, 2.0, 5.0, 6.0), 0.28, null, false, true)
 	layout_chat_reading_lanes(chat_panel, chat_title, message_range_label, close_button, table_log_button, chat_scroll, quick_title, quick_row, custom_input_title, chat_input, send_button, cooldown_label, compact_chat)
 
 	var chat_focus_controls: Array[Control] = [close_button]
