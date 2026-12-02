@@ -10302,10 +10302,22 @@ func make_replay_archive_row(entry: Dictionary, archive_date_text_snapshot: Stri
 	else:
 		delete.set_meta("ui_danger_action", false)
 		style_guofeng_secondary_action(delete, false)
-		delete.add_theme_color_override("font_color", Color(0.54, 0.16, 0.12))
-		delete.add_theme_color_override("font_hover_color", Color(0.62, 0.13, 0.10))
-		delete.add_theme_color_override("font_focus_color", Color(0.54, 0.16, 0.12))
-		delete.add_theme_color_override("font_pressed_color", Color(0.46, 0.12, 0.09))
+		if not high_contrast_enabled:
+			var del_face: TextureRect = delete.get_node_or_null("GptButtonFacePlate") as TextureRect
+			var del_edges: NinePatchRect = del_face.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect if del_face != null else null
+			if del_edges != null and del_edges.visible:
+				del_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+				del_edges.self_modulate = Color(1.0, 0.98, 0.95, 1.0)
+			elif del_face != null:
+				del_face.self_modulate = Color(1.0, 0.98, 0.95, 1.0)
+			attach_guofeng_card_rosewood_rim(delete, "ReplayDeleteCinnabarRim", 12, 0.88)
+			var del_rim := delete.get_node_or_null("ReplayDeleteCinnabarRim") as Control
+			if del_rim != null:
+				del_rim.modulate = Color(0.94, 0.42, 0.34, 0.94)
+		delete.add_theme_color_override("font_color", Color(0.50, 0.10, 0.08))
+		delete.add_theme_color_override("font_hover_color", Color(0.56, 0.09, 0.07))
+		delete.add_theme_color_override("font_focus_color", Color(0.50, 0.10, 0.08))
+		delete.add_theme_color_override("font_pressed_color", Color(0.42, 0.08, 0.06))
 	delete.add_theme_font_size_override("font_size", accessibility_font_size(13))
 	return row
 

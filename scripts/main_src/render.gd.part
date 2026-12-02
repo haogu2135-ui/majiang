@@ -14097,7 +14097,7 @@ func draw_hand(parent: Control) -> void:
 		var has_self_melds := not get_melds(0).is_empty()
 		var wide_tutorial := hand_viewport_size.x >= 1600.0 and hand_viewport_size.y >= 900.0
 		var mid_tutorial := hand_viewport_size.x >= 1200.0 and hand_viewport_size.y >= 650.0
-		var hint_height := (56.0 if wide_tutorial else 50.0) if (hand_viewport_size.y >= 650.0 and not has_self_melds) else (48.0 if wide_tutorial else float(UI_MIN_TOUCH_TARGET))
+		var hint_height := (56.0 if wide_tutorial else 54.0) if (hand_viewport_size.y >= 650.0 and not has_self_melds) else (48.0 if wide_tutorial else float(UI_MIN_TOUCH_TARGET))
 		var tutorial_gap_px := (34.0 if wide_tutorial else 28.0) if (hand_viewport_size.y >= 650.0 and not has_self_melds) else (22.0 if wide_tutorial else (18.0 if hand_viewport_size.y >= 650.0 else 14.0))
 		var hint_bottom := HAND_TRAY_TILES_RECT.position.y - tutorial_gap_px / maxf(1.0, hand_tray_size.y)
 		var hint_top := hint_bottom - hint_height / maxf(1.0, hand_tray_size.y)
@@ -14125,23 +14125,49 @@ func draw_hand(parent: Control) -> void:
 		var half_norm := (hint_width * 0.5) / maxf(1.0, content_size.x)
 		var hint_left := clampf(lane_center_x - half_norm, lane_left, maxf(lane_left, lane_right - hint_width / maxf(1.0, content_size.x)))
 		var hint_right := hint_left + hint_width / maxf(1.0, content_size.x)
+		var hint_silk_tex: Texture2D = guofeng_overall_inner_card_silk_texture() if not high_contrast_enabled else null
 		var hint_card_tex := optional_gpt_illustration_texture("guofeng_card_frame_gpt")
 		var hint_rect := rect_full((hint_left - HAND_TRAY_RECT.position.x) / tray_width, hint_top, (hint_right - HAND_TRAY_RECT.position.x) / tray_width, hint_bottom)
 		var hint_panel: TextureRect
-		if hint_card_tex != null:
+		var hint_surface_key: String = "menu_card_readable_gpt"
+		if hint_silk_tex != null:
+			# Wave 28: warm Song silk mat + hollow carved rosewood-gold frame matching battle chrome.
+			hint_panel = make_gpt_plate_rect(hint_rect, Color.WHITE, "overall_inner_card_silk_gpt")
+			hint_panel.self_modulate = Color.WHITE
+			configure_guofeng_button_slice(hint_panel, true, 36, 0.24, hint_silk_tex, false)
+			apply_claim_lacquer_edge_filter(hint_panel)
+			hint_surface_key = "overall_inner_card_silk_gpt"
+		elif hint_card_tex != null:
 			hint_panel = make_gpt_plate_rect(hint_rect, Color.WHITE, "guofeng_card_frame_gpt")
 			hint_panel.self_modulate = guofeng_high_contrast_card_tint() if high_contrast_enabled else Color.WHITE
 			configure_guofeng_button_slice(hint_panel, true, 104, 0.22, hint_card_tex, false)
+			hint_surface_key = "guofeng_card_frame_gpt"
 		else:
 			hint_panel = make_gpt_center_crop_plate_rect(hint_rect, Color.WHITE, "menu_card_readable_gpt", 1.0)
 			hint_panel.self_modulate = Color(0.95, 0.91, 0.82)
 		hint_panel.name = "HandTrayTutorialHint"
-		hint_panel.set_meta("guofeng_surface_key", "guofeng_card_frame_gpt" if hint_card_tex != null else "menu_card_readable_gpt")
+		hint_panel.set_meta("guofeng_surface_key", hint_surface_key)
 		hint_panel.set_meta("prompt_lane", "stable_tutorial_lane_above_hand_hit_rect")
 		hint_panel.set_meta("stable_height_px", hint_height)
 		hint_panel.set_meta("tile_hit_rect_unchanged", true)
 		tray.add_child(hint_panel)
-		attach_guofeng_elevation_shadow(hint_panel, "HandTrayTutorialHintShadow", Vector4(12.0, 6.0, 14.0, 16.0), 0.48, null, false, true)
+		attach_guofeng_elevation_shadow(hint_panel, "HandTrayTutorialHintShadow", Vector4(12.0, 6.0, 14.0, 16.0), 0.54 if hint_silk_tex != null else 0.48, null, false, true)
+		if hint_silk_tex != null:
+			var hint_rosewood_tex := guofeng_card_frame_rosewood_gold_texture()
+			if hint_rosewood_tex != null:
+				var hint_frame := NinePatchRect.new()
+				hint_frame.name = "HandTutorialRosewoodBorder"
+				hint_frame.texture = hint_rosewood_tex
+				hint_frame.draw_center = false
+				hint_frame.patch_margin_left = 16
+				hint_frame.patch_margin_right = 16
+				hint_frame.patch_margin_top = 16
+				hint_frame.patch_margin_bottom = 16
+				hint_frame.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+				hint_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				hint_frame.modulate = Color.WHITE
+				apply_rect(hint_frame, rect_full(0.0, 0.0, 1.0, 1.0))
+				hint_panel.add_child(hint_frame)
 		hint_panel.z_index = 8
 		hint_panel.clip_contents = false
 		draw_hand_tutorial_hint_art(hint_panel, hint_width, edge_pad_px, icon_px)
@@ -14181,7 +14207,28 @@ func draw_hand(parent: Control) -> void:
 		apply_guofeng_button_face(tutorial_button)
 		var tut_btn_face := tutorial_button.get_node_or_null("GptButtonFacePlate") as TextureRect
 		if tut_btn_face != null:
-			tut_btn_face.self_modulate = Color(0.92, 0.90, 0.84) if tutorial_step != TUTORIAL_STEP_WIN else Color(0.94, 0.96, 0.86)
+			var tut_carved_key: String = "claim_btn_jade_lacquer_gpt" if tutorial_step == TUTORIAL_STEP_WIN else "hud_btn_ivory_rosewood_gpt"
+			var tut_carved_tex: Texture2D = optional_gpt_illustration_texture(tut_carved_key) if not high_contrast_enabled else null
+			if tut_carved_tex != null:
+				tutorial_button.set_meta("guofeng_button_face_key", tut_carved_key)
+				tut_btn_face.texture = tut_carved_tex
+				tut_btn_face.modulate = Color.WHITE
+				tut_btn_face.self_modulate = Color.WHITE
+				configure_guofeng_button_slice(tut_btn_face, true, CLAIM_LACQUER_SLICE_MARGIN, CLAIM_LACQUER_SLICE_SCALE if tutorial_step == TUTORIAL_STEP_WIN else 0.20, tut_carved_tex, false)
+				apply_claim_lacquer_edge_filter(tut_btn_face)
+				var tut_edges := tut_btn_face.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
+				if tut_edges != null:
+					tut_edges.self_modulate = Color.WHITE if tutorial_step == TUTORIAL_STEP_WIN else Color(0.99, 0.97, 0.93, 1.0)
+				if tutorial_step == TUTORIAL_STEP_WIN:
+					tutorial_button.add_theme_font_override("font", ui_heading_font())
+					for state in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color"]:
+						tutorial_button.add_theme_color_override(state, Color(0.99, 0.95, 0.84))
+				else:
+					for state in ["font_color", "font_hover_color", "font_pressed_color"]:
+						tutorial_button.add_theme_color_override(state, Color(0.11, 0.19, 0.14))
+					tutorial_button.add_theme_color_override("font_focus_color", Color(0.08, 0.16, 0.11))
+			else:
+				tut_btn_face.self_modulate = Color(0.92, 0.90, 0.84) if tutorial_step != TUTORIAL_STEP_WIN else Color(0.94, 0.96, 0.86)
 		tutorial_button.set_meta("prompt_lane_owner", "HandTrayTutorialHint")
 		mark_ui_optimization(tutorial_button, "F-097")
 		apply_rect(tutorial_button, rect_full(1.0 - (edge_pad_px + btn_w_px) / hint_width, 0.0, 1.0 - edge_pad_px / hint_width, 1.0))

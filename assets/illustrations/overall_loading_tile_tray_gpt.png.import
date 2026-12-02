@@ -2,7 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-path="res://.godot/imported/overall_loading_tile_tray_gpt.png-71d44abb5fefe575db2aabe11e041c81.ctex"
+uid="uid://8xx4mtxat4wf"
+path="res://.godot/imported/overall_loading_tile_tray_gpt.png-c2e0f7cc1df576e97dc5774813c61b89.ctex"
 metadata={
 "vram_texture": false
 }
@@ -10,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/illustrations/overall_loading_tile_tray_gpt.png"
-dest_files=["res://.godot/imported/overall_loading_tile_tray_gpt.png-71d44abb5fefe575db2aabe11e041c81.ctex"]
+dest_files=["res://.godot/imported/overall_loading_tile_tray_gpt.png-c2e0f7cc1df576e97dc5774813c61b89.ctex"]
 
 [params]
 
