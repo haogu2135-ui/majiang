@@ -5704,6 +5704,7 @@ func _show_stats_screen_impl() -> void:
 	panel.set_meta("stats_source", stats_source.duplicate(true))
 	var stats_dash := draw_stats_dashboard_art(panel, stats_viewport_size)
 	if stats_dash != null:
+		apply_rect(stats_dash, rect_full(0.055, 0.128, 0.945, 0.281))
 		for unbounded_chip_id in ["games", "best"]:
 			var hide_rail := stats_dash.find_child("StatsSummaryMeterRail_%s" % unbounded_chip_id, true, false) as Control
 			if hide_rail != null:
@@ -5711,6 +5712,9 @@ func _show_stats_screen_impl() -> void:
 			var chip_val := stats_dash.find_child("StatsSummaryValue_%s" % unbounded_chip_id, true, false) as Control
 			if chip_val != null:
 				apply_rect(chip_val, rect_full(0.07, 0.38, 0.93, 0.88))
+		var wr_val := stats_dash.find_child("StatsSummaryValue_winrate", true, false) as Control
+		if wr_val != null and not high_contrast_enabled:
+			apply_rect(wr_val, rect_full(0.065, 0.308, 0.935, 0.715))
 		var wr_rail := stats_dash.find_child("StatsSummaryMeterRail_winrate", true, false) as Control
 		var wr_fill := stats_dash.find_child("StatsSummaryMeterFill_winrate", true, false) as Control
 		if wr_rail != null:
@@ -5721,10 +5725,10 @@ func _show_stats_screen_impl() -> void:
 				var chip_ctrl := stats_dash.get_node_or_null("StatsSummaryChip_%s" % chip_id) as Control
 				var chip_plate := chip_ctrl.get_node_or_null("StatsSummaryChipPlate_%s" % chip_id) as TextureRect if chip_ctrl != null else null
 				if chip_plate != null:
-					apply_guofeng_silk_card_plate(chip_plate, 0.38, Color(1.0, 0.99, 0.95, 1.0))
+					apply_guofeng_silk_card_plate(chip_plate, 0.36, Color(1.0, 0.99, 0.96, 1.0))
 				if chip_ctrl != null:
-					attach_guofeng_card_rosewood_rim(chip_ctrl, "StatsSummaryRosewoodRim_%s" % chip_id, 14, 0.76)
-	add_guofeng_section_rule(panel, "StatsSectionRule", rect_full(0.055, 0.291, 0.945, 0.303), 0.86)
+					add_guofeng_section_rule(chip_ctrl, "StatsSummaryCaptionRule_%s" % chip_id, rect_full(0.065, 0.282, 0.935, 0.312), 0.76)
+	add_guofeng_section_rule(panel, "StatsSectionRule", rect_full(0.055, 0.287, 0.945, 0.298), 0.86)
 	var stats_games_played := maxi(0, int(stats_source.get("games", stats_source.get("games_played", 0))))
 	var stats_games_won := clampi(int(stats_source.get("wins", stats_source.get("games_won", 0))), 0, stats_games_played)
 	var stats_win_rate_display := 0.0 if stats_games_played <= 0 else float(stats_games_won) / float(stats_games_played)
@@ -5748,7 +5752,7 @@ func _show_stats_screen_impl() -> void:
 	panel.add_child(content_scroll)
 	var stats_scroll_status := make_label(panel, "", 10, Color(0.14, 0.23, 0.18), false)
 	stats_scroll_status.name = "StatsRowsScrollStatus"
-	apply_rect(stats_scroll_status, rect_full(0.055, 0.300, 0.945, 0.330))
+	apply_rect(stats_scroll_status, rect_full(0.055, 0.304, 0.945, 0.334))
 	stats_scroll_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	stats_scroll_status.tooltip_text = "统计行滚动位置"
 	stats_scroll_status.set_meta("ui_scroll_role", "stats_rows_status")
@@ -6242,7 +6246,6 @@ func refresh_update_dialog() -> void:
 			var notes_surface := update_release_notes_art.get_node_or_null("UpdateReleaseNotesCardSurface") as TextureRect
 			if notes_surface != null:
 				apply_guofeng_silk_card_plate(notes_surface, 0.34, Color(1.0, 0.99, 0.96, 1.0), true)
-				attach_guofeng_card_rosewood_rim(notes_surface, "UpdateNotesRosewoodRim", 14, 0.84)
 				attach_guofeng_elevation_shadow(notes_surface, "UpdateNotesDepth", Vector4(6.0, 3.0, 8.0, 9.0), 0.30, null, false, true)
 	var viewport := effective_viewport_size()
 	var compact_layout := update_dialog_compact_layout()
@@ -6471,7 +6474,7 @@ func refresh_update_dialog_stage_map() -> void:
 		if stage_rail != null and bronze_rail_tex != null:
 			stage_rail.texture = bronze_rail_tex
 			stage_rail.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-			stage_rail.modulate = Color(1.0, 1.0, 1.0, 0.90)
+			stage_rail.modulate = Color(0.96, 0.92, 0.84, 0.82)
 			stage_rail.self_modulate = Color.WHITE
 		var stage_done := update_dialog.find_child("UpdateStageDoneLine", true, false) as TextureRect
 		var jade_fill_tex := optional_gpt_illustration_texture("overall_meter_jade_fill_gpt")
@@ -6479,7 +6482,7 @@ func refresh_update_dialog_stage_map() -> void:
 			stage_done.texture = jade_fill_tex
 			stage_done.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 			stage_done.modulate = Color.WHITE
-			stage_done.self_modulate = Color.WHITE
+			stage_done.self_modulate = Color(0.68, 0.78, 0.58, 0.90)
 	var current_label := update_dialog.find_child("UpdateDialogStageCurrentLabel", true, false) as Label
 	if current_label != null:
 		var current_stage_text := ""
@@ -6673,8 +6676,10 @@ func layout_chat_reading_lanes(panel: Control, title: Label, message_range: Labe
 		history.position = Vector2(history_left, edge_top)
 		history.size = Vector2(target, target)
 	var effective_header_h: float = maxf(header_height, close.get_combined_minimum_size().y)
-	var chat_header_band_bottom: float = clampf((edge_top + effective_header_h + (4.0 if compact else 8.0)) / maxf(panel.size.y, 1.0), 0.14, 0.34)
-	attach_guofeng_header_scroll_band(panel, "ChatHeaderScrollBand", chat_header_band_bottom)
+	var chat_header_band_bottom: float = clampf((edge_top + effective_header_h + (5.0 if compact else 10.0)) / maxf(panel.size.y, 1.0), 0.14, 0.34)
+	var chat_header_band := attach_guofeng_header_scroll_band(panel, "ChatHeaderScrollBand", chat_header_band_bottom)
+	if chat_header_band != null:
+		chat_header_band.self_modulate = Color(0.96, 0.90, 0.76, 0.98)
 	var header_divider_gap: float = 0.0
 	if not compact:
 		var chat_rule_tex: Texture2D = guofeng_overall_section_rule_gold_texture() if not high_contrast_enabled else null
@@ -6683,12 +6688,12 @@ func layout_chat_reading_lanes(panel: Control, title: Label, message_range: Labe
 			chat_divider.name = "ChatHeaderSectionRule"
 			chat_divider.texture = chat_rule_tex
 			chat_divider.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			chat_divider.stretch_mode = TextureRect.STRETCH_SCALE
+			chat_divider.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			chat_divider.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 			chat_divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			chat_divider.position = Vector2(edge_x, edge_top + effective_header_h + 4.0)
+			chat_divider.position = Vector2(edge_x, edge_top + effective_header_h + 5.0)
 			chat_divider.size = Vector2(maxf(40.0, panel.size.x - edge_x * 2.0), 8.0)
-			chat_divider.modulate = Color(1.0, 1.0, 1.0, 0.86)
+			chat_divider.modulate = Color(1.0, 1.0, 1.0, 0.90)
 			panel.add_child(chat_divider)
 			header_divider_gap = 12.0
 		else:
@@ -6812,16 +6817,35 @@ func layout_chat_reading_lanes(panel: Control, title: Label, message_range: Labe
 	fold_gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	content.add_child(fold_gap)
 	if natural_noncompact_order:
-		# Natural top-to-bottom reading flow: framed bubble messages -> quick pills -> input -> meta row.
+		# Natural top-to-bottom reading flow: framed bubble messages -> gold rule -> quick pills -> input -> meta row.
 		latest.visible = false
 		latest.position = Vector2.ZERO
 		latest.custom_minimum_size = Vector2.ZERO
 		latest.size = Vector2(1.0, 1.0)
+		var quick_rule: TextureRect = null
+		var quick_rule_h: float = 0.0
+		var quick_rule_tex: Texture2D = guofeng_overall_section_rule_gold_texture() if not high_contrast_enabled else null
+		if quick_rule_tex != null:
+			quick_rule = TextureRect.new()
+			quick_rule.name = "ChatQuickSectionRule"
+			quick_rule.texture = quick_rule_tex
+			quick_rule.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			quick_rule.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			quick_rule.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+			quick_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			quick_rule.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			quick_rule.custom_minimum_size = Vector2(0.0, 6.0)
+			quick_rule.modulate = Color(1.0, 1.0, 1.0, 0.84)
+			content.add_child(quick_rule)
+			quick_rule_h = 6.0 + float(lane_sep)
 		var quick_block_h: float = quick_title.get_minimum_size().y + float(lane_sep) + maxf(target, quick_actions.get_combined_minimum_size().y)
-		var reserved_below_msgs: float = quick_block_h + composer_block_h + float(lane_sep) * 3.0 + 4.0
+		var reserved_below_msgs: float = quick_rule_h + quick_block_h + composer_block_h + float(lane_sep) * 3.0 + 4.0
 		messages.custom_minimum_size.y = clampf(available_body_h - reserved_below_msgs, 72.0, 224.0 if wide_chat else 176.0)
 		fold_gap.visible = false
-		var ordered_nodes: Array[Control] = [latest, messages, quick_title, quick_actions, input_row, meta_row, fold_gap]
+		var ordered_nodes: Array[Control] = [latest, messages]
+		if quick_rule != null:
+			ordered_nodes.append(quick_rule)
+		ordered_nodes.append_array([quick_title, quick_actions, input_row, meta_row, fold_gap])
 		for idx in range(ordered_nodes.size()):
 			content.move_child(ordered_nodes[idx], idx)
 	elif compact_messages_first:
@@ -7712,6 +7736,19 @@ func show_daily_login_panel(login_result: Dictionary) -> void:
 	var claim_bottom := 0.800
 	var forecast_top := 0.865
 	var forecast_bottom := 0.980 if large_checkin_layout else 0.960
+	var daily_reward_altar_tex := guofeng_overall_daily_reward_altar_texture() if not high_contrast_enabled else null
+	if daily_reward_altar_tex != null:
+		var reward_altar := TextureRect.new()
+		reward_altar.name = "DailyLoginRewardAltar"
+		reward_altar.texture = daily_reward_altar_tex
+		reward_altar.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		reward_altar.stretch_mode = TextureRect.STRETCH_SCALE
+		reward_altar.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		reward_altar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		reward_altar.modulate = Color.WHITE
+		apply_rect(reward_altar, rect_full(0.140, 0.453, 0.860, 0.688))
+		panel.add_child(reward_altar)
+		attach_guofeng_elevation_shadow(reward_altar, "DailyLoginAltarShadow", Vector4(10.0, 5.0, 12.0, 14.0), 0.26, null, false, true)
 	var reward_panel = make_layout_host(rect_full(0.14, reward_top, 0.86, reward_bottom))
 	reward_panel.name = "DailyLoginRewardPanel"
 	reward_panel.set_meta("layout_contract", "reward_progress_action_lanes_do_not_overlap")
@@ -7942,7 +7979,8 @@ func show_daily_login_panel(login_result: Dictionary) -> void:
 	forecast_panel.set_meta("tip_policy", "legacy_tip_anchor_hidden")
 	panel.add_child(forecast_panel)
 	attach_guofeng_card_rosewood_rim(forecast_panel, "DailyLoginForecastRosewoodRim", 14, 0.84)
-	add_guofeng_section_rule(panel, "DailyLoginMidSectionRule", rect_full(0.18, 0.448, 0.82, 0.464), 0.86)
+	if daily_reward_altar_tex == null:
+		add_guofeng_section_rule(panel, "DailyLoginMidSectionRule", rect_full(0.18, 0.448, 0.82, 0.464), 0.86)
 	attach_guofeng_elevation_shadow(forecast_panel, "DailyLoginForecastShadow", Vector4(12.0, 6.0, 14.0, 16.0), 0.36, null, false, true)
 	var forecast_rail = make_layout_host(rect_full(0.020, 0.180, 0.032, 0.820))
 	forecast_rail.name = "DailyLoginForecastRail"
@@ -11076,7 +11114,7 @@ func show_toast(text: String, duration_msec: int = TOAST_DEFAULT_DURATION_MSEC, 
 	var toast_frame_tex := toast_w17_plaque if toast_w17_plaque != null else optional_gpt_illustration_texture("guofeng_card_frame_gpt")
 	if toast_frame_tex != null:
 		if toast_w17_plaque != null:
-			configure_guofeng_button_slice(face, true, 48, 0.22, toast_w17_plaque, true)
+			configure_guofeng_button_slice(face, true, 48, 0.26, toast_w17_plaque, true)
 		else:
 			configure_guofeng_button_slice(face, true, 104, 0.12, toast_frame_tex, true)
 		var toast_edges: NinePatchRect = face.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
@@ -11085,6 +11123,8 @@ func show_toast(text: String, duration_msec: int = TOAST_DEFAULT_DURATION_MSEC, 
 			toast_edges.draw_center = toast_w17_plaque != null
 			toast_edges.self_modulate = Color.WHITE if toast_w17_plaque != null else (Color(0.96, 0.90, 0.74, 1.0) if high_contrast_enabled else Color(0.92, 0.85, 0.70, 1.0))
 	toast_bg.add_child(face)
+	if toast_w17_plaque != null:
+		attach_guofeng_elevation_shadow(toast_bg, "ToastScrollShadow", Vector4(8.0, 4.0, 10.0, 12.0), 0.38, null, false, true)
 	var toast_msg_size: int = guofeng_modal_font_size(16, toast_vp, 1.16)
 	var toast_pending_size: int = guofeng_modal_font_size(11, toast_vp, 1.18)
 	var label := make_label(toast_bg, safe_text.replace("\n", " "), toast_msg_size, Color.WHITE, false)
@@ -11257,8 +11297,11 @@ func reflow_active_toast() -> void:
 	var face := toast_current.get_node("ToastGptFacePlate") as TextureRect
 	if face != null:
 		var use_w17_toast_plaque := not high_contrast_enabled and not inline_shop and guofeng_overall_toast_scroll_plaque_texture() != null
+		var toast_shadow := toast_current.get_node_or_null("ToastScrollShadow") as CanvasItem
+		if toast_shadow != null:
+			toast_shadow.visible = use_w17_toast_plaque
 		if use_w17_toast_plaque:
-			configure_guofeng_button_slice(face, true, 48, 0.22, guofeng_overall_toast_scroll_plaque_texture(), true)
+			configure_guofeng_button_slice(face, true, 48, 0.26, guofeng_overall_toast_scroll_plaque_texture(), true)
 			var w17_toast_edges: NinePatchRect = face.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
 			if w17_toast_edges != null:
 				w17_toast_edges.draw_center = true

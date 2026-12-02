@@ -275,6 +275,7 @@ const GPT_ILLUSTRATION_ASSET_PATHS := {
 	"overall_scrollbar_bronze_track_gpt": "res://assets/illustrations/overall_scrollbar_bronze_track_gpt.png",
 	"overall_focus_ring_carved_gpt": "res://assets/illustrations/overall_focus_ring_carved_gpt.png",
 	"overall_loading_tile_tray_gpt": "res://assets/illustrations/overall_loading_tile_tray_gpt.png",
+	"overall_daily_reward_altar_gpt": "res://assets/illustrations/overall_daily_reward_altar_gpt.png",
 	"seat_active_jade_gold_glow_gpt": "res://assets/illustrations/seat_active_jade_gold_glow_gpt.png",
 	"hand_prompt_jade_ribbon_gpt": "res://assets/illustrations/hand_prompt_jade_ribbon_gpt.png",
 	"meld_inlay_feathered_mat_gpt": "res://assets/illustrations/meld_inlay_feathered_mat_gpt.png",
@@ -5747,6 +5748,11 @@ func guofeng_overall_currency_jade_pill_texture() -> Texture2D:
 # Wave 23: GPT-authored Song imperial spun-gold Day-7 grand-prize milestone plaque.
 func guofeng_overall_daily_day7_gold_card_texture() -> Texture2D:
 	return optional_gpt_illustration_texture("overall_daily_day7_gold_card_gpt")
+
+
+# Wave 29: GPT-authored luminous Song brocade-silk ceremonial reward altar cartouche for 09_daily_login.
+func guofeng_overall_daily_reward_altar_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("overall_daily_reward_altar_gpt")
 
 
 func apply_guofeng_daily_day7_gold_plate(plate: TextureRect, tint: Color = Color.WHITE) -> bool:
