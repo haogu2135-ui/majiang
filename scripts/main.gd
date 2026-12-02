@@ -37508,17 +37508,18 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 	if tile_texture != null:
 		tile_body.clip_contents = false
 		var bleed = tile_texture_bleed(size, lightweight_static_tile)
-		var is_standing_hand := clickable or size.y >= 64.0
+		var felt_cast_shadow := tile_view_felt_cast_shadow
+		var is_standing_hand := clickable or (size.y >= 64.0 and felt_cast_shadow)
 		var lying_body_tex: Texture2D = null if is_standing_hand else guofeng_tile_lying_body_texture()
 		var jade_body := guofeng_tile_standing_shell_texture() if is_standing_hand else (lying_body_tex if lying_body_tex != null else guofeng_tile_lying_block_texture())
-		# Wave 15 r2: visible front side wall (ivory over jade) of a face-up tile.
-		var lying_band_px: float = clampf(size.y * 0.19, 3.5, 10.0) if lying_body_tex != null else 0.0
+		# Wave 15 r2 + Wave 27: full thick ivory-over-jade side wall on green battle felt;
+		# refined sleek proportion (2.4-6.4px) on light Xuan-paper display tiles (settlement/rules).
+		var lying_band_px: float = (clampf(size.y * 0.19, 3.5, 10.0) if felt_cast_shadow else clampf(size.y * 0.135, 2.4, 6.4)) if lying_body_tex != null else 0.0
 		var standing_crest_px: float = clampf(size.y * 0.12, 6.0, 11.0) if is_standing_hand else 0.0
-		var felt_cast_shadow := tile_view_felt_cast_shadow
 		var external_body_shadow := tile_view_external_body_shadow
 		var lifted_shadow := guofeng_tile_lifted_cast_shadow_texture() if (is_standing_hand and highlighted) else null
 		var lying_felt_shadow := guofeng_tile_lying_felt_shadow_texture() if (felt_cast_shadow and not is_standing_hand) else null
-		var paper_contact_shadow := guofeng_tile_paper_contact_shadow_texture() if (not felt_cast_shadow and not highlighted) else null
+		var paper_contact_shadow := guofeng_tile_paper_contact_shadow_texture() if (not felt_cast_shadow and not is_standing_hand) else null
 		var soft_shadow := lifted_shadow if lifted_shadow != null else (lying_felt_shadow if lying_felt_shadow != null else (paper_contact_shadow if paper_contact_shadow != null else guofeng_tile_soft_shadow_texture()))
 		var using_soft_shadow := soft_shadow != null and (soft_shadow == lifted_shadow or soft_shadow == lying_felt_shadow or soft_shadow == paper_contact_shadow or soft_shadow == optional_gpt_illustration_texture("tile_soft_shadow_gpt"))
 		if frame != null and is_standing_hand and highlighted and felt_cast_shadow:
@@ -37547,7 +37548,7 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 			contact_shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			contact_shadow.set_anchors_preset(Control.PRESET_FULL_RECT)
 			if using_soft_shadow:
-				contact_shadow.modulate = Color(1.0, 1.0, 1.0, 0.96 if lifted_shadow != null else (0.96 if lying_felt_shadow != null else (0.80 if paper_contact_shadow != null else ((0.96 if felt_cast_shadow else 0.84) if is_standing_hand else ((1.0 if felt_cast_shadow else 0.68) if lying_body_tex != null else (0.68 if not lightweight_static_tile else 0.62))))))
+				contact_shadow.modulate = Color(1.0, 1.0, 1.0, 0.96 if lifted_shadow != null else (0.96 if lying_felt_shadow != null else (0.86 if paper_contact_shadow != null else ((0.96 if felt_cast_shadow else 0.84) if is_standing_hand else ((1.0 if felt_cast_shadow else 0.68) if lying_body_tex != null else (0.68 if not lightweight_static_tile else 0.62))))))
 				if lifted_shadow != null:
 					var lifted_is_v2 := lifted_shadow == optional_gpt_illustration_texture("tile_lifted_cast_shadow_v2_gpt")
 					if lifted_is_v2:
@@ -37577,15 +37578,16 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 					contact_shadow.offset_right = bleed.x + body_w * 0.200
 					contact_shadow.offset_bottom = bleed.y + lying_band_px + body_h * 0.215
 				elif paper_contact_shadow != null:
-					# Wave 20: warm sandalwood-brown contact thin shadow for light Xuan-paper
-					# display tiles (settlement, win detail, rules) with zero muddy haze.
+					# Wave 20 + Wave 27: tight warm sandalwood-brown contact shadow for light
+					# Xuan-paper display tiles (settlement, win detail, rules) — crisp on small
+					# multi-row tiles with zero hazy bleed into neighboring rows.
 					var body_w: float = size.x + bleed.x * 2.0
 					var body_h: float = size.y + bleed.y * 2.0 + lying_band_px
 					contact_shadow.stretch_mode = TextureRect.STRETCH_SCALE
-					contact_shadow.offset_left = -bleed.x - body_w * 0.115
-					contact_shadow.offset_top = -bleed.y - body_h * 0.115
-					contact_shadow.offset_right = bleed.x + body_w * 0.140
-					contact_shadow.offset_bottom = bleed.y + lying_band_px + body_h * 0.145
+					contact_shadow.offset_left = -bleed.x - body_w * 0.085
+					contact_shadow.offset_top = -bleed.y - body_h * 0.075
+					contact_shadow.offset_right = bleed.x + body_w * 0.115
+					contact_shadow.offset_bottom = bleed.y + lying_band_px + body_h * 0.115
 				elif is_standing_hand and not felt_cast_shadow:
 					var sh_x := clampf(size.x * 0.095, 2.8, 7.2)
 					var sh_y := clampf(size.y * 0.095, 3.6, 8.2)
@@ -37713,7 +37715,7 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 				inner_ao.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 				inner_ao.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 				inner_ao.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				inner_ao.modulate = Color(1.0, 1.0, 1.0, 0.70 if is_standing_hand else 0.56)
+				inner_ao.modulate = Color(1.0, 1.0, 1.0, 0.70 if is_standing_hand else (0.56 if felt_cast_shadow else 0.64))
 				inner_ao.set_anchors_preset(Control.PRESET_FULL_RECT)
 				inner_ao.offset_left = -bleed.x
 				inner_ao.offset_top = -bleed.y
@@ -37767,7 +37769,7 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 				gloss_sheen.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 				gloss_sheen.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 				gloss_sheen.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				gloss_sheen.modulate = Color(1.0, 1.0, 1.0, (0.86 if (highlighted or hint_badge == "摸") else 0.72) if is_standing_hand else (0.70 if lying_sheen_tex != null else 0.56))
+				gloss_sheen.modulate = Color(1.0, 1.0, 1.0, (0.86 if (highlighted or hint_badge == "摸") else 0.72) if is_standing_hand else ((0.70 if felt_cast_shadow else 0.76) if lying_sheen_tex != null else 0.56))
 				gloss_sheen.set_anchors_preset(Control.PRESET_FULL_RECT)
 				gloss_sheen.offset_left = -bleed.x
 				gloss_sheen.offset_top = -bleed.y
