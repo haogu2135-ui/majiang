@@ -47903,7 +47903,7 @@ func show_daily_login_panel(login_result: Dictionary) -> void:
 	var days_text: String = format_days_heading.call(claimed_today)
 	var days_label = make_label(panel, days_text, 26, Color(0.98, 0.97, 0.92), true)
 	days_label.name = "DailyLoginDaysLabel"
-	apply_rect(days_label, rect_full(0.08, 0.16, 0.92, 0.23))
+	apply_rect(days_label, rect_full(0.08, 0.150, 0.92, 0.220))
 	days_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	style_guofeng_label(days_label)
 	set_ui_full_text(days_label, days_text, "连续签到状态：" + days_text)
@@ -47915,7 +47915,7 @@ func show_daily_login_panel(login_result: Dictionary) -> void:
 	var day_indicators_container = Control.new()
 	day_indicators_container.name = "DailyLoginDayIndicators"
 	day_indicators_container.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	apply_rect(day_indicators_container, rect_full(0.055, 0.242, 0.945, 0.446))
+	apply_rect(day_indicators_container, rect_full(0.055, 0.235, 0.945, 0.445))
 	panel.add_child(day_indicators_container)
 
 	var current_day_in_cycle = 1 if days <= 0 else days % 7
@@ -47938,7 +47938,7 @@ func show_daily_login_panel(login_result: Dictionary) -> void:
 		var indicator_gap := 0.010
 		var indicator_width := (1.0 - indicator_gap * 6.0) / 7.0
 		var x_pos = float(i) * (indicator_width + indicator_gap)
-		var indicator_rect = rect_full(x_pos, 0.020, x_pos + indicator_width, 0.980)
+		var indicator_rect = rect_full(x_pos, 0.015, x_pos + indicator_width, 0.985)
 
 		# 选择颜色
 		var fill_color: Color
@@ -48027,14 +48027,13 @@ func show_daily_login_panel(login_result: Dictionary) -> void:
 				gold_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 				gold_edges.self_modulate = Color(1.0, 0.96, 0.82, 0.94) if is_current else Color.WHITE
 
-		var compact_day_fs := 12 if (large_text_enabled or daily_login_viewport_size.y <= 560.0) else 14
-		var day_label = make_label(indicator, "第%d天" % day_num, compact_day_fs, text_color, true)
+		var day_label = make_label(indicator, "第%d天" % day_num, 14, text_color, true)
 		day_label.name = "DailyLoginDayLabel_%d" % day_num
 		if is_claimed:
-			apply_rect(day_label, rect_full(0.095, 0.055, 0.680, 0.320))
+			apply_rect(day_label, rect_full(0.095, 0.035, 0.680, 0.310))
 			day_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		else:
-			apply_rect(day_label, rect_full(0.075, 0.055, 0.925, 0.320))
+			apply_rect(day_label, rect_full(0.075, 0.035, 0.925, 0.310))
 		set_ui_full_text(day_label, day_state_text, "签到第%d天" % day_num)
 		style_guofeng_label(day_label, is_current)
 		if is_current:
@@ -48047,9 +48046,9 @@ func show_daily_login_panel(login_result: Dictionary) -> void:
 			day_label.add_theme_color_override("font_color", Color(0.20, 0.24, 0.20))
 			day_label.set_meta("preserve_semantic_color", true)
 		configure_clipped_label(day_label)
-		var day_state_label := make_label(indicator, "已领取" if is_claimed else ("今日可领" if is_current else "待签到"), compact_day_fs, Color(0.13, 0.27, 0.20) if is_claimed else text_color, true)
+		var day_state_label := make_label(indicator, "已领取" if is_claimed else ("今日可领" if is_current else "待签到"), 14, Color(0.13, 0.27, 0.20) if is_claimed else text_color, true)
 		day_state_label.name = "DailyLoginDayStateLabel_%d" % day_num
-		apply_rect(day_state_label, rect_full(0.070, 0.365, 0.930, 0.635))
+		apply_rect(day_state_label, rect_full(0.070, 0.350, 0.930, 0.630))
 		day_state_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		set_ui_full_text(day_state_label, day_state_label.text, day_state_text)
 		style_guofeng_label(day_state_label, is_current)
@@ -48073,9 +48072,9 @@ func show_daily_login_panel(login_result: Dictionary) -> void:
 			if reward_glyph != null:
 				reward_glyph.name = "DailyLoginRewardGlyph_%d" % day_num
 		var reward_color = text_color.darkened(0.18) if is_current else text_color.lightened(0.06)
-		var icon_label = make_label(indicator, reward_icon, compact_day_fs, reward_color, true)
+		var icon_label = make_label(indicator, reward_icon, 14, reward_color, true)
 		icon_label.name = "DailyLoginRewardLabel_%d" % day_num
-		apply_rect(icon_label, rect_full(0.365 if has_reward_glyph else 0.075, 0.665, 0.925, 0.935))
+		apply_rect(icon_label, rect_full(0.365 if has_reward_glyph else 0.075, 0.665, 0.925, 0.955))
 		icon_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if has_reward_glyph else HORIZONTAL_ALIGNMENT_CENTER
 		set_ui_full_text(icon_label, day_state_text, "第%d天奖励" % day_num)
 		style_guofeng_label(icon_label, is_current)
@@ -48161,13 +48160,13 @@ func show_daily_login_panel(login_result: Dictionary) -> void:
 		reward_icon_name = "coin"
 
 	var large_checkin_layout := large_text_enabled or daily_login_viewport_size.y <= 560.0
-	var reward_top := 0.456
-	var reward_bottom := 0.572
-	var progress_top := 0.578
-	var progress_bottom := 0.650
-	var claim_top := 0.692
-	var claim_bottom := 0.790
-	var forecast_top := 0.858
+	var reward_top := 0.452
+	var reward_bottom := 0.568
+	var progress_top := 0.574
+	var progress_bottom := 0.646
+	var claim_top := 0.680
+	var claim_bottom := 0.786
+	var forecast_top := 0.856
 	var forecast_bottom := 0.986 if large_checkin_layout else 0.960
 	var daily_reward_altar_tex := guofeng_overall_daily_reward_altar_texture() if not high_contrast_enabled else null
 	if daily_reward_altar_tex != null:
@@ -48179,7 +48178,7 @@ func show_daily_login_panel(login_result: Dictionary) -> void:
 		reward_altar.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		reward_altar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		reward_altar.modulate = Color.WHITE
-		apply_rect(reward_altar, rect_full(0.140, 0.448, 0.860, 0.684))
+		apply_rect(reward_altar, rect_full(0.140, 0.450, 0.860, 0.674))
 		panel.add_child(reward_altar)
 		attach_guofeng_elevation_shadow(reward_altar, "DailyLoginAltarShadow", Vector4(10.0, 5.0, 12.0, 14.0), 0.26, null, false, true)
 	var reward_panel = make_layout_host(rect_full(0.14, reward_top, 0.86, reward_bottom))
@@ -48359,7 +48358,7 @@ func show_daily_login_panel(login_result: Dictionary) -> void:
 			set_dynamic_label_text(forecast_body_node, "奖励已入账，明日可继续签到", "七日奖励预告：奖励已入账，明日可继续签到")
 		show_toast("签到成功！%s" % str(claim_result.get("detail", "")), 2500)
 	)
-	confirm_btn.custom_minimum_size = Vector2(220, 44 if large_checkin_layout else 50)
+	confirm_btn.custom_minimum_size = Vector2(220, 50)
 	confirm_btn.name = "DailyLoginClaimButton"
 	confirm_btn.add_theme_font_override("font", ui_heading_font())
 	confirm_btn.add_theme_font_size_override("font_size", accessibility_font_size(commercial_ui_font_size(20, 2)))
@@ -48377,7 +48376,7 @@ func show_daily_login_panel(login_result: Dictionary) -> void:
 	style_guofeng_secondary_action(confirm_btn, true)
 	panel.add_child(confirm_btn)
 	apply_rect(confirm_btn, rect_full(0.380, claim_top, 0.620, claim_bottom))
-	var claimed_status_surface := make_layout_host(rect_full(0.20, 0.800, 0.80, 0.850))
+	var claimed_status_surface := make_layout_host(rect_full(0.20, 0.796, 0.80, 0.848))
 	claimed_status_surface.name = "DailyLoginClaimedStatusSurface"
 	claimed_status_surface.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(claimed_status_surface)
