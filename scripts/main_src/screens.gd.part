@@ -251,9 +251,22 @@ func _show_achievements_screen_impl() -> void:
 	var ach_back_left := 0.825 if achievement_viewport_size.x <= 1050.0 else 0.845
 	apply_rect(back, rect_full(ach_back_left, 0.016 if compact_ach else 0.028, 0.945, 0.080 if compact_ach else 0.092))
 
-	draw_achievements_dashboard_art(panel)
+	var ach_dash := draw_achievements_dashboard_art(panel)
 	if not high_contrast_enabled:
-		add_guofeng_section_rule(panel, "AchievementsDashboardRule", rect_full(0.055, 0.104 if compact_ach else 0.101, 0.945, 0.114 if compact_ach else 0.111), 0.84)
+		var ach_dash_rule := add_guofeng_section_rule(panel, "AchievementsDashboardRule", rect_full(0.055, 0.104 if compact_ach else 0.101, 0.945, 0.114 if compact_ach else 0.111), 0.86)
+		if ach_dash_rule != null:
+			ach_dash_rule.stretch_mode = TextureRect.STRETCH_SCALE
+		if ach_dash != null and guofeng_overall_inner_card_silk_texture() != null:
+			var dash_silk := TextureRect.new()
+			dash_silk.name = "AchievementsSummarySilk"
+			dash_silk.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			apply_rect(dash_silk, rect_full(-0.008, 0.02, 1.008, 1.04))
+			ach_dash.add_child(dash_silk)
+			ach_dash.move_child(dash_silk, 0)
+			apply_guofeng_silk_card_plate(dash_silk, 0.30, Color(1.0, 0.99, 0.95, 0.88))
+		var ach_ledger_rule := add_guofeng_section_rule(panel, "AchievementsLedgerRule", rect_full(0.055, 0.255 if compact_ach else 0.224, 0.935, 0.262 if compact_ach else 0.232), 0.84)
+		if ach_ledger_rule != null:
+			ach_ledger_rule.stretch_mode = TextureRect.STRETCH_SCALE
 		var next_target_btn := panel.find_child("AchievementsNextTargetButton", true, false) as Button
 		if next_target_btn != null:
 			attach_guofeng_elevation_shadow(next_target_btn, "AchievementsNextDepth", Vector4(4.0, 2.0, 5.0, 7.0), 0.30, null, false, true)
@@ -367,13 +380,15 @@ func _show_achievements_screen_impl() -> void:
 			var ach_plate := row.get_node_or_null("AchievementRowGptPlate") as TextureRect
 			if ach_plate != null:
 				var in_prog := not unlocked_flag and achievement_progress_ratio(key_text) > 0.0
-				var ach_tint := Color(1.0, 0.97, 0.88, 1.0) if unlocked_flag else (Color(0.99, 0.98, 0.95, 1.0) if in_prog else Color(0.93, 0.91, 0.87, 1.0))
-				apply_guofeng_silk_card_plate(ach_plate, 0.34, ach_tint)
+				var ach_tint := Color(1.0, 0.98, 0.90, 1.0) if unlocked_flag else (Color(0.99, 0.98, 0.95, 1.0) if in_prog else Color(0.95, 0.93, 0.89, 1.0))
+				apply_guofeng_silk_card_plate(ach_plate, 0.32, ach_tint)
 			if unlocked_flag:
 				var old_wash := row.get_node_or_null("AchievementRowUnlockedGoldWash_%s" % key_text) as CanvasItem
 				if old_wash != null:
-					old_wash.modulate.a = 0.14
-				attach_guofeng_card_rosewood_rim(row, "AchievementUnlockedRosewoodRim_%s" % key_text, 14, 0.72)
+					old_wash.modulate.a = 0.12
+			var row_accent_rule := add_guofeng_section_rule(row, "AchievementRowAccentRule_%s" % key_text, rect_full(0.092, 0.435, 0.715, 0.465), 0.58 if unlocked_flag else 0.38)
+			if row_accent_rule != null:
+				row_accent_rule.stretch_mode = TextureRect.STRETCH_SCALE
 			var ped_tex := guofeng_overall_medallion_pedestal_texture()
 			var medal_node := row.get_node_or_null("AchievementRowMedalTexture_%s" % key_text) as Control
 			if ped_tex != null and medal_node != null and medal_node.get_node_or_null("AchievementMedalSetting_%s" % key_text) == null:
@@ -1576,6 +1591,25 @@ func style_flat_clear_proxy(proxy: Button) -> void:
 	proxy.add_theme_constant_override("shadow_offset_y", 0)
 
 
+func _apply_wave31_parchment_input_well(plate: TextureRect, focused: bool = false, keep_plate_texture: bool = true) -> bool:
+	if plate == null or high_contrast_enabled:
+		return false
+	var well_tex: Texture2D = guofeng_overall_input_parchment_well_texture()
+	if well_tex != null:
+		configure_guofeng_button_slice(plate, true, 36, 0.34, well_tex, keep_plate_texture)
+		var edges := plate.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
+		if edges != null:
+			edges.draw_center = true
+			edges.patch_margin_left = 40
+			edges.patch_margin_right = 40
+			edges.patch_margin_top = 26
+			edges.patch_margin_bottom = 26
+			edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+			edges.self_modulate = Color(1.04, 1.01, 0.92, 1.0) if focused else Color.WHITE
+		return true
+	return apply_guofeng_input_field_plate(plate, focused, keep_plate_texture)
+
+
 func add_lobby_line_edit(parent: Control, label_text: String, value: String, max_length: int, keyboard_type: int = LineEdit.KEYBOARD_TYPE_DEFAULT) -> LineEdit:
 	# On short safe areas the caption and focus indicator sit beside the field.
 	# The clear proxy remains an absolute sibling of the native editor.
@@ -1634,16 +1668,16 @@ func add_lobby_line_edit(parent: Control, label_text: String, value: String, max
 		input_art.show_behind_parent = true
 		var lobby_field_normal := optional_gpt_illustration_texture("input_field_paper_normal_gpt")
 		var lobby_field_focus := optional_gpt_illustration_texture("input_field_paper_focus_gpt")
-		if apply_guofeng_input_field_plate(input_art, false, true):
+		if _apply_wave31_parchment_input_well(input_art, false, true):
 			# Preserve LobbyFieldPaperFace.texture == menu_card_readable_gpt for smoke contract
-			# while rendering the Wave-19 recessed rosewood & Xuan-paper cartouche on AuthoredBitmapEdges.
+			# while rendering the Wave-31 luminous Song parchment input well on AuthoredBitmapEdges.
 			edit.focus_entered.connect(func() -> void:
 				if is_instance_valid(input_art):
-					apply_guofeng_input_field_plate(input_art, true, true)
+					_apply_wave31_parchment_input_well(input_art, true, true)
 			)
 			edit.focus_exited.connect(func() -> void:
 				if is_instance_valid(input_art):
-					apply_guofeng_input_field_plate(input_art, false, true)
+					_apply_wave31_parchment_input_well(input_art, false, true)
 			)
 		elif lobby_field_normal != null:
 			# Preserve LobbyFieldPaperFace.texture == menu_card_readable_gpt for smoke contract
@@ -1651,7 +1685,7 @@ func add_lobby_line_edit(parent: Control, label_text: String, value: String, max
 			configure_guofeng_button_slice(input_art, true, 40, 0.25, lobby_field_normal, true)
 			var norm_edges := input_art.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
 			if norm_edges != null:
-				norm_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+				norm_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 				norm_edges.self_modulate = Color(0.98, 0.96, 0.92, 1.0)
 			if lobby_field_focus != null:
 				edit.focus_entered.connect(func() -> void:
@@ -1659,7 +1693,7 @@ func add_lobby_line_edit(parent: Control, label_text: String, value: String, max
 						configure_guofeng_button_slice(input_art, true, 40, 0.25, lobby_field_focus, true)
 						var foc_edges := input_art.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
 						if foc_edges != null:
-							foc_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+							foc_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 							foc_edges.self_modulate = Color(1.04, 0.99, 0.88, 1.0)
 				)
 				edit.focus_exited.connect(func() -> void:
@@ -2238,9 +2272,11 @@ func _show_online_lobby_impl() -> void:
 		form_silk.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		apply_rect(form_silk, rect_full(0.0, 0.0, 1.0, 1.0))
 		form_panel.add_child(form_silk)
-		apply_guofeng_silk_card_plate(form_silk, 0.40, Color(1.0, 0.99, 0.96, 0.94))
-		attach_guofeng_card_rosewood_rim(form_silk, "OnlineLobbyFormRosewoodRim", 16, 0.82)
-		attach_guofeng_elevation_shadow(form_silk, "OnlineLobbyFormDepth", Vector4(10.0, 5.0, 12.0, 14.0), 0.30, null, false, false)
+		apply_guofeng_silk_card_plate(form_silk, 0.36, Color(1.0, 0.99, 0.96, 0.96))
+		attach_guofeng_elevation_shadow(form_silk, "OnlineLobbyFormDepth", Vector4(10.0, 5.0, 12.0, 14.0), 0.28, null, false, false)
+	var form_hdr_rule := add_guofeng_section_rule(form_panel, "OnlineLobbyFormHeaderRule", rect_full(0.050, 0.110, 0.950, 0.123), 0.84)
+	if form_hdr_rule != null:
+		form_hdr_rule.stretch_mode = TextureRect.STRETCH_SCALE
 	var form_title = make_label(form_panel, "连接设置" if room_first_layout else "连接与房间", commercial_ui_font_size(20, 3), Color(0.11, 0.23, 0.18), true)
 	apply_rect(form_title, rect_full(0.05, 0.020, 0.50, 0.095))
 	form_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -2423,8 +2459,7 @@ func _show_online_lobby_impl() -> void:
 	empty_plate.name = "OnlineLobbyEmptyStateGptPlate"
 	empty_plate.self_modulate = Color(0.98, 0.96, 0.91)
 	empty_plate.modulate = Color.WHITE
-	apply_guofeng_silk_card_plate(empty_plate, 0.40, Color(1.0, 0.99, 0.95, 1.0))
-	attach_guofeng_card_rosewood_rim(empty_state_backplate, "OnlineLobbyEmptyRosewoodRim", 16, 0.90)
+	apply_guofeng_silk_card_plate(empty_plate, 0.36, Color(1.0, 0.99, 0.96, 1.0))
 	var empty_parlor_tex: Texture2D = guofeng_empty_state_ink_texture("parlor")
 	if empty_parlor_tex != null:
 		var empty_vignette := TextureRect.new()
@@ -2454,6 +2489,9 @@ func _show_online_lobby_impl() -> void:
 	apply_rect(log_title, rect_full(0.05, 0.020, 0.48, 0.095))
 	log_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	style_guofeng_label(log_title)
+	var room_hdr_rule := add_guofeng_section_rule(log_panel, "OnlineLobbyRoomHeaderRule", rect_full(0.050, 0.112, 0.950, 0.125), 0.84)
+	if room_hdr_rule != null:
+		room_hdr_rule.stretch_mode = TextureRect.STRETCH_SCALE
 	var lobby_chat_button := make_small_button("聊天", Color(0.30, 0.58, 0.54), func() -> void:
 		toggle_chat_panel()
 	)
@@ -2486,7 +2524,7 @@ func _show_online_lobby_impl() -> void:
 			configure_guofeng_button_slice(room_badge_plate, true, 56, 0.20, room_w17_tex, false)
 			var rb_edges := room_badge_plate.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
 			if rb_edges != null:
-				rb_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+				rb_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		else:
 			configure_guofeng_button_slice(room_badge_plate, true, 96, 0.125)
 		room_badge.move_child(room_badge_plate, 0)
@@ -2534,7 +2572,8 @@ func _show_online_lobby_impl() -> void:
 		log_body_frame.self_modulate = Color(0.98, 0.96, 0.92)
 		configure_guofeng_button_slice(log_body_frame, true, 104 if log_frame_key == "guofeng_card_frame_gpt" else 96, 0.16 if log_frame_key == "guofeng_card_frame_gpt" else 0.125)
 		apply_guofeng_silk_card_plate(log_body_frame, 0.36, Color(1.0, 0.99, 0.96, 1.0))
-		attach_guofeng_card_rosewood_rim(log_body_frame, "OnlineLobbyLogRosewoodRim", 14, 0.78)
+		if not high_contrast_enabled:
+			attach_guofeng_elevation_shadow(log_body_frame, "OnlineLobbyLogDepth", Vector4(6.0, 3.0, 8.0, 9.0), 0.22, null, false, false)
 	var log_scroll := ScrollContainer.new()
 	log_scroll.name = "OnlineLobbyLogScroll"
 	configure_scroll_container(log_scroll, "上下滚动查看房间日志；新日志到达时自动跟随底部")
@@ -4483,8 +4522,6 @@ func _show_shop_screen_impl() -> void:
 			if not apply_guofeng_currency_pill_plate(coins_plate, 0.28, Color.WHITE):
 				coins_plate.self_modulate = Color(0.99, 0.97, 0.92)
 				configure_guofeng_button_slice(coins_plate, true, 104, 0.14)
-	if not use_w22_currency_pill:
-		attach_guofeng_card_rosewood_rim(coins_panel, "ShopCurrencyRosewoodRim_coins", 16, 0.88)
 	var shop_glyph_left := 14.0 if use_w22_currency_pill else 6.0
 	var shop_val_left := (18.0 if use_w22_currency_pill else 12.0) + shop_icon_px
 	if optional_gpt_illustration_texture("icon_coin_bronze_gpt") != null:
@@ -4516,8 +4553,6 @@ func _show_shop_screen_impl() -> void:
 			if not apply_guofeng_currency_pill_plate(gems_plate, 0.28, Color.WHITE):
 				gems_plate.self_modulate = Color(0.99, 0.97, 0.92)
 				configure_guofeng_button_slice(gems_plate, true, 104, 0.14)
-	if not use_w22_currency_pill:
-		attach_guofeng_card_rosewood_rim(gems_panel, "ShopCurrencyRosewoodRim_gems", 16, 0.88)
 	if high_contrast_enabled or guofeng_overall_page_header_scroll_texture() == null:
 		add_guofeng_header_divider(panel, "ShopHeaderDivider", rect_full(0.04, 0.100, 0.96, 0.124), 0.82)
 	if optional_gpt_illustration_texture("icon_jade_token_gpt") != null:
@@ -4751,13 +4786,12 @@ func _show_shop_screen_impl() -> void:
 		if not high_contrast_enabled:
 			var shop_row_plate := row.get_node_or_null("ShopItemRowGptPlate") as TextureRect
 			if shop_row_plate != null:
-				apply_guofeng_silk_card_plate(shop_row_plate, 0.40, Color.WHITE, true, true)
-			attach_guofeng_elevation_shadow(row, "ShopItemCardDepth_%s" % item_id, Vector4(8.0, 4.0, 10.0, 12.0), 0.26, null, false, true)
+				apply_guofeng_silk_card_plate(shop_row_plate, 0.36, Color(1.0, 0.995, 0.96, 1.0), true, false)
+			attach_guofeng_elevation_shadow(row, "ShopItemCardDepth_%s" % item_id, Vector4(8.0, 4.0, 10.0, 12.0), 0.26, null, false, false)
 			var charm_box := row.get_node_or_null("ShopItemCharmBox_%s" % item_id) as TextureRect
 			if charm_box != null:
-				apply_guofeng_silk_card_plate(charm_box, 0.30, Color(0.96, 0.93, 0.87, 1.0))
-				attach_guofeng_card_rosewood_rim(charm_box, "ShopCharmRosewoodRim_%s" % item_id, 14, 0.82)
-				attach_guofeng_elevation_shadow(charm_box, "ShopCharmBoxDepth_%s" % item_id, Vector4(5.0, 3.0, 6.0, 8.0), 0.26, null, false, true)
+				apply_guofeng_silk_card_plate(charm_box, 0.30, Color(0.98, 0.95, 0.89, 1.0))
+				attach_guofeng_elevation_shadow(charm_box, "ShopCharmBoxDepth_%s" % item_id, Vector4(5.0, 3.0, 6.0, 8.0), 0.22, null, false, true)
 				var ped_tex := guofeng_overall_medallion_pedestal_texture()
 				if ped_tex != null and charm_box.get_node_or_null("ShopCharmNest_%s" % item_id) == null:
 					var charm_nest := TextureRect.new()
@@ -4770,8 +4804,10 @@ func _show_shop_screen_impl() -> void:
 					charm_nest.modulate = Color(1.0, 0.97, 0.88, 0.46)
 					apply_rect(charm_nest, rect_full(0.10, 0.10, 0.90, 0.90))
 					charm_box.add_child(charm_nest)
-			if shop_wide_layout:
-				add_guofeng_section_rule(row, "ShopItemCardRule_%s" % item_id, rect_full(0.365, 0.410, 0.955, 0.428), 0.56)
+			var card_rule_rect := rect_full(0.365, 0.408, 0.955, 0.426) if shop_wide_layout else rect_full(0.164, 0.502, 0.590, 0.534)
+			var card_rule := add_guofeng_section_rule(row, "ShopItemCardRule_%s" % item_id, card_rule_rect, 0.78 if shop_wide_layout else 0.64)
+			if card_rule != null:
+				card_rule.stretch_mode = TextureRect.STRETCH_SCALE
 		if not shop_wide_layout:
 			var compact_charm := row.get_node_or_null("ShopItemCharmTexture_%s" % item_id) as Control
 			if compact_charm != null:
@@ -4868,7 +4904,7 @@ func _show_shop_screen_impl() -> void:
 				apply_rect(stock_pill, rect_full(0.30 if shop_wide_layout else 0.04, 0.02, 0.98, 0.98))
 				count_badge.add_child(stock_pill)
 				count_badge.move_child(stock_pill, 0)
-				var stock_tint: Color = Color(0.92, 1.0, 0.94, 0.98) if count > 0 else Color(0.99, 0.97, 0.92, 0.90)
+				var stock_tint: Color = Color(0.86, 0.97, 0.90, 0.98) if count > 0 else Color(0.98, 0.93, 0.80, 0.96)
 				if using_treasury_pill:
 					apply_guofeng_currency_pill_plate(stock_pill, 0.20, stock_tint)
 				else:
@@ -4881,7 +4917,10 @@ func _show_shop_screen_impl() -> void:
 					apply_rect(count_label, rect_full(0.30, 0.0, 0.98, 1.0))
 			if count > 0:
 				count_label.set_meta("preserve_semantic_color", true)
-				count_label.add_theme_color_override("font_color", Color(0.07, 0.34, 0.19))
+				count_label.add_theme_color_override("font_color", Color(0.05, 0.28, 0.14))
+			else:
+				count_label.set_meta("preserve_semantic_color", true)
+				count_label.add_theme_color_override("font_color", Color(0.24, 0.18, 0.10))
 		set_ui_full_text(count_label, "本地持有%d件；商店可购买，不代表商品缺货" % count, "本地道具库存")
 
 		# 购买按钮 - 增强样式
@@ -5095,7 +5134,9 @@ func _show_shop_screen_impl() -> void:
 	shop_footer.set_meta("footer_clearance_contract", "end_marker_bottom_to_footer_top_at_least_8px")
 	mark_ui_optimization(shop_footer, "F-221")
 	panel.add_child(shop_footer)
-	add_guofeng_section_rule(panel, "ShopFooterSectionRule", rect_full(0.040, 0.798, 0.930, 0.812), 0.88)
+	var shop_footer_rule := add_guofeng_section_rule(panel, "ShopFooterSectionRule", rect_full(0.040, 0.798, 0.930, 0.810), 0.88)
+	if shop_footer_rule != null:
+		shop_footer_rule.stretch_mode = TextureRect.STRETCH_SCALE
 	var footer_title = make_label(shop_footer, "宝阁说明", commercial_ui_font_size(17, 3), shop_ink, true)
 	footer_title.name = "ShopCabinetFooterTitle"
 	apply_rect(footer_title, rect_full(0.000, 0.055, 0.195, 0.375))
@@ -7294,14 +7335,14 @@ func show_chat_panel() -> void:
 	if chat_input_art != null:
 		var chat_field_plate := chat_input_art.find_child("LineEditGptFieldPlate_*", true, false) as TextureRect
 		if chat_field_plate != null:
-			if apply_guofeng_input_field_plate(chat_field_plate, false, true):
+			if _apply_wave31_parchment_input_well(chat_field_plate, false, true):
 				chat_input.focus_entered.connect(func() -> void:
 					if is_instance_valid(chat_field_plate):
-						apply_guofeng_input_field_plate(chat_field_plate, true, true)
+						_apply_wave31_parchment_input_well(chat_field_plate, true, true)
 				)
 				chat_input.focus_exited.connect(func() -> void:
 					if is_instance_valid(chat_field_plate):
-						apply_guofeng_input_field_plate(chat_field_plate, false, true)
+						_apply_wave31_parchment_input_well(chat_field_plate, false, true)
 				)
 			else:
 				var chat_field_edges: NinePatchRect = chat_field_plate.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
@@ -9386,14 +9427,14 @@ func _show_replay_import_screen_impl() -> void:
 		input_paper.name = "ReplayFieldPaperFace"
 		input_paper.show_behind_parent = true
 		input_paper.self_modulate = Color.WHITE
-		if apply_guofeng_input_field_plate(input_paper, false, true):
+		if _apply_wave31_parchment_input_well(input_paper, false, true):
 			input.focus_entered.connect(func() -> void:
 				if is_instance_valid(input_paper):
-					apply_guofeng_input_field_plate(input_paper, true, true)
+					_apply_wave31_parchment_input_well(input_paper, true, true)
 			)
 			input.focus_exited.connect(func() -> void:
 				if is_instance_valid(input_paper):
-					apply_guofeng_input_field_plate(input_paper, false, true)
+					_apply_wave31_parchment_input_well(input_paper, false, true)
 			)
 		else:
 			configure_guofeng_button_slice(input_paper, true, 96 if input_frame_key == "button_face_jiangnan_gpt" else 40, 0.125 if input_frame_key == "button_face_jiangnan_gpt" else 0.25)
@@ -9565,14 +9606,14 @@ func _show_replay_import_screen_impl() -> void:
 		search_paper.name = "ReplayFieldPaperFace"
 		search_paper.show_behind_parent = true
 		search_paper.self_modulate = Color.WHITE
-		if apply_guofeng_input_field_plate(search_paper, false, true):
+		if _apply_wave31_parchment_input_well(search_paper, false, true):
 			search.focus_entered.connect(func() -> void:
 				if is_instance_valid(search_paper):
-					apply_guofeng_input_field_plate(search_paper, true, true)
+					_apply_wave31_parchment_input_well(search_paper, true, true)
 			)
 			search.focus_exited.connect(func() -> void:
 				if is_instance_valid(search_paper):
-					apply_guofeng_input_field_plate(search_paper, false, true)
+					_apply_wave31_parchment_input_well(search_paper, false, true)
 			)
 		else:
 			configure_guofeng_button_slice(search_paper, true, 96 if input_frame_key == "button_face_jiangnan_gpt" else 40, 0.125 if input_frame_key == "button_face_jiangnan_gpt" else 0.25)
