@@ -13634,7 +13634,7 @@ func draw_game_top_hud(parent: Control) -> void:
 	var offline_status_size := 20 if wide_top_hud else (15 if compact_top_hud else (17 if large_text_enabled else 18))
 	var top_status_copy := top_hud_short_status_text(compact_top_hud)
 	if is_online_disconnected and (top_status_copy.contains("可立即重连") or top_status_copy.contains("请点击重连")):
-		top_status_copy = "已断线 · 待重连"
+		top_status_copy = "断线 · 等待重连"
 	var status = make_label(hud, top_status_copy, offline_status_size if mode == "offline" else (15 if compact_disconnect_status else (17 if wide_top_hud else 16)), Color(0.04, 0.12, 0.08, 1.0), true)
 	status.name = "TopHudStatus"
 	status.add_theme_font_override("font", ui_heading_font())
@@ -15217,7 +15217,7 @@ func meld_lane_pager_rect(seat: int, meld_rect: Rect2, content_size: Vector2 = V
 		# never consume the height needed by a complete four-tile kong.
 		var compact_width := measured_content_size.x <= 1000.0
 		var center_x := (0.056 if compact_width else 0.0675) if seat == 3 else (0.930 if compact_width else 0.9325)
-		var half_width := maxf(62.0 if not compact_width else 56.0, UI_MIN_TOUCH_TARGET) * 0.5 / measured_content_size.x
+		var half_width := maxf(58.0 if not compact_width else 54.0, UI_MIN_TOUCH_TARGET) * 0.5 / measured_content_size.x
 		if seat == 3 and has_pending_claim_window():
 			var seat_rect := battle_seat_layout_rect(3, SEAT_LAYOUTS[1][1], effective_viewport_size())
 			var top := seat_rect.size.y + 8.0 / measured_content_size.y
@@ -15567,13 +15567,13 @@ func draw_melds(parent: Control, render_context: Dictionary = {}) -> void:
 				"count": page_count,
 				"start": window_start + 1,
 				"end": window_start + visible_melds.size(),
-				"copy": "副露 %d/%d" % [page_index, page_count],
+				"copy": ("副露%d/%d" % [page_index, page_count]) if seat_meld_is_vertical(seat) else ("副露\n%d/%d" % [page_index, page_count]),
 				"range": "第%d/%d页 · 组%d-%d" % [page_index, page_count, window_start + 1, window_start + visible_melds.size()],
 			}
 			var page_copy := str(page_state.get("copy", ""))
 			var page_button := make_action_button(page_copy, Color(0.54, 0.58, 0.42), Callable(self, "cycle_meld_window").bind(seat, lane_capacity))
 			page_button.name = "MeldLaneArchiveButton_%d" % seat
-			page_button.custom_minimum_size = Vector2(56 if compact_melds else 62, UI_MIN_TOUCH_TARGET)
+			page_button.custom_minimum_size = Vector2((54 if compact_melds else 58) if seat_meld_is_vertical(seat) else 50, UI_MIN_TOUCH_TARGET)
 			page_button.add_theme_font_override("font", ui_heading_font())
 			page_button.add_theme_font_size_override("font_size", 13 if large_text_enabled else (12 if not compact_melds else 11))
 			page_button.set_meta("action_role", "meld_page_next")

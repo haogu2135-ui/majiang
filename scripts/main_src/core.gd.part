@@ -12407,7 +12407,7 @@ func seat_meld_rect(seat: int, viewport_snapshot: Vector2 = Vector2.ZERO) -> Rec
 			var wall_bottom := (lower_wall.position.y + lower_wall.size.y) * 0.5 * content_size.y + WALL_BACK_TILE_SIZE.y * 0.5
 			var hand_tiles_top := (HAND_TRAY_RECT.position.y + (HAND_TRAY_RECT.size.y - HAND_TRAY_RECT.position.y) * HAND_TRAY_TILES_RECT.position.y) * content_size.y
 			var has_self_melds := not get_melds(0).is_empty()
-			var tutorial_gap_px := (34.0 if viewport_size.y >= 900.0 else 28.0) if (viewport_size.y >= 650.0 and not has_self_melds) else (22.0 if viewport_size.y >= 900.0 else (18.0 if viewport_size.y >= 650.0 else 14.0))
+			var tutorial_gap_px := (38.0 if viewport_size.y >= 900.0 else 32.0) if (viewport_size.y >= 650.0 and not has_self_melds) else (24.0 if viewport_size.y >= 900.0 else (20.0 if viewport_size.y >= 650.0 else 16.0))
 			var tutorial_height_px := (56.0 if viewport_size.y >= 900.0 else 50.0) if (viewport_size.y >= 650.0 and not has_self_melds) else (48.0 if viewport_size.y >= 900.0 else float(UI_MIN_TOUCH_TARGET))
 			var tutorial_top := hand_tiles_top - tutorial_gap_px - tutorial_height_px
 			var lane_top := wall_bottom + 8.0
