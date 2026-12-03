@@ -5672,7 +5672,7 @@ func _polish_stats_detail_rows_wave5(content: Control, stats_source: Dictionary,
 			continue
 		var stats_row_plate := row.get_node_or_null("StatsRowGptPlate") as TextureRect
 		if stats_row_plate != null:
-			var row_tint := Color(1.0, 0.99, 0.95, 1.0) if (stats_row_idx % 2 == 0) else Color(0.97, 0.96, 0.91, 1.0)
+			var row_tint := Color(0.99, 0.985, 0.96, 1.0) if (stats_row_idx % 2 == 0) else Color(0.97, 0.96, 0.92, 1.0)
 			apply_guofeng_silk_card_plate(stats_row_plate, 0.32, row_tint)
 		stats_row_idx += 1
 		var metric_id := str(row.get_meta("metric_identity", ""))
@@ -5689,16 +5689,16 @@ func _polish_stats_detail_rows_wave5(content: Control, stats_source: Dictionary,
 				sdiv.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 				sdiv.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 				sdiv.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				sdiv.modulate = Color(0.86, 0.72, 0.42, 0.48)
-				apply_rect(sdiv, rect_full(0.272, 0.24, 0.280, 0.76))
+				sdiv.modulate = Color(0.76, 0.62, 0.34, 0.72)
+				apply_rect(sdiv, rect_full(0.266, 0.20, 0.286, 0.80))
 				row.add_child(sdiv)
-			var note := make_label(row, note_text, 13, Color(0.22, 0.32, 0.26), false)
+			var note := make_label(row, note_text, 13, Color(0.14, 0.24, 0.19), false)
 			note.name = "StatsRowContextNote_%s" % metric_id
 			apply_rect(note, rect_full(0.295, 0.140, 0.675, 0.860))
 			note.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 			note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			style_guofeng_label(note)
-			note.add_theme_color_override("font_color", Color(0.22, 0.32, 0.26))
+			note.add_theme_color_override("font_color", Color(0.14, 0.24, 0.19))
 			note.set_meta("preserve_semantic_color", true)
 			configure_clipped_label(note)
 		if not high_contrast_enabled and metric_id == "累计净分" and total_score < 0:
@@ -5739,7 +5739,7 @@ func _show_stats_screen_impl() -> void:
 	var stats_filter_options := stats_rule_filter_options()
 	if not stats_filter_options.has(stats_selected_rule):
 		stats_selected_rule = ""
-	var filter_button := make_small_button("规则：%s ▾" % stats_filter_label(stats_selected_rule), Color(0.30, 0.52, 0.46), Callable(self, "cycle_stats_rule_filter"))
+	var filter_button := make_small_button("规则 · %s ▾" % stats_filter_label(stats_selected_rule), Color(0.30, 0.52, 0.46), Callable(self, "cycle_stats_rule_filter"))
 	filter_button.name = "StatsRuleFilterButton"
 	filter_button.custom_minimum_size = Vector2(118, UI_MIN_TOUCH_TARGET)
 	filter_button.tooltip_text = "切换统计范围：总览或地方规则"
@@ -5752,13 +5752,6 @@ func _show_stats_screen_impl() -> void:
 	apply_rect(filter_button, rect_full(0.365, 0.028, 0.545, 0.092))
 	panel.add_child(filter_button)
 	style_guofeng_secondary_action(filter_button, false)
-	if not filter_button.disabled:
-		var filter_face := filter_button.get_node_or_null("GptButtonFacePlate") as TextureRect
-		var filter_edges: NinePatchRect = filter_face.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect if filter_face != null else null
-		if filter_edges != null and filter_edges.visible:
-			filter_edges.self_modulate = Color(1.0, 0.95, 0.82)
-		elif filter_face != null:
-			filter_face.self_modulate = Color(1.0, 0.95, 0.82)
 	var copy_scope_label := stats_filter_label(stats_selected_rule)
 	var copy_button := make_small_button("复制%s" % copy_scope_label, Color(0.30, 0.48, 0.52), Callable(self, "copy_stats_summary"))
 	copy_button.name = "StatsCopyButton"
@@ -5799,6 +5792,9 @@ func _show_stats_screen_impl() -> void:
 		add_guofeng_header_divider(panel, "StatsHeaderDivider", rect_full(0.055, 0.100, 0.945, 0.126), 0.82)
 	var stats_source := stats_source_for_filter(stats_selected_rule)
 	panel.set_meta("stats_source", stats_source.duplicate(true))
+	var stats_games_played := maxi(0, int(stats_source.get("games", stats_source.get("games_played", 0))))
+	var stats_games_won := clampi(int(stats_source.get("wins", stats_source.get("games_won", 0))), 0, stats_games_played)
+	var stats_win_rate_display := 0.0 if stats_games_played <= 0 else float(stats_games_won) / float(stats_games_played)
 	var stats_dash := draw_stats_dashboard_art(panel, stats_viewport_size)
 	var stats_compact_dash := not high_contrast_enabled and not large_text_enabled
 	if stats_dash != null:
@@ -5809,7 +5805,7 @@ func _show_stats_screen_impl() -> void:
 				hide_rail.visible = false
 			var chip_val := stats_dash.find_child("StatsSummaryValue_%s" % unbounded_chip_id, true, false) as Control
 			if chip_val != null:
-				apply_rect(chip_val, rect_full(0.07, 0.38, 0.93, 0.88))
+				apply_rect(chip_val, rect_full(0.07, 0.34, 0.93, 0.82))
 		var wr_val := stats_dash.find_child("StatsSummaryValue_winrate", true, false) as Control
 		if wr_val != null:
 			apply_rect(wr_val, rect_full(0.065, 0.308, 0.935, 0.705) if stats_compact_dash else rect_full(0.065, 0.285, 0.935, 0.700))
@@ -5818,18 +5814,15 @@ func _show_stats_screen_impl() -> void:
 		if wr_rail != null:
 			apply_rect(wr_rail, rect_full(0.07, 0.805, 0.93, 0.945))
 			_apply_wave5_guofeng_meter_skin(wr_rail, wr_fill, false, false)
+			if not high_contrast_enabled and stats_win_rate_display <= 0.001:
+				wr_rail.modulate.a = 0.42
 		if not high_contrast_enabled:
 			for chip_id in ["winrate", "games", "best"]:
 				var chip_ctrl := stats_dash.get_node_or_null("StatsSummaryChip_%s" % chip_id) as Control
 				var chip_plate := chip_ctrl.get_node_or_null("StatsSummaryChipPlate_%s" % chip_id) as TextureRect if chip_ctrl != null else null
 				if chip_plate != null:
 					apply_guofeng_silk_card_plate(chip_plate, 0.36, Color(1.0, 0.99, 0.96, 1.0))
-				if chip_ctrl != null:
-					add_guofeng_section_rule(chip_ctrl, "StatsSummaryCaptionRule_%s" % chip_id, rect_full(0.065, 0.282, 0.935, 0.312), 0.76)
-	add_guofeng_section_rule(panel, "StatsSectionRule", rect_full(0.055, 0.287 if stats_compact_dash else 0.293, 0.945, 0.298 if stats_compact_dash else 0.302), 0.86)
-	var stats_games_played := maxi(0, int(stats_source.get("games", stats_source.get("games_played", 0))))
-	var stats_games_won := clampi(int(stats_source.get("wins", stats_source.get("games_won", 0))), 0, stats_games_played)
-	var stats_win_rate_display := 0.0 if stats_games_played <= 0 else float(stats_games_won) / float(stats_games_played)
+	add_guofeng_section_rule(panel, "StatsSectionRule", rect_full(0.055, 0.283 if stats_compact_dash else 0.290, 0.945, 0.305 if stats_compact_dash else 0.312), 0.86)
 
 	# 统计数据
 	var content_scroll := ScrollContainer.new()
@@ -6786,8 +6779,8 @@ func layout_chat_reading_lanes(panel: Control, title: Label, message_range: Labe
 			chat_divider.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			chat_divider.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 			chat_divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			chat_divider.position = Vector2(edge_x, edge_top + effective_header_h + 5.0)
-			chat_divider.size = Vector2(maxf(40.0, panel.size.x - edge_x * 2.0), 8.0)
+			chat_divider.position = Vector2(edge_x, edge_top + effective_header_h + 3.0)
+			chat_divider.size = Vector2(maxf(40.0, panel.size.x - edge_x * 2.0), 14.0)
 			chat_divider.modulate = Color(1.0, 1.0, 1.0, 0.90)
 			panel.add_child(chat_divider)
 			header_divider_gap = 12.0
@@ -6806,7 +6799,7 @@ func layout_chat_reading_lanes(panel: Control, title: Label, message_range: Labe
 	body.follow_focus = true
 	apply_rect(body, rect_full(0.0, 0.0, 1.0, 1.0))
 	var body_top_gap: float = (2.0 if compact_tight else 4.0) if compact else (4.0 + header_divider_gap)
-	var body_bottom_gap: float = (4.0 if compact_tight else 12.0) if compact else (18.0 if wide_chat else 14.0)
+	var body_bottom_gap: float = (4.0 if compact_tight else 12.0) if compact else (20.0 if wide_chat else 18.0)
 	body.offset_left = edge_x
 	body.offset_right = -edge_x
 	body.offset_top = edge_top + effective_header_h + body_top_gap
@@ -7653,7 +7646,7 @@ func show_daily_login_panel(login_result: Dictionary) -> void:
 		day_indicators_container.add_child(indicator)
 		attach_guofeng_elevation_shadow(indicator, "DailyLoginDayShadow_%d" % day_num, Vector4(8.0, 4.0, 10.0, 12.0), 0.48 if is_current else (0.44 if is_milestone else 0.30), null, false, true)
 		var milestone_frame_tex: Texture2D = optional_gpt_illustration_texture("daily_milestone_gold_frame_gpt")
-		if milestone_frame_tex != null and not using_day7_gold_plaque and (is_current or (is_milestone and not is_claimed)):
+		if milestone_frame_tex != null and not using_day7_gold_plaque and (is_milestone and not is_claimed and not is_current):
 			var gold_outline := TextureRect.new()
 			gold_outline.name = "DailyLoginGoldOutline_%d" % day_num
 			gold_outline.texture = milestone_frame_tex
@@ -7672,12 +7665,10 @@ func show_daily_login_panel(login_result: Dictionary) -> void:
 		var day_label = make_label(indicator, "第%d天" % day_num, 14, text_color, true)
 		day_label.name = "DailyLoginDayLabel_%d" % day_num
 		if is_claimed:
-			apply_rect(day_label, rect_full(0.095, 0.040, 0.680, 0.310))
+			apply_rect(day_label, rect_full(0.095, 0.055, 0.680, 0.320))
 			day_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		elif using_day7_gold_plaque:
-			apply_rect(day_label, rect_full(0.080, 0.125, 0.920, 0.355))
 		else:
-			apply_rect(day_label, rect_full(0.070, 0.040, 0.930, 0.310))
+			apply_rect(day_label, rect_full(0.075, 0.055, 0.925, 0.320))
 		set_ui_full_text(day_label, day_state_text, "签到第%d天" % day_num)
 		style_guofeng_label(day_label, is_current)
 		if is_current:
@@ -7711,31 +7702,14 @@ func show_daily_login_panel(login_result: Dictionary) -> void:
 		var reward_glyph_key := "shop_charm_bei" if is_milestone else "icon_coin_bronze_gpt"
 		var has_reward_glyph := optional_gpt_illustration_texture(reward_glyph_key) != null
 		if has_reward_glyph:
-			var glyph_rect := rect_full(0.130, 0.665, 0.355, 0.870) if using_day7_gold_plaque else rect_full(0.110, 0.695, 0.340, 0.935)
+			var glyph_rect := rect_full(0.120, 0.675, 0.350, 0.915)
 			var reward_glyph := add_optional_gpt_illustration_texture(indicator, reward_glyph_key, glyph_rect, 0.72 if is_claimed else 1.0, true)
 			if reward_glyph != null:
 				reward_glyph.name = "DailyLoginRewardGlyph_%d" % day_num
-				if not high_contrast_enabled and (is_current or is_milestone):
-					var daily_ped_tex := guofeng_overall_medallion_pedestal_texture()
-					if daily_ped_tex != null:
-						var daily_ped := TextureRect.new()
-						daily_ped.name = "DailyRewardSetting_%d" % day_num
-						daily_ped.texture = daily_ped_tex
-						daily_ped.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-						daily_ped.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-						daily_ped.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-						daily_ped.mouse_filter = Control.MOUSE_FILTER_IGNORE
-						daily_ped.show_behind_parent = true
-						daily_ped.modulate = Color(1.0, 0.98, 0.90, 0.94)
-						apply_rect(daily_ped, rect_full(-0.18, -0.18, 1.18, 1.18))
-						reward_glyph.add_child(daily_ped)
 		var reward_color = text_color.darkened(0.18) if is_current else text_color.lightened(0.06)
 		var icon_label = make_label(indicator, reward_icon, 14, reward_color, true)
 		icon_label.name = "DailyLoginRewardLabel_%d" % day_num
-		if using_day7_gold_plaque:
-			apply_rect(icon_label, rect_full(0.375 if has_reward_glyph else 0.080, 0.650, 0.920, 0.880))
-		else:
-			apply_rect(icon_label, rect_full(0.360 if has_reward_glyph else 0.070, 0.680, 0.930, 0.950))
+		apply_rect(icon_label, rect_full(0.365 if has_reward_glyph else 0.075, 0.665, 0.925, 0.930))
 		icon_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if has_reward_glyph else HORIZONTAL_ALIGNMENT_CENTER
 		set_ui_full_text(icon_label, day_state_text, "第%d天奖励" % day_num)
 		style_guofeng_label(icon_label, is_current)
@@ -7821,12 +7795,12 @@ func show_daily_login_panel(login_result: Dictionary) -> void:
 		reward_icon_name = "coin"
 
 	var large_checkin_layout := large_text_enabled or daily_login_viewport_size.y <= 560.0
-	var reward_top := 0.465
-	var reward_bottom := 0.590
-	var progress_top := 0.605
-	var progress_bottom := 0.675
-	var claim_top := 0.700
-	var claim_bottom := 0.800
+	var reward_top := 0.462
+	var reward_bottom := 0.562
+	var progress_top := 0.568
+	var progress_bottom := 0.642
+	var claim_top := 0.708
+	var claim_bottom := 0.808
 	var forecast_top := 0.865
 	var forecast_bottom := 0.980 if large_checkin_layout else 0.960
 	var daily_reward_altar_tex := guofeng_overall_daily_reward_altar_texture() if not high_contrast_enabled else null
@@ -7839,7 +7813,7 @@ func show_daily_login_panel(login_result: Dictionary) -> void:
 		reward_altar.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		reward_altar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		reward_altar.modulate = Color.WHITE
-		apply_rect(reward_altar, rect_full(0.140, 0.453, 0.860, 0.688))
+		apply_rect(reward_altar, rect_full(0.140, 0.448, 0.860, 0.692))
 		panel.add_child(reward_altar)
 		attach_guofeng_elevation_shadow(reward_altar, "DailyLoginAltarShadow", Vector4(10.0, 5.0, 12.0, 14.0), 0.26, null, false, true)
 	var reward_panel = make_layout_host(rect_full(0.14, reward_top, 0.86, reward_bottom))
@@ -7851,13 +7825,13 @@ func show_daily_login_panel(login_result: Dictionary) -> void:
 	panel.add_child(reward_panel)
 	var current_reward_kicker := make_label(reward_panel, "当前奖励", 13, Color(0.16, 0.25, 0.20), false)
 	current_reward_kicker.name = "DailyLoginCurrentRewardLabel"
-	apply_rect(current_reward_kicker, rect_full(0.08, 0.0, 0.92, 0.34))
+	apply_rect(current_reward_kicker, rect_full(0.08, 0.0, 0.92, 0.36))
 	current_reward_kicker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	current_reward_kicker.set_meta("layout_role", "primary_current_reward_lane")
 
-	var reward_label = make_label(reward_panel, reward_text, 20, Color(0.96, 0.92, 0.68), true)
+	var reward_label = make_label(reward_panel, reward_text, 20, Color(0.11, 0.23, 0.18), true)
 	reward_label.name = "DailyLoginRewardTextLabel"
-	apply_rect(reward_label, rect_full(0.08, 0.44, 0.92, 0.99))
+	apply_rect(reward_label, rect_full(0.08, 0.42, 0.92, 0.98))
 	reward_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	configure_clipped_label(reward_label)
 	set_ui_full_text(reward_label, reward_text, "今日签到奖励")
@@ -7873,7 +7847,7 @@ func show_daily_login_panel(login_result: Dictionary) -> void:
 	progress_panel.set_meta("bottom_lane_top", claim_top)
 	mark_ui_optimization(progress_panel, "F-234")
 	panel.add_child(progress_panel)
-	var progress_rail = make_gpt_plate_rect(rect_full(0.180, 0.620, 0.820, 0.980), Color.WHITE, "battle_ink_plaque_20261112")
+	var progress_rail = make_gpt_plate_rect(rect_full(0.180, 0.560, 0.820, 0.920), Color.WHITE, "battle_ink_plaque_20261112")
 	progress_rail.name = "DailyLoginProgressRail"
 	progress_rail.modulate = Color.WHITE
 	progress_rail.clip_contents = true
@@ -8071,17 +8045,17 @@ func show_daily_login_panel(login_result: Dictionary) -> void:
 	forecast_panel.set_meta("body_owner", "DailyLoginForecastBody")
 	forecast_panel.set_meta("tip_policy", "legacy_tip_anchor_hidden")
 	panel.add_child(forecast_panel)
-	attach_guofeng_card_rosewood_rim(forecast_panel, "DailyLoginForecastRosewoodRim", 14, 0.84)
 	if daily_reward_altar_tex == null:
 		add_guofeng_section_rule(panel, "DailyLoginMidSectionRule", rect_full(0.18, 0.448, 0.82, 0.464), 0.86)
 	attach_guofeng_elevation_shadow(forecast_panel, "DailyLoginForecastShadow", Vector4(12.0, 6.0, 14.0, 16.0), 0.36, null, false, true)
 	var forecast_rail = make_layout_host(rect_full(0.020, 0.180, 0.032, 0.820))
 	forecast_rail.name = "DailyLoginForecastRail"
 	forecast_panel.add_child(forecast_rail)
-	var forecast_title = make_label(forecast_panel, "七日奖励预告", 14, Color(0.96, 0.88, 0.58, 0.92), true)
+	var forecast_title = make_label(forecast_panel, "七日奖励预告", 14, Color(0.11, 0.23, 0.18), true)
 	forecast_title.name = "DailyLoginForecastTitle"
 	forecast_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	apply_rect(forecast_title, rect_full(0.048, 0.0, 0.620, 0.0))
+	forecast_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	apply_rect(forecast_title, rect_full(0.048, 0.14, 0.620, 0.48))
 	configure_clipped_label(forecast_title)
 	var forecast_badge = make_label(forecast_panel, forecast_badge_text, 14, Color(0.50, 0.10, 0.08) if not claimed_today else Color(0.12, 0.28, 0.18), true)
 	forecast_badge.name = "DailyLoginForecastBadge"
@@ -8092,22 +8066,15 @@ func show_daily_login_panel(login_result: Dictionary) -> void:
 	apply_rect(forecast_badge, rect_full(0.650, 0.0, 0.952, 1.0))
 	configure_clipped_label(forecast_badge)
 	set_ui_full_text(forecast_badge, forecast_badge_text, "七日奖励预告状态")
-	var forecast_body = make_label(forecast_panel, forecast_body_text, 14, Color(0.84, 0.88, 0.78, 0.90), true)
+	var forecast_body = make_label(forecast_panel, forecast_body_text, 14, Color(0.14, 0.24, 0.19), true)
 	forecast_body.name = "DailyLoginForecastBody"
-	apply_rect(forecast_body, rect_full(0.048, 0.0, 0.650, 0.0))
+	apply_rect(forecast_body, rect_full(0.048, 0.50, 0.650, 0.86))
 	forecast_body.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	forecast_body.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	configure_clipped_label(forecast_body)
 	set_ui_full_text(forecast_body, forecast_body_text, "七日奖励预告详情")
 	forecast_body.set_meta("forecast_state", "claimed" if claimed_today else ("claimable" if progress >= 7 else "in_progress"))
 	forecast_body.set_meta("days_to_bonus", days_to_bonus)
-	var forecast_header_height := ceilf(forecast_title.get_minimum_size().y)
-	var forecast_body_height := ceilf(forecast_body.get_minimum_size().y)
-	var forecast_line_gap := 2.0
-	var forecast_inset := maxf(0.0, floorf((forecast_panel.size.y - forecast_header_height - forecast_line_gap - forecast_body_height) * 0.5))
-	forecast_title.offset_top = forecast_inset
-	forecast_title.offset_bottom = forecast_inset + forecast_header_height
-	forecast_body.offset_top = forecast_inset + forecast_header_height + forecast_line_gap
-	forecast_body.offset_bottom = forecast_body.offset_top + forecast_body_height
 	mark_ui_optimization(forecast_body, "F-611")
 	style_guofeng_reading_tree(panel)
 	configure_button_focus_navigation(panel, "DailyLoginClaimButton")
@@ -9041,17 +9008,6 @@ func show_loading_screen(view_state: Dictionary = {}) -> void:
 	attach_guofeng_elevation_shadow(center_panel, "LoadingCenterPanelShadow", Vector4(22.0, 14.0, 26.0, 30.0), 0.64, bg, true)
 	attach_guofeng_walnut_frame(center_panel, "LoadingWalnutGoldFrame", 0.56, 2)
 	attach_guofeng_header_scroll_band(center_panel, "LoadingHeaderScrollBand", 0.244)
-	var loading_inner_frame := add_optional_gpt_illustration_texture(center_panel, "guofeng_card_frame_gpt", rect_full(0.024, 0.028, 0.976, 0.972), 1.0, false)
-	if loading_inner_frame != null:
-		loading_inner_frame.name = "LoadingCardInnerBorder"
-		loading_inner_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		configure_guofeng_button_slice(loading_inner_frame, true, 104, 0.22)
-		var loading_frame_edges := loading_inner_frame.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
-		if loading_frame_edges != null:
-			loading_inner_frame.self_modulate = Color(1.0, 1.0, 1.0, 0.0)
-			loading_frame_edges.self_modulate = Color(0.96, 0.93, 0.86, 0.52)
-		else:
-			loading_inner_frame.self_modulate = Color(0.96, 0.93, 0.86, 0.42)
 
 	# 游戏标题
 	var title = make_heading(center_panel, "云桌麻将", 40, Color(0.08, 0.16, 0.12), true)
@@ -9065,16 +9021,14 @@ func show_loading_screen(view_state: Dictionary = {}) -> void:
 	style_guofeng_label(title)
 	title.add_theme_color_override("font_color", Color(0.08, 0.16, 0.12))
 	title.set_meta("preserve_semantic_color", true)
-	if not high_contrast_enabled and guofeng_overall_section_rule_gold_texture() != null:
-		add_guofeng_section_rule(center_panel, "LoadingTitleDivider", rect_full(0.16, 0.236, 0.84, 0.252), 0.86)
-	else:
+	if high_contrast_enabled or guofeng_overall_page_header_scroll_texture() == null:
 		add_guofeng_header_divider(center_panel, "LoadingTitleDivider", rect_full(0.18, 0.228, 0.82, 0.254), 0.82)
 
 	# 副标题
 	var subtitle = make_label(center_panel, "国风雅韵 · 智慧博弈", 18, Color(0.14, 0.23, 0.19), false)
 	subtitle.name = "LoadingSubtitleLabel"
 	subtitle.add_theme_font_override("font", ui_heading_font())
-	apply_rect(subtitle, rect_full(0.15, 0.255, 0.85, 0.340))
+	apply_rect(subtitle, rect_full(0.15, 0.252, 0.85, 0.326))
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	subtitle.clip_text = true
 	set_ui_full_text(subtitle, "国风雅韵 · 智慧博弈", "加载页副标题")
@@ -9083,7 +9037,7 @@ func show_loading_screen(view_state: Dictionary = {}) -> void:
 	subtitle.add_theme_color_override("font_color", Color(0.14, 0.23, 0.19))
 	subtitle.set_meta("preserve_semantic_color", true)
 	if not high_contrast_enabled:
-		add_guofeng_section_rule(center_panel, "LoadingSubtitleRule", rect_full(0.22, 0.336, 0.78, 0.348), 0.78)
+		add_guofeng_section_rule(center_panel, "LoadingSubtitleRule", rect_full(0.20, 0.326, 0.80, 0.352), 0.82)
 	var loading_shuffle_art := draw_loading_shuffle_art(center_panel)
 	if loading_shuffle_art != null and not high_contrast_enabled:
 		var tray_mat := loading_shuffle_art.get_node_or_null("LoadingShuffleSilkMat") as TextureRect
@@ -9117,7 +9071,7 @@ func show_loading_screen(view_state: Dictionary = {}) -> void:
 	# 加载动画区域
 	var loading_area = Control.new()
 	loading_area.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	apply_rect(loading_area, rect_full(0.12, 0.480 if loading_error else 0.515, 0.88, 0.575 if loading_error else 0.615))
+	apply_rect(loading_area, rect_full(0.12, 0.480 if loading_error else 0.528, 0.88, 0.575 if loading_error else 0.612))
 	center_panel.add_child(loading_area)
 
 	# 加载文字
@@ -9131,6 +9085,7 @@ func show_loading_screen(view_state: Dictionary = {}) -> void:
 	loading_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	loading_text.tooltip_text = loading_status_text
 	configure_wrapped_label(loading_text, maxf(260.0, loading_viewport_size.x * 0.300), 0.0, 3.0)
+	loading_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	set_ui_full_text(loading_text, loading_status_text, "加载状态：" + loading_status_text)
 	mark_ui_optimization(loading_text, "F-430")
 	style_guofeng_label(loading_text)
@@ -9199,10 +9154,11 @@ func show_loading_screen(view_state: Dictionary = {}) -> void:
 		loading_view_state["tip"] = tip_text
 	var tip_label = make_label(center_panel, tip_text, 15, Color(0.15, 0.24, 0.19), false)
 	tip_label.name = "LoadingTipLabel"
-	apply_rect(tip_label, rect_full(0.10, 0.765, 0.90, 0.885))
+	apply_rect(tip_label, rect_full(0.10, 0.765, 0.90, 0.880))
 	tip_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	tip_label.tooltip_text = tip_text
 	configure_wrapped_label(tip_label, maxf(260.0, loading_viewport_size.x * 0.340), 0.0, 3.0)
+	tip_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	tip_label.set_meta("accessible_name", "加载提示：" + tip_text)
 	mark_ui_optimization(tip_label, "F-431")
 	style_guofeng_label(tip_label)
@@ -9229,7 +9185,7 @@ func show_loading_screen(view_state: Dictionary = {}) -> void:
 	# 版本信息
 	var version_label = make_label(center_panel, "v%s" % app_version_short(), 13, Color(0.17, 0.24, 0.20), false)
 	version_label.name = "LoadingVersionLabel"
-	apply_rect(version_label, rect_full(0.25, 0.915, 0.75, 0.980))
+	apply_rect(version_label, rect_full(0.25, 0.898, 0.75, 0.960))
 	version_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	version_label.clip_text = true
 	version_label.tooltip_text = app_version()
@@ -10301,8 +10257,6 @@ func make_replay_archive_row(entry: Dictionary, archive_date_text_snapshot: Stri
 		row_plate.self_modulate = Color(0.99, 0.97, 0.93)
 		configure_guofeng_button_slice(row_plate, true, 96 if row_frame_key == "button_face_jiangnan_gpt" else 104, 0.125 if row_frame_key == "button_face_jiangnan_gpt" else 0.15)
 		apply_guofeng_silk_card_plate(row_plate, 0.28, Color(1.0, 0.995, 0.97, 1.0))
-		if not high_contrast_enabled:
-			attach_guofeng_elevation_shadow(row_plate, "ReplayRowDepth", Vector4(4.0, 2.0, 5.0, 6.0), 0.18, null, false, true)
 	# Keep metadata and a compact 44px action lane in one scan-friendly row. The
 	# visible labels make favorite state discoverable without relying on a glyph.
 	# Keep the row height stable while confirmation text occupies the metadata
@@ -10444,13 +10398,9 @@ func make_replay_archive_row(entry: Dictionary, archive_date_text_snapshot: Stri
 			var del_edges: NinePatchRect = del_face.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect if del_face != null else null
 			if del_edges != null and del_edges.visible:
 				del_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-				del_edges.self_modulate = Color(1.0, 0.98, 0.95, 1.0)
+				del_edges.self_modulate = Color(1.0, 0.93, 0.91, 1.0)
 			elif del_face != null:
-				del_face.self_modulate = Color(1.0, 0.98, 0.95, 1.0)
-			attach_guofeng_card_rosewood_rim(delete, "ReplayDeleteCinnabarRim", 12, 0.88)
-			var del_rim := delete.get_node_or_null("ReplayDeleteCinnabarRim") as Control
-			if del_rim != null:
-				del_rim.modulate = Color(0.94, 0.42, 0.34, 0.94)
+				del_face.self_modulate = Color(1.0, 0.93, 0.91, 1.0)
 		delete.add_theme_color_override("font_color", Color(0.50, 0.10, 0.08))
 		delete.add_theme_color_override("font_hover_color", Color(0.56, 0.09, 0.07))
 		delete.add_theme_color_override("font_focus_color", Color(0.50, 0.10, 0.08))

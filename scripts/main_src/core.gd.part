@@ -4148,7 +4148,7 @@ func action_intent_rect_for_count(count: int, viewport_snapshot: Vector2 = Vecto
 		return rect_full(intent_left, maxf(0.500, intent_bottom - 0.060), 0.985, intent_bottom)
 	# Ensure regular action intent banner always has >=200px readability width even on 1-button docks.
 	var min_intent_width_ratio := minf(0.320, 210.0 / maxf(1.0, content_size.x))
-	var right := 0.975
+	var right := 0.984
 	left = minf(left, right - min_intent_width_ratio)
 	left = maxf(0.580, left)
 	# Keep the regular intent strip below the advisor's compact panel and above
