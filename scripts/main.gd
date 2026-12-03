@@ -47535,8 +47535,8 @@ func show_chat_panel() -> void:
 			var inset_frame_margins: bool = not compact_chat and mode != "online_game"
 			scroll_box.content_margin_left = 18.0 if inset_frame_margins else (8.0 if compact_chat else 12.0)
 			scroll_box.content_margin_right = 18.0 if inset_frame_margins else (8.0 if compact_chat else 10.0)
-			scroll_box.content_margin_top = 18.0 if inset_frame_margins else 4.0
-			scroll_box.content_margin_bottom = 16.0 if inset_frame_margins else 4.0
+			scroll_box.content_margin_top = 18.0 if inset_frame_margins else 0.0
+			scroll_box.content_margin_bottom = 16.0 if inset_frame_margins else 0.0
 			scroll_box.modulate_color = Color(1.0, 0.99, 0.96, 0.98) if chat_silk_tex != null else Color(0.95, 0.91, 0.84, 0.72)
 			chat_scroll.add_theme_stylebox_override("panel", scroll_box)
 			chat_scroll.clip_contents = true
