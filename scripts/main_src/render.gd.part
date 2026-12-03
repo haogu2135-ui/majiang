@@ -12430,8 +12430,6 @@ func draw_discard_river_owner_overlay(parent: Control, seat: int, zone_rect: Rec
 			visible_summary = "对家\n" + visible_summary
 		elif side_gutter and seat != 1:
 			visible_summary = visible_action
-		elif side_gutter and seat == 1:
-			visible_summary = "翻页"
 		archive_button.set_meta("visible_summary", visible_summary)
 		archive_button.set_meta("window_label", page_text)
 		archive_button.set_meta("latest_discard_page_hint", latest_page_hint != "")
