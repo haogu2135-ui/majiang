@@ -4786,7 +4786,7 @@ func _show_shop_screen_impl() -> void:
 		if not high_contrast_enabled:
 			var shop_row_plate := row.get_node_or_null("ShopItemRowGptPlate") as TextureRect
 			if shop_row_plate != null:
-				apply_guofeng_silk_card_plate(shop_row_plate, 0.36, Color(1.0, 0.995, 0.96, 1.0), true, false)
+				apply_guofeng_silk_card_plate(shop_row_plate, 0.36, Color(1.0, 0.995, 0.96, 1.0), true, true)
 			attach_guofeng_elevation_shadow(row, "ShopItemCardDepth_%s" % item_id, Vector4(8.0, 4.0, 10.0, 12.0), 0.26, null, false, false)
 			var charm_box := row.get_node_or_null("ShopItemCharmBox_%s" % item_id) as TextureRect
 			if charm_box != null:
