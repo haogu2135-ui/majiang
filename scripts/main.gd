@@ -42866,13 +42866,13 @@ func _show_online_lobby_impl() -> void:
 	var compact_room_badge := online_lobby_viewport_size.x <= 960.0
 	# Align right with the empty-state card while disconnected, or reserve a clean
 	# lane between the room title and room badge once connected.
-	var connected_chat_rect := rect_full(0.430, 0.016, 0.610, 0.104) if compact_room_badge else rect_full(0.470, 0.018, 0.610, 0.102)
+	var connected_chat_rect := rect_full(0.420, 0.016, 0.595, 0.104) if compact_room_badge else rect_full(0.470, 0.018, 0.610, 0.102)
 	var disconnected_chat_rect := rect_full(0.760, 0.016, 0.950, 0.104) if compact_room_badge else rect_full(0.790, 0.018, 0.950, 0.102)
 	apply_rect(lobby_chat_button, connected_chat_rect if room_snapshot_visible else disconnected_chat_rect)
 	log_panel.add_child(lobby_chat_button)
 	var room_badge_full_text: String = "房间号 " + (selected_room if room_snapshot_visible and selected_room != "" else "连接后显示")
 	var room_badge_text: String = online_room_badge_display_text(selected_room) if room_snapshot_visible and selected_room != "" else "房间号 连接后显示"
-	var room_badge_rect := rect_full(0.625, 0.018, 0.950, 0.102) if compact_room_badge else rect_full(0.625, 0.018, 0.950, 0.102)
+	var room_badge_rect := rect_full(0.605, 0.018, 0.960, 0.102) if compact_room_badge else rect_full(0.625, 0.018, 0.950, 0.102)
 	var room_badge = make_guofeng_secondary_badge(log_panel, room_badge_rect, room_badge_text, commercial_ui_font_size(12, 2), Color(0.026, 0.054, 0.060, 0.94), Color(0.62, 0.58, 0.36, 0.26), Color(0.11, 0.23, 0.18))
 	room_badge.name = "OnlineLobbyRoomBadge"
 	room_badge.visible = room_snapshot_visible
@@ -42893,7 +42893,7 @@ func _show_online_lobby_impl() -> void:
 	var room_badge_label = room_badge.get_child(room_badge.get_child_count() - 1) as Label if room_badge.get_child_count() > 0 else null
 	if room_badge_label != null:
 		room_badge_label.name = "OnlineLobbyRoomBadgeLabel"
-		apply_rect(room_badge_label, rect_full(0.075, 0.040, 0.885 if compact_room_badge else 0.790, 0.960))
+		apply_rect(room_badge_label, rect_full(0.055 if compact_room_badge else 0.075, 0.040, 0.900 if compact_room_badge else 0.790, 0.960))
 		room_badge_label.tooltip_text = room_badge_full_text
 	var room_badge_info_icon := add_lucide_icon(room_badge, "info", rect_full(0.910 if compact_room_badge else 0.800, 0.205, 0.980 if compact_room_badge else 0.955, 0.795), Color(0.24, 0.36, 0.30, 0.92))
 	if room_badge_info_icon != null:
@@ -43305,7 +43305,7 @@ func refresh_online_lobby_state(viewport_snapshot: Vector2 = Vector2.ZERO) -> vo
 	var room_badge = find_control.call("OnlineLobbyRoomBadge")
 	var lobby_chat_button := find_control.call("ChatLobbyButton") as Button
 	if lobby_chat_button != null:
-		var connected_chat_rect := rect_full(0.430, 0.008, 0.610, 0.098) if lobby_viewport_size.x <= 960.0 else rect_full(0.475, 0.018, 0.610, 0.102)
+		var connected_chat_rect := rect_full(0.420, 0.008, 0.595, 0.098) if lobby_viewport_size.x <= 960.0 else rect_full(0.475, 0.018, 0.610, 0.102)
 		var disconnected_chat_rect := rect_full(0.760, 0.008, 0.950, 0.098) if lobby_viewport_size.x <= 960.0 else rect_full(0.790, 0.008, 0.950, 0.098)
 		apply_rect(lobby_chat_button, connected_chat_rect if show_room_snapshot else disconnected_chat_rect)
 	if room_badge != null:
@@ -45382,7 +45382,7 @@ func _show_shop_screen_impl() -> void:
 		# real hit area reachable when the terminal row grows beyond one viewport
 		# (even with snapped single-column complete rows + large-text bottom spacer)
 		# and the native scroll range clamps its bottom edge to the viewport.
-		apply_rect(buy_hit_host, rect_full(buy_button_left, 0.715 if shop_wide_layout else 0.19, 0.960 if shop_wide_layout else 0.955, 0.950 if shop_wide_layout else 0.81))
+		apply_rect(buy_hit_host, rect_full(buy_button_left, 0.715 if shop_wide_layout else 0.46, 0.960 if shop_wide_layout else 0.955, 0.950 if shop_wide_layout else 0.94))
 		row.add_child(buy_hit_host)
 		apply_rect(buy_btn, rect_full(0.0, 0.0, 1.0, 1.0))
 		buy_hit_host.add_child(buy_btn)
