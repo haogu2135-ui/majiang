@@ -207,7 +207,7 @@ func achievement_row_height_contract(viewport_snapshot: Vector2 = Vector2.ZERO) 
 	var wide := viewport_size.x >= 1600.0
 	if large_text_enabled:
 		return 132.0 if wide else 124.0
-	return 116.0 if wide else (88.0 if viewport_size.y > 560.0 else 80.0)
+	return 116.0 if wide else 80.0
 
 
 func _show_achievements_screen_impl() -> void:
@@ -6779,11 +6779,11 @@ func layout_chat_reading_lanes(panel: Control, title: Label, message_range: Labe
 			chat_divider.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			chat_divider.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 			chat_divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			chat_divider.position = Vector2(edge_x, edge_top + effective_header_h + 3.0)
-			chat_divider.size = Vector2(maxf(40.0, panel.size.x - edge_x * 2.0), 14.0)
+			chat_divider.position = Vector2(edge_x, edge_top + effective_header_h + 2.0)
+			chat_divider.size = Vector2(maxf(40.0, panel.size.x - edge_x * 2.0), 12.0)
 			chat_divider.modulate = Color(1.0, 1.0, 1.0, 0.90)
 			panel.add_child(chat_divider)
-			header_divider_gap = 12.0
+			header_divider_gap = 8.0
 		else:
 			var chat_divider := make_brush_stroke_divider(panel, rect_full(0.0, 0.0, 0.0, 0.0))
 			if chat_divider != null:
@@ -6799,7 +6799,7 @@ func layout_chat_reading_lanes(panel: Control, title: Label, message_range: Labe
 	body.follow_focus = true
 	apply_rect(body, rect_full(0.0, 0.0, 1.0, 1.0))
 	var body_top_gap: float = (2.0 if compact_tight else 4.0) if compact else (4.0 + header_divider_gap)
-	var body_bottom_gap: float = (4.0 if compact_tight else 12.0) if compact else (20.0 if wide_chat else 18.0)
+	var body_bottom_gap: float = (4.0 if compact_tight else 12.0) if compact else (16.0 if wide_chat else 14.0)
 	body.offset_left = edge_x
 	body.offset_right = -edge_x
 	body.offset_top = edge_top + effective_header_h + body_top_gap
@@ -6821,7 +6821,7 @@ func layout_chat_reading_lanes(panel: Control, title: Label, message_range: Labe
 		control.set_anchors_preset(Control.PRESET_TOP_LEFT)
 		control.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		control.size_flags_vertical = Control.SIZE_FILL
-	var available_body_h: float = maxf(80.0, panel.size.y - (edge_top + header_height + body_top_gap + body_bottom_gap))
+	var available_body_h: float = maxf(80.0, panel.size.y - (edge_top + effective_header_h + body_top_gap + body_bottom_gap))
 	var natural_noncompact_order: bool = not compact and available_body_h >= 180.0
 	quick_actions.clip_contents = false
 	quick_actions.set_meta("wrap_policy", "native_flow_all_quick_actions_reachable")
@@ -6904,15 +6904,18 @@ func layout_chat_reading_lanes(panel: Control, title: Label, message_range: Labe
 	fold_gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	fold_gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	content.add_child(fold_gap)
-	if natural_noncompact_order:
+	var quick_rule: TextureRect = null
+	var quick_rule_h: float = 0.0
+	var quick_rule_tex: Texture2D = guofeng_overall_section_rule_gold_texture() if not high_contrast_enabled else null
+	var quick_block_h: float = quick_title.get_minimum_size().y + float(lane_sep) + maxf(target, quick_actions.get_combined_minimum_size().y)
+	var natural_rule_h: float = (6.0 + float(lane_sep)) if quick_rule_tex != null else 0.0
+	var reserved_below_msgs: float = natural_rule_h + quick_block_h + composer_block_h + float(lane_sep) * 3.0 + 4.0
+	if natural_noncompact_order and available_body_h - reserved_below_msgs >= 56.0:
 		# Natural top-to-bottom reading flow: framed bubble messages -> gold rule -> quick pills -> input -> meta row.
 		latest.visible = false
 		latest.position = Vector2.ZERO
 		latest.custom_minimum_size = Vector2.ZERO
 		latest.size = Vector2(1.0, 1.0)
-		var quick_rule: TextureRect = null
-		var quick_rule_h: float = 0.0
-		var quick_rule_tex: Texture2D = guofeng_overall_section_rule_gold_texture() if not high_contrast_enabled else null
 		if quick_rule_tex != null:
 			quick_rule = TextureRect.new()
 			quick_rule.name = "ChatQuickSectionRule"
@@ -6926,9 +6929,7 @@ func layout_chat_reading_lanes(panel: Control, title: Label, message_range: Labe
 			quick_rule.modulate = Color(1.0, 1.0, 1.0, 0.84)
 			content.add_child(quick_rule)
 			quick_rule_h = 6.0 + float(lane_sep)
-		var quick_block_h: float = quick_title.get_minimum_size().y + float(lane_sep) + maxf(target, quick_actions.get_combined_minimum_size().y)
-		var reserved_below_msgs: float = quick_rule_h + quick_block_h + composer_block_h + float(lane_sep) * 3.0 + 4.0
-		messages.custom_minimum_size.y = clampf(available_body_h - reserved_below_msgs, 72.0, 224.0 if wide_chat else 176.0)
+		messages.custom_minimum_size.y = clampf(available_body_h - reserved_below_msgs, 56.0, 224.0 if wide_chat else 176.0)
 		fold_gap.visible = false
 		var ordered_nodes: Array[Control] = [latest, messages]
 		if quick_rule != null:
