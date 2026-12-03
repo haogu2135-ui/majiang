@@ -263,6 +263,7 @@ const GPT_ILLUSTRATION_ASSET_PATHS := {
 	"overall_featured_card_jade_gpt": "res://assets/illustrations/overall_featured_card_jade_gpt.png",
 	"overall_section_rule_gold_gpt": "res://assets/illustrations/overall_section_rule_gold_gpt.png",
 	"overall_input_field_rosewood_gpt": "res://assets/illustrations/overall_input_field_rosewood_gpt.png",
+	"overall_input_parchment_well_gpt": "res://assets/illustrations/overall_input_parchment_well_gpt.png",
 	"overall_chat_bubble_silk_gpt": "res://assets/illustrations/overall_chat_bubble_silk_gpt.png",
 	"overall_loading_medallion_tray_gpt": "res://assets/illustrations/overall_loading_medallion_tray_gpt.png",
 	"overall_meter_bronze_rail_gpt": "res://assets/illustrations/overall_meter_bronze_rail_gpt.png",
@@ -287,6 +288,7 @@ const GPT_ILLUSTRATION_ASSET_PATHS := {
 	"yaku_chip_carved_jade_v2_gpt": "res://assets/illustrations/yaku_chip_carved_jade_v2_gpt.png",
 	"center_compass_well_medallion_gpt": "res://assets/illustrations/center_compass_well_medallion_gpt.png",
 	"settlement_header_scroll_crest_gpt": "res://assets/illustrations/settlement_header_scroll_crest_gpt.png",
+	"settlement_victory_crest_banner_gpt": "res://assets/illustrations/settlement_victory_crest_banner_gpt.png",
 	"claim_timer_cinnabar_fill_gpt": "res://assets/illustrations/claim_timer_cinnabar_fill_gpt.png",
 	"battle_action_call_seal_gpt": "res://assets/illustrations/battle_action_call_seal_gpt.png",
 	"table_battle_alert_plaque_gpt": "res://assets/illustrations/table_battle_alert_plaque_gpt.png",
@@ -5693,6 +5695,16 @@ func guofeng_battle_alert_plaque_texture() -> Texture2D:
 
 func guofeng_settlement_header_scroll_crest_texture() -> Texture2D:
 	return optional_gpt_illustration_texture("settlement_header_scroll_crest_gpt")
+
+
+# Wave 31: GPT luminous warm Song champagne-ivory & 24k gold celebratory settlement header scroll crest.
+func guofeng_settlement_victory_crest_banner_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("settlement_victory_crest_banner_gpt")
+
+
+# Wave 31: GPT recessed warm Song Xuan-paper calligraphy input well with slender antique-gold rim (shared with screens.gd.part).
+func guofeng_overall_input_parchment_well_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("overall_input_parchment_well_gpt")
 
 
 # Wave 22: GPT Song cinnabar-vermilion & antique-gold enamel fill bar for pending-claim countdowns.

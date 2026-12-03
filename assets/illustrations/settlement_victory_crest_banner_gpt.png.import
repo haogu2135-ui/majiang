@@ -2,6 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://darga65jfr12p"
+path="res://.godot/imported/settlement_victory_crest_banner_gpt.png-ed7592306d303c7a3a932fdd3794f1f0.ctex"
 metadata={
 "vram_texture": false
 }
@@ -9,6 +11,7 @@ metadata={
 [deps]
 
 source_file="res://assets/illustrations/settlement_victory_crest_banner_gpt.png"
+dest_files=["res://.godot/imported/settlement_victory_crest_banner_gpt.png-ed7592306d303c7a3a932fdd3794f1f0.ctex"]
 
 [params]
 
