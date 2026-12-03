@@ -3413,10 +3413,10 @@ func style_guofeng_scrollbar(scroll_bar: ScrollBar) -> void:
 	var authored_track: Texture2D = guofeng_scrollbar_track_texture() if is_vertical else null
 	var use_authored_thumb: bool = authored_thumb != null
 	var use_authored_track: bool = authored_track != null
-	var thumb_visual_w: float = (12.0 if wide_bar else 9.0) if use_authored_track else (13.0 if wide_bar else 10.0)
-	var track_visual_w: float = (16.0 if wide_bar else 13.0) if use_authored_track else (8.0 if wide_bar else 6.0)
-	var cross_half: float = (8.0 if wide_bar else 6.5) if use_authored_track else (6.5 if wide_bar else 5.0)
-	var grabber_min_half: float = 22.0 if wide_bar else 16.0
+	var thumb_visual_w: float = (13.0 if wide_bar else 11.0) if use_authored_track else (13.0 if wide_bar else 10.0)
+	var track_visual_w: float = (16.0 if wide_bar else 14.0) if use_authored_track else (8.0 if wide_bar else 6.0)
+	var cross_half: float = (8.0 if wide_bar else 7.0) if use_authored_track else (6.5 if wide_bar else 5.0)
+	var grabber_min_half: float = 24.0 if wide_bar else 20.0
 	var width: float = maxf(scroll_bar.custom_minimum_size.x if is_vertical else scroll_bar.custom_minimum_size.y, 44.0 if scroll_bar.has_meta("ui_min_touch_target") else 0.0)
 	var effective_width: float = maxf(width, maxf(thumb_visual_w, track_visual_w))
 	var inset: float = maxf(0.0, (effective_width - thumb_visual_w) * 0.5)
@@ -3427,9 +3427,9 @@ func style_guofeng_scrollbar(scroll_bar: ScrollBar) -> void:
 	var grabber_hl: StyleBox
 	var grabber_pressed: StyleBox
 	if use_authored_thumb:
-		grabber_style = _make_guofeng_scrollbar_style(authored_thumb, Color(0.98, 1.0, 0.98, 0.96), is_vertical, inset, true, cross_half, grabber_min_half, true)
-		grabber_hl = _make_guofeng_scrollbar_style(authored_thumb, Color(1.06, 1.06, 1.02, 1.0), is_vertical, inset, true, cross_half, grabber_min_half, true)
-		grabber_pressed = _make_guofeng_scrollbar_style(authored_thumb, Color(0.90, 0.96, 0.90, 1.0), is_vertical, inset, true, cross_half, grabber_min_half, true)
+		grabber_style = _make_guofeng_scrollbar_style(authored_thumb, Color(1.06, 1.08, 1.02, 1.0), is_vertical, inset, true, cross_half, grabber_min_half, true)
+		grabber_hl = _make_guofeng_scrollbar_style(authored_thumb, Color(1.12, 1.12, 1.06, 1.0), is_vertical, inset, true, cross_half, grabber_min_half, true)
+		grabber_pressed = _make_guofeng_scrollbar_style(authored_thumb, Color(0.94, 0.99, 0.93, 1.0), is_vertical, inset, true, cross_half, grabber_min_half, true)
 	else:
 		var grabber_raw: Texture2D = optional_gpt_illustration_texture("menu_ink_primary")
 		var grabber_active_raw: Texture2D = optional_gpt_illustration_texture("table_gpt_backdrop_bright")
@@ -3687,6 +3687,7 @@ func sync_guofeng_button_face_state(button: Button) -> void:
 		return
 	var base_modulate: Color = button.get_meta("guofeng_button_base_modulate", Color.WHITE)
 	var ink_face := str(button.get_meta("guofeng_button_face_key", "")) == "menu_ink_primary"
+	var drop_shadow := button.get_node_or_null("GuofengButtonDropShadow") as CanvasItem
 	if button.disabled:
 		if high_contrast_enabled:
 			face.modulate = Color(
@@ -3696,11 +3697,15 @@ func sync_guofeng_button_face_state(button: Button) -> void:
 				0.92
 			)
 		elif ink_face:
-			face.modulate = Color(base_modulate.r * 0.88, base_modulate.g * 0.90, base_modulate.b * 0.88, 0.78)
+			face.modulate = Color(base_modulate.r * 0.86, base_modulate.g * 0.88, base_modulate.b * 0.84, 0.72)
 		else:
-			face.modulate = Color(base_modulate.r * 1.02, base_modulate.g * 1.01, base_modulate.b * 0.98, 0.92)
+			face.modulate = Color(base_modulate.r * 0.85, base_modulate.g * 0.83, base_modulate.b * 0.78, 0.74)
+		if drop_shadow != null and not high_contrast_enabled:
+			drop_shadow.modulate.a = 0.08
 	else:
 		face.modulate = base_modulate
+		if drop_shadow != null and not high_contrast_enabled:
+			drop_shadow.modulate.a = 0.36 if ink_face else 0.24
 	if button.has_meta("guofeng_chamfer_focus_enabled") and bool(button.get_meta("guofeng_chamfer_focus_enabled")):
 		sync_guofeng_button_focus_visual(button, button.has_focus())
 
@@ -3871,7 +3876,7 @@ func apply_guofeng_button_face(button: Button, ink_face: bool = false) -> void:
 	var text_color := danger_ivory_color if filled_danger_visual else (danger_paper_color if is_danger_action else (ink_text_color if ink_face else paper_ink_color))
 	var hover_text_color := Color(1.0, 0.99, 0.92) if filled_danger_visual else (Color(0.42, 0.06, 0.05) if is_danger_action else text_color)
 	var disabled_ink_color := Color(0.86, 0.85, 0.76) if high_contrast_enabled else Color(0.80, 0.79, 0.69)
-	var disabled_paper_color := Color(0.16, 0.22, 0.18) if high_contrast_enabled else Color(0.30, 0.22, 0.15)
+	var disabled_paper_color := Color(0.16, 0.22, 0.18) if high_contrast_enabled else Color(0.42, 0.43, 0.39)
 	var disabled_text_color := disabled_ink_color if (ink_face or filled_danger_visual) else (Color(0.50, 0.26, 0.23) if is_danger_action else disabled_paper_color)
 	var base_face_modulate := Color.WHITE
 	if is_danger_action and danger_cinnabar_tex == null:
