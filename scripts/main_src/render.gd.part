@@ -2419,7 +2419,7 @@ func draw_advisor_panel(parent: Control, force_visible: bool = false) -> void:
 	mark_ui_optimization(panel, "F-036")
 	mark_ui_optimization(panel, "F-122")
 	parent.add_child(panel)
-	attach_guofeng_elevation_shadow(panel, "AdvisorPanelDropShadow", Vector4(12.0, 6.0, 14.0, 16.0), 0.48, null, false, true)
+	attach_guofeng_elevation_shadow(panel, "AdvisorPanelDropShadow", Vector4(12.0, 6.0, 14.0, 16.0), 0.48, null, false, false)
 	var paper := make_gpt_center_crop_plate_rect(rect_full(0.0, 0.0, 1.0, 1.0), Color.WHITE, "settings_readable_gpt", 1.0)
 	paper.name = "AdvisorPanelPaper"
 	paper.self_modulate = Color.WHITE
@@ -11596,7 +11596,7 @@ func draw_danger_discard_confirmation_art(parent: Control, tile: String, report:
 	panel.set_meta("layout_role", "danger_warning_above_action_dock")
 	panel.set_meta("modal_input_shield", true)
 	parent.add_child(panel)
-	var danger_shadow := attach_guofeng_elevation_shadow(panel, "DangerDiscardDropShadow", Vector4(12.0, 6.0, 14.0, 16.0), 0.56, parent, true, true)
+	var danger_shadow := attach_guofeng_elevation_shadow(panel, "DangerDiscardDropShadow", Vector4(12.0, 6.0, 14.0, 16.0), 0.56, parent, true, false)
 	if danger_shadow != null:
 		danger_shadow.z_index = 20
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP

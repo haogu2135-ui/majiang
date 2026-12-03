@@ -2534,6 +2534,7 @@ func make_gpt_plate_rect(rect: Rect2, color: Color, plate_key: String = "") -> C
 	tex.texture = _gpt_plate_texture_for_rect(resolved_texture, resolved_plate_key, rect)
 	tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	tex.stretch_mode = TextureRect.STRETCH_SCALE
+	tex.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	# Honor intentional alpha=0 (suppressed overlays). Only default when alpha is unset-ish negative.
 	var tint_a = 0.0 if color.a <= 0.0 else clampf(color.a, 0.02, 1.0)
@@ -2618,6 +2619,7 @@ func make_gpt_center_crop_plate_rect(rect: Rect2, color: Color, plate_key: Strin
 	tex.texture = atlas
 	tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	tex.stretch_mode = TextureRect.STRETCH_SCALE
+	tex.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tex.self_modulate = Color(
 		clampf(0.50 + color.r * 0.60, 0.20, 1.20),
@@ -2650,6 +2652,7 @@ func make_fullrect_overlay(color: Color, plate_key: String = "ui_dark_scrim") ->
 		tex.texture = texture
 		tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		tex.stretch_mode = TextureRect.STRETCH_SCALE
+		tex.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		node = tex
 	else:
 		node = Control.new()
@@ -3647,6 +3650,7 @@ func configure_guofeng_button_slice(plate: TextureRect, preserve_edges: bool, so
 		edges.set_patch_margin(side, resolved_margin)
 	edges.texture = source
 	edges.region_rect = Rect2(Vector2.ZERO, source.get_size())
+	edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	edges.visible = true
 	for trim_name in ["GuofengSideTrimLeft", "GuofengSideTrimRight"]:
 		var trim_node: CanvasItem = plate.get_node_or_null(str(trim_name)) as CanvasItem
@@ -4483,6 +4487,7 @@ func ensure_button_gpt_face_plate(button: Button, color: Color, plate_key_overri
 	tex.texture = face_texture
 	tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	tex.stretch_mode = TextureRect.STRETCH_SCALE
+	tex.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tex.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var fill = soften_button_color(color)
