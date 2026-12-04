@@ -24,6 +24,7 @@ var tile_style: StyleBoxFlat
 var remaining_ratio := 1.0
 var low_wall := false
 var recent_feedback := false
+var high_contrast_mode := false
 var shade_color := Color(0.12, 0.09, 0.06, 0.22)
 var depth_color := Color(0.050, 0.035, 0.020, 0.28)
 var lower_edge_color := Color(0.040, 0.030, 0.020, 0.34)
@@ -44,6 +45,8 @@ var wall_continuous_shadow_cache: Texture2D
 var wall_top_sheen_cache: Texture2D
 var wall_back_corner_material_cache: ShaderMaterial
 var wall_shadow_host: Control
+var wall_shadow_layer: Control
+var wall_pedestal_layer: Control
 var wall_top_gloss_host: Control
 var wall_continuous_shadow_rect: TextureRect
 var wall_shadow_pool: Array[TextureRect] = []
@@ -85,14 +88,22 @@ func _notification(what: int) -> void:
 		sync_wall_faces()
 
 
+func set_high_contrast(enabled: bool) -> void:
+	if high_contrast_mode == enabled:
+		return
+	high_contrast_mode = enabled
+	sync_wall_faces()
+
+
 static func face_center_for_layout(index: int, capacity: int, is_horizontal: bool, available_size: Vector2, face_size: Vector2, visible_count: int = -1) -> Vector2:
 	var slots := float(maxi(1, capacity))
 	var active_slots := float(maxi(1, visible_count if visible_count > 0 else capacity))
-	# Center horizontal wall tracks around the table compass; keep vertical side
-	# tracks top-anchored so partial walls never intrude into lower-side drawers.
-	var center_shift := maxf(0.0, (slots - active_slots) * 0.5) if is_horizontal else 0.0
+	# Center horizontal wall tracks around the table compass with crisp physical tile seams.
+	# For vertical side walls, center gently around the side river/compass band (0.35 bias)
+	# while staying strictly inside [0, capacity - 1] so compressed/pending walls never cross lower drawers.
+	var center_shift := maxf(0.0, (slots - active_slots) * (0.5 if is_horizontal else 0.35))
 	if is_horizontal:
-		var pitch := minf(available_size.x / slots, face_size.x * 4.0 / 3.0)
+		var pitch := minf(available_size.x / slots, face_size.x + 2.0)
 		var start := (available_size.x - pitch * slots) * 0.5
 		return Vector2(start + (float(index) + center_shift + 0.5) * pitch, available_size.y * 0.5)
 	var v_pitch := minf(available_size.y / slots, face_size.y * 4.0 / 3.0)
@@ -135,6 +146,24 @@ func sync_wall_faces() -> void:
 				wall_shadow_host.add_child(wall_continuous_shadow_rect)
 			wall_continuous_shadow_rect.texture = continuous_shadow_tex
 			wall_shadow_host.move_child(wall_continuous_shadow_rect, 0)
+		if wall_shadow_layer == null or not is_instance_valid(wall_shadow_layer):
+			wall_shadow_layer = Control.new()
+			wall_shadow_layer.name = "WallTileShadowsLayer"
+			wall_shadow_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			wall_shadow_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+			wall_shadow_host.add_child(wall_shadow_layer)
+		if wall_pedestal_layer == null or not is_instance_valid(wall_pedestal_layer):
+			wall_pedestal_layer = Control.new()
+			wall_pedestal_layer.name = "WallTilePedestalsLayer"
+			wall_pedestal_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			wall_pedestal_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+			wall_shadow_host.add_child(wall_pedestal_layer)
+		if wall_continuous_shadow_rect != null and is_instance_valid(wall_continuous_shadow_rect):
+			wall_shadow_host.move_child(wall_continuous_shadow_rect, 0)
+		wall_shadow_host.move_child(wall_shadow_layer, 1 if wall_continuous_shadow_rect != null and is_instance_valid(wall_continuous_shadow_rect) else 0)
+		wall_shadow_host.move_child(wall_pedestal_layer, wall_shadow_host.get_child_count() - 1)
+		var felt_shadow_alpha := 0.56 if high_contrast_mode else 0.76
+		var soft_shadow_alpha := 0.50 if high_contrast_mode else 0.66
 		while wall_shadow_pool.size() < visible_count:
 			var sh := TextureRect.new()
 			sh.name = "WallTileShadow_%d" % wall_shadow_pool.size()
@@ -143,8 +172,8 @@ func sync_wall_faces() -> void:
 			sh.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 			sh.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			sh.texture = shadow_tex if shadow_tex != null else pedestal_tex
-			sh.modulate = Color(1.0, 1.0, 1.0, 0.90 if using_felt_shadow else 0.72) if using_soft_shadow else Color(0.02, 0.05, 0.04, 0.46)
-			wall_shadow_host.add_child(sh)
+			sh.modulate = Color(1.0, 1.0, 1.0, felt_shadow_alpha if using_felt_shadow else soft_shadow_alpha) if using_soft_shadow else Color(0.02, 0.05, 0.04, 0.36 if high_contrast_mode else 0.46)
+			wall_shadow_layer.add_child(sh)
 			wall_shadow_pool.append(sh)
 		while wall_pedestal_pool.size() < visible_count:
 			var ped := TextureRect.new()
@@ -155,7 +184,7 @@ func sync_wall_faces() -> void:
 			ped.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			ped.texture = pedestal_tex
 			ped.modulate = Color(1.0, 1.0, 1.0, 1.0) if using_double_stack else Color(0.98, 1.0, 0.96, 1.0)
-			wall_shadow_host.add_child(ped)
+			wall_pedestal_layer.add_child(ped)
 			wall_pedestal_pool.append(ped)
 	while wall_face_pool.size() < visible_count:
 		var face := TextureRect.new()
@@ -194,32 +223,37 @@ func sync_wall_faces() -> void:
 	var ped_offset := Vector2(clampf(tile_size.x * 0.05, 0.8, 2.0), clampf(tile_size.y * 0.145, 2.4, 4.6))
 	var shadow_offset := Vector2(clampf(tile_size.x * 0.09, 1.4, 3.0), clampf(tile_size.y * 0.19, 3.2, 5.8))
 	var shadow_pad := Vector2(tile_size.x * 0.14, tile_size.y * 0.14) if using_soft_shadow else Vector2.ZERO
-	var double_extra_y := clampf(tile_size.y * (0.33 if horizontal else 0.25), 5.8 if horizontal else 4.6, 7.6 if horizontal else 5.6)
+	var double_extra_y := clampf(tile_size.y * (0.30 if horizontal else 0.25), 5.2 if horizontal else 4.4, 6.8 if horizontal else 5.4)
+	if not horizontal and capacity_count > 0 and size.y > 1.0:
+		var v_pitch_actual := minf(size.y / float(capacity_count), tile_size.y * 4.0 / 3.0)
+		double_extra_y = minf(double_extra_y, maxf(2.4, v_pitch_actual - tile_size.y - 1.5))
 	if wall_continuous_shadow_rect != null and is_instance_valid(wall_continuous_shadow_rect):
 		if visible_count >= 2:
 			var first_c := face_center_for_layout(0, capacity_count, horizontal, size, tile_size, visible_count)
 			var last_c := face_center_for_layout(visible_count - 1, capacity_count, horizontal, size, tile_size, visible_count)
 			wall_continuous_shadow_rect.visible = true
 			if horizontal:
-				var span_w := absf(last_c.x - first_c.x) + tile_size.x * 1.48
-				var band_h := tile_size.y + double_extra_y + 11.0
+				var span_w := absf(last_c.x - first_c.x) + tile_size.x * 1.38
+				var band_h := tile_size.y + double_extra_y + 5.0
 				var mid_x := (first_c.x + last_c.x) * 0.5
 				wall_continuous_shadow_rect.rotation = 0.0
-				wall_continuous_shadow_rect.size = Vector2(span_w, band_h)
+				wall_continuous_shadow_rect.size = Vector2(roundf(span_w), roundf(band_h))
 				wall_continuous_shadow_rect.pivot_offset = wall_continuous_shadow_rect.size * 0.5
-				wall_continuous_shadow_rect.position = Vector2(mid_x - span_w * 0.5 + 1.5, first_c.y - tile_size.y * 0.26)
-				wall_continuous_shadow_rect.modulate = Color(1.0, 1.0, 1.0, 0.72)
+				wall_continuous_shadow_rect.position = Vector2(roundf(mid_x - span_w * 0.5 + 1.0), roundf(first_c.y - tile_size.y * 0.5 - 0.5))
+				wall_continuous_shadow_rect.modulate = Color(1.0, 1.0, 1.0, 0.42 if high_contrast_mode else 0.58)
 			else:
-				var span_h := absf(last_c.y - first_c.y) + tile_size.y + double_extra_y + 10.0
-				var band_w := tile_size.x + 16.0
-				var mid_y := (first_c.y + last_c.y) * 0.5 + double_extra_y * 0.40
+				var span_h := absf(last_c.y - first_c.y) + tile_size.y + double_extra_y + 8.0
+				var band_w := tile_size.x + 12.0
+				var mid_y := (first_c.y + last_c.y) * 0.5 + double_extra_y * 0.35
 				wall_continuous_shadow_rect.rotation = PI * 0.5
-				wall_continuous_shadow_rect.size = Vector2(span_h, band_w)
+				wall_continuous_shadow_rect.size = Vector2(roundf(span_h), roundf(band_w))
 				wall_continuous_shadow_rect.pivot_offset = wall_continuous_shadow_rect.size * 0.5
-				wall_continuous_shadow_rect.position = Vector2(first_c.x - span_h * 0.5 + 2.0, mid_y - band_w * 0.5)
-				wall_continuous_shadow_rect.modulate = Color(1.0, 1.0, 1.0, 0.64)
+				wall_continuous_shadow_rect.position = Vector2(roundf(first_c.x - span_h * 0.5 + 1.5), roundf(mid_y - band_w * 0.5))
+				wall_continuous_shadow_rect.modulate = Color(1.0, 1.0, 1.0, 0.38 if high_contrast_mode else 0.52)
 		else:
 			wall_continuous_shadow_rect.visible = false
+	var active_felt_shadow_alpha := 0.56 if high_contrast_mode else 0.76
+	var active_soft_shadow_alpha := 0.50 if high_contrast_mode else 0.66
 	for index in range(wall_face_pool.size()):
 		var face := wall_face_pool[index]
 		face.visible = index < visible_count
@@ -228,12 +262,12 @@ func sync_wall_faces() -> void:
 		if index < wall_pedestal_pool.size():
 			wall_pedestal_pool[index].visible = face.visible
 		if index < wall_sheen_pool.size():
-			wall_sheen_pool[index].visible = face.visible and top_sheen_tex != null
+			wall_sheen_pool[index].visible = face.visible and top_sheen_tex != null and not high_contrast_mode
 		if not face.visible:
 			continue
-		# Center remaining stacks along the wall track around the table compass.
+		# Center remaining stacks along the wall track around the table compass and pixel-snap faces.
 		var center := face_center_for_layout(index, capacity_count, horizontal, size, tile_size, visible_count)
-		var base_pos := center - tile_size * 0.5
+		var base_pos := Vector2(roundf(center.x - tile_size.x * 0.5), roundf(center.y - tile_size.y * 0.5))
 		if face.texture != back:
 			face.texture = back
 		if face.material != corner_mat:
@@ -250,7 +284,7 @@ func sync_wall_faces() -> void:
 			var sh := wall_shadow_pool[index]
 			sh.texture = shadow_tex if shadow_tex != null else pedestal_tex
 			sh.stretch_mode = TextureRect.STRETCH_SCALE if using_felt_shadow else TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			sh.modulate = Color(1.0, 1.0, 1.0, 0.90 if using_felt_shadow else 0.72) if using_soft_shadow else Color(0.02, 0.05, 0.04, 0.46)
+			sh.modulate = Color(1.0, 1.0, 1.0, active_felt_shadow_alpha if using_felt_shadow else active_soft_shadow_alpha) if using_soft_shadow else Color(0.02, 0.05, 0.04, 0.36 if high_contrast_mode else 0.46)
 			if using_felt_shadow:
 				var body_w := ped_size.x
 				var body_h := ped_size.y

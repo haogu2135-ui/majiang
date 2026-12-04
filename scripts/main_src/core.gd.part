@@ -436,6 +436,7 @@ func update_online_action_live_state(now_msec: int) -> void:
 		request_game_render()
 	elif mode == "online_lobby":
 		refresh_online_feedback_art()
+		refresh_online_lobby_state()
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_RESUMED or what == NOTIFICATION_WM_WINDOW_FOCUS_IN:
@@ -1334,7 +1335,7 @@ func add_coins(amount: int) -> bool:
 		return false
 	# 铜钱变化toast提示
 	if amount > 0 and mode == "menu":
-		show_toast("💰 +%d 铜钱" % amount)
+		show_toast("获得 +%d 铜钱" % amount)
 	return true
 
 func add_gems(amount: int) -> bool:
@@ -1343,7 +1344,7 @@ func add_gems(amount: int) -> bool:
 	if not commit_economy_change({"gems": amount}, {}, "reward"):
 		return false
 	if amount > 0 and mode == "menu":
-		show_toast("💎 +%d 玉符" % amount)
+		show_toast("获得 +%d 玉符" % amount)
 	return true
 
 
@@ -1671,7 +1672,10 @@ func poll_online(now_msec: int = -1) -> void:
 			online_reconnect_attempts = 0
 			online_next_reconnect_msec = 0
 			telemetry_record_event("online_connection", {"result": "connected"})
-			set_online_feedback("已连接服务器，可建房或入房。", false)
+			if mode == "online_game" and online_resume_pending:
+				set_online_feedback("已重新连接服务器，正在恢复牌局。", false)
+			else:
+				set_online_feedback("已连接服务器，可建房或入房。", false)
 			if not sent_hello:
 				sent_hello = true
 				send_online({"type": "hello", "name": online_name_input()})
@@ -2372,7 +2376,12 @@ func update_chat_send_cooldown(now_msec: int = -1) -> void:
 		cooldown_label.set_meta("cooldown_active", cooling)
 		cooldown_label.set_meta("cooldown_remaining_msec", remaining_msec)
 		cooldown_label.set_meta("chat_send_state", "cooldown" if cooling else "ready")
-		fit_label_font_size(cooldown_label, maxf(120.0, effective_viewport_size().x * (0.240 if ui_is_compact() else 0.360)), 9, 8)
+		var cooldown_vp := effective_viewport_size()
+		var cooldown_compact := bool(chat_message_panel.get_meta("compact_chat", false)) if (chat_message_panel != null and is_instance_valid(chat_message_panel)) else ui_is_compact()
+		var cooldown_pref_sz: int = (12 if large_text_enabled else 10) if cooldown_compact else guofeng_modal_font_size(12, cooldown_vp, 1.18)
+		var cooldown_min_sz: int = 8 if cooldown_compact else 11
+		var cooldown_lane_w: float = cooldown_label.size.x if cooldown_label.size.x > 24.0 else maxf(68.0 if cooldown_compact else 120.0, cooldown_vp.x * (0.140 if cooldown_compact else 0.220))
+		fit_label_font_size(cooldown_label, cooldown_lane_w, cooldown_pref_sz, cooldown_min_sz)
 		mark_ui_optimization(cooldown_label, "F-617")
 	for button in [send_button] + quick_buttons:
 		if button == null or not is_instance_valid(button):
@@ -10295,7 +10304,7 @@ func toast_is_reward_text(text: String) -> bool:
 	return text.find("任务完成") >= 0 or text.find("购买成功") >= 0 or text.find("成就") >= 0 or text.find("铜钱") >= 0 or text.find("玉符") >= 0 or text.find("+") >= 0
 
 func toast_is_chat_send_text(text: String) -> bool:
-	return text.begins_with("已发送:")
+	return text.begins_with("已发送：") or text.begins_with("已发送:")
 
 
 func toast_item_effect_strength(item_id: String) -> float:
@@ -10342,17 +10351,21 @@ func shop_item_identity_text(item_id: String) -> String:
 
 func toast_icon_name(text: String) -> String:
 	if text.find("成就") >= 0:
-		return "sparkles"
+		return "trophy"
 	if toast_is_chat_send_text(text):
-		return "message-check"
+		return "check"
+	if text.find("不足") >= 0 or text.find("还差") >= 0 or text.find("失败") >= 0 or text.find("超时") >= 0 or text.find("拒绝") >= 0 or text.find("断开") >= 0 or text.find("异常") >= 0 or text.find("未完成") >= 0 or text.find("损坏") >= 0:
+		return "alert-triangle"
 	if toast_item_key_for_text(text) != "":
 		return "gift"
-	if text.find("成功") >= 0 or text.find("完成") >= 0:
+	if text.find("铜钱") >= 0 and (text.find("+") >= 0 or text.find("获得") >= 0):
+		return "coin"
+	if text.find("玉符") >= 0 and (text.find("+") >= 0 or text.find("获得") >= 0):
+		return "diamond"
+	if text.find("成功") >= 0 or text.find("完成") >= 0 or text.find("已领取") >= 0:
 		return "sparkles"
-	if text.find("不足") >= 0 or text.find("失败") >= 0:
-		return "triangle-alert"
 	if text.find("更新") >= 0 or text.find("下载") >= 0:
-		return "download"
+		return "refresh-cw"
 	return "info"
 
 
@@ -11689,6 +11702,11 @@ func send_quick_chat(message: String) -> void:
 	if is_instance_valid(chat_input):
 		chat_input.clear()
 	if chat_panel_open:
+		if chat_message_panel != null and is_instance_valid(chat_message_panel):
+			var sent_preview := chat_message_panel.find_child("ChatPanelLatestPreview", true, false) as Control
+			var sent_body := chat_message_panel.find_child("ChatPanelBodyScroll", true, false) as ScrollContainer
+			if sent_preview != null and sent_preview.visible and sent_body != null:
+				sent_body.scroll_vertical = 0
 		refresh_chat_panel()
 
 
@@ -11843,7 +11861,7 @@ func flush_chat_panel_message_refresh(expected_revision: int) -> void:
 		chat_text = "等待房间消息"
 	var chat_display_lines: Array[String] = []
 	for message_index in range(chat_messages.size()):
-		chat_display_lines.append("• %02d  %s" % [message_index + 1, str(chat_messages[message_index])])
+		chat_display_lines.append(str(chat_messages[message_index]))
 	var display_text: String = "\n".join(chat_display_lines)
 	message_label.text = display_text
 	message_label.tooltip_text = chat_text
@@ -11851,6 +11869,12 @@ func flush_chat_panel_message_refresh(expected_revision: int) -> void:
 	var vp_refresh := effective_viewport_size()
 	var is_wide_refresh := not is_compact_refresh and vp_refresh.x >= 1600.0 and vp_refresh.y >= 900.0
 	call_deferred("_sync_chat_message_bubbles", message_label, is_compact_refresh, is_wide_refresh)
+	var count_badge := chat_message_panel.find_child("ChatPanelCountBadge", true, false) as Control
+	if count_badge != null:
+		var count_badge_text := "%d条" % mini(99, chat_messages.size())
+		for badge_child in count_badge.get_children():
+			if badge_child is Label:
+				(badge_child as Label).text = count_badge_text
 	var latest_preview := chat_message_panel.find_child("ChatPanelLatestPreview", true, false) as Label
 	if latest_preview != null:
 		latest_preview.text = str(chat_messages.back()) if not chat_messages.is_empty() else "等待房间消息"
@@ -11950,7 +11974,11 @@ func refresh_chat_message_range_status() -> void:
 	var scrollbar := scroll.get_v_scroll_bar()
 	var max_scroll := maxf(0.0, scrollbar.max_value - scrollbar.page) if scrollbar != null else 0.0
 	var at_latest := max_scroll <= 0.5 or float(scroll.scroll_vertical) >= max_scroll - 1.0
-	status.text = "实时同步 · 最新" if max_scroll <= 0.5 else ("共%d条 · %s" % [total, "最新" if at_latest else "历史"])
+	var compact_range_slot: bool = chat_message_panel != null and is_instance_valid(chat_message_panel) and bool(chat_message_panel.get_meta("compact_chat", false)) and chat_message_panel.size.x > 1.0 and chat_message_panel.size.x < 220.0
+	if compact_range_slot:
+		status.text = "最新" if at_latest else "历史"
+	else:
+		status.text = "实时同步 · 最新" if max_scroll <= 0.5 else ("共%d条 · %s" % [total, "最新" if at_latest else "历史"])
 	status.tooltip_text = "共%d条消息%s" % [total, "；已到最新" if at_latest else "；可向下滚动到最新"]
 	set_ui_full_text(status, status.tooltip_text, "聊天消息范围")
 	status.set_meta("chat_total_message_count", total)
@@ -12129,19 +12157,10 @@ func scroll_table_log_archive_to_end(expected_scroll_id: int = 0, settle_frames:
 func animate_chat_send_panel_feedback(feedback: Control) -> void:
 	if feedback == null or not is_instance_valid(feedback):
 		return
-	var fill := feedback.find_child("ChatSendPanelFill", true, false) as Control
-	var gate := feedback.find_child("ChatSendPanelGate", true, false) as Control
-	if not fx_enabled_effective() or fill == null or gate == null:
-		feedback.modulate.a = 0.92
-		return
+	# Keep the legacy feedback subtree mounted for scene-contract checks without
+	# painting fixed-rect overlays across the scrollable compose lane.
+	feedback.visible = false
 	feedback.modulate.a = 0.0
-	var tw := create_screen_tween_for_owner(feedback)
-	tw.set_parallel(true)
-	tw.tween_property(feedback, "modulate:a", 1.0, 0.08).from(0.0)
-	tw.tween_property(fill, "anchor_right", 1.0, 0.20).from(0.080).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
-	tw.tween_property(gate, "scale", Vector2(1.10, 1.10), 0.14).from(Vector2(0.88, 0.88)).set_ease(Tween.EASE_OUT)
-	tw.set_parallel(false)
-	tw.tween_property(feedback, "modulate:a", 0.0, 0.24).from(1.0).set_delay(0.16)
 
 
 func play_chat_send_panel_feedback(message: String = "") -> Control:

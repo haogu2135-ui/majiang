@@ -4920,18 +4920,18 @@ func request_shop_currency_exchange() -> void:
 	var coins_needed := SHOP_EXCHANGE_COINS - int(currency.get("coins", 0))
 	if coins_needed > 0:
 		shop_exchange_confirm_until_msec = 0
-		show_toast("还差 %d 铜钱。完成对局、签到或每日任务可获得铜钱。" % coins_needed, 3200, "shop_currency_hint")
+		show_toast("还差 %d 铜钱，对局、签到或每日任务可得。" % coins_needed, 3200, "shop_currency_hint")
 		return
 	if Time.get_ticks_msec() >= shop_exchange_confirm_until_msec:
 		shop_exchange_confirm_until_msec = Time.get_ticks_msec() + 5000
 		_show_shop_screen_impl()
-		show_toast("将消耗500铜钱获得5玉符，请在5秒内再次点击确认兑换。", 3000, "shop_currency_hint")
+		show_toast("将消耗%d铜钱获得%d玉符，请在5秒内再次点击确认兑换。" % [SHOP_EXCHANGE_COINS, SHOP_EXCHANGE_GEMS], 3000, "shop_currency_hint")
 		return
 	# Consume confirmation before the write, including repeated native input.
 	shop_exchange_confirm_until_msec = 0
 	var exchanged := exchange_coins_for_gems()
 	_show_shop_screen_impl()
-	show_toast("兑换成功：+5玉符" if exchanged else "兑换未完成，铜钱未扣除，请重试。", 2400, "shop_currency_hint")
+	show_toast(("兑换成功：+%d玉符" % SHOP_EXCHANGE_GEMS) if exchanged else "兑换未完成，铜钱未扣除，请重试。", 2400, "shop_currency_hint")
 
 
 func _show_shop_screen_impl() -> void:
@@ -5410,7 +5410,7 @@ func _show_shop_screen_impl() -> void:
 				name_label.anchor_right = minf(0.450, inline_id_left - 0.004)
 			apply_rect(identity_label, rect_full(inline_id_left, 0.105, minf(0.605, inline_id_left + 0.145), 0.465))
 			identity_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-			identity_label.add_theme_color_override("font_color", Color(0.22, 0.34, 0.28))
+			identity_label.add_theme_color_override("font_color", Color(0.06, 0.16, 0.11) if high_contrast_enabled else Color(0.22, 0.34, 0.28))
 			identity_label.set_meta("preserve_semantic_color", true)
 		set_ui_full_text(identity_label, identity_text, "商品分类：" + shop_item_identity_text(item_id))
 		mark_ui_optimization(identity_label, "F-554")
@@ -5479,6 +5479,9 @@ func _show_shop_screen_impl() -> void:
 			else:
 				count_label.set_meta("preserve_semantic_color", true)
 				count_label.add_theme_color_override("font_color", Color(0.24, 0.18, 0.10))
+		else:
+			count_label.set_meta("preserve_semantic_color", true)
+			count_label.add_theme_color_override("font_color", Color(0.03, 0.24, 0.11) if count > 0 else Color(0.18, 0.13, 0.08))
 		set_ui_full_text(count_label, "本地持有%d件；商店可购买，不代表商品缺货" % count, "本地道具库存")
 
 		# 购买按钮 - 增强样式
@@ -5578,10 +5581,11 @@ func _show_shop_screen_impl() -> void:
 		mark_ui_optimization(buy_hit_host, "F-556")
 
 		# 按钮内容 - 单一 CTA，价格节点保留为逻辑/测试锚点
-		var command_color := Color(0.99, 0.96, 0.84) if can_afford else Color(0.42, 0.15, 0.11, 1.0)
-		var buy_icon_color := Color(0.48, 0.88, 0.68) if can_afford else Color(0.44, 0.18, 0.14, 0.92)
+		var command_color := Color(0.99, 0.96, 0.84) if can_afford else (Color(0.32, 0.06, 0.05, 1.0) if high_contrast_enabled else Color(0.42, 0.15, 0.11, 1.0))
+		var buy_icon_color := Color(0.48, 0.88, 0.68) if can_afford else (Color(0.36, 0.08, 0.06, 0.96) if high_contrast_enabled else Color(0.44, 0.18, 0.14, 0.92))
 		var compact_centered_cta := not shop_wide_layout and not large_text_enabled
-		var buy_icon_rect: Rect2 = rect_full(0.245, 0.290, 0.340, 0.710) if shop_wide_layout else (rect_full(0.145, 0.290, 0.245, 0.710) if compact_centered_cta else rect_full(0.060, 0.290, 0.175, 0.710))
+		var wide_single_col_cta := not shop_wide_layout and shop_viewport_size.x >= 1600.0
+		var buy_icon_rect: Rect2 = rect_full(0.245, 0.290, 0.340, 0.710) if shop_wide_layout else (rect_full(0.145, 0.270, 0.250, 0.730) if (compact_centered_cta or wide_single_col_cta) else rect_full(0.085, 0.290, 0.195, 0.710))
 		var buy_icon: Control = null
 		if optional_gpt_illustration_texture("icon_jade_token_gpt") != null:
 			buy_icon = add_optional_gpt_illustration_texture(buy_btn, "icon_jade_token_gpt", buy_icon_rect, 1.0, true)
@@ -5592,12 +5596,14 @@ func _show_shop_screen_impl() -> void:
 					buy_icon.self_modulate = Color(0.84, 0.88, 0.82, 0.72)
 		else:
 			buy_icon = add_lucide_icon(buy_btn, "diamond", buy_icon_rect, buy_icon_color)
-		add_shop_focus_marker(buy_btn, buy_hit_host, buy_icon, rect_full(0.040, 0.12, 0.160, 0.88))
+		# Keep buy_icon visible when focused by placing the text focus marker in its own left gutter.
+		var buy_focus_marker_rect := rect_full(0.030, 0.12, 0.115, 0.88) if (shop_wide_layout or compact_centered_cta or wide_single_col_cta) else rect_full(0.015, 0.12, 0.080, 0.88)
+		add_shop_focus_marker(buy_btn, buy_hit_host, null, buy_focus_marker_rect)
 		var command_label = make_label(buy_btn, "%s" % ("购买 %d玉符" % cost if can_afford else "%d玉·差%d玉" % [cost, maxi(0, cost - int(currency.get("gems", 0)))]), commercial_ui_font_size(15, 3), command_color, true)
 		command_label.add_theme_color_override("font_color", command_color)
 		command_label.set_meta("preserve_semantic_color", true)
 		command_label.name = "ShopBuyButtonCommand_%s" % item_id
-		apply_rect(command_label, rect_full(0.355, 0.220, 0.940, 0.780) if shop_wide_layout else (rect_full(0.265, 0.220, 0.935, 0.780) if compact_centered_cta else rect_full(0.205, 0.220, 0.975, 0.780)))
+		apply_rect(command_label, rect_full(0.355, 0.220, 0.940, 0.780) if shop_wide_layout else (rect_full(0.270, 0.200, 0.945, 0.800) if (compact_centered_cta or wide_single_col_cta) else rect_full(0.215, 0.220, 0.975, 0.780)))
 		command_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		command_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		# The CTA occupies only the inner text lane of a narrow purchase target.
@@ -5717,7 +5723,7 @@ func _show_shop_screen_impl() -> void:
 	var current_coins_amount := maxi(0, int(currency.get("coins", 0)))
 	var exchange_coins_needed := maxi(0, SHOP_EXCHANGE_COINS - current_coins_amount)
 	var exchange_ratio := clampf(float(current_coins_amount) / float(maxi(1, SHOP_EXCHANGE_COINS)), 0.0, 1.0)
-	var exchange_meter_host := make_layout_host(rect_full(0.155, 0.060, 0.610, 0.375))
+	var exchange_meter_host := make_layout_host(rect_full(0.155, 0.045, 0.595, 0.375))
 	exchange_meter_host.name = "ShopExchangeMeterHost"
 	exchange_meter_host.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	shop_footer.add_child(exchange_meter_host)
@@ -5754,19 +5760,19 @@ func _show_shop_screen_impl() -> void:
 	var display_exchange_rate := "%d 铜钱可兑换 %d 玉符" % [SHOP_EXCHANGE_COINS, SHOP_EXCHANGE_GEMS]
 	var footer_body_text := display_exchange_rate + "。"
 	if affordable_items <= 0:
-		footer_body_text += " 最便宜的道具还差 %d 玉符。" % maxi(0, min_cost - int(currency.get("gems", 0)))
+		footer_body_text += "最便宜的道具还差 %d 玉符。" % maxi(0, min_cost - int(currency.get("gems", 0)))
 	if not economy_transactions.is_empty():
-		footer_body_text += " " + latest_economy_transaction_text() + "。"
+		footer_body_text += latest_economy_transaction_text() + "。"
 	var footer_body = make_label(shop_footer, footer_body_text, commercial_ui_font_size(13, 3), shop_ink, false)
 	footer_body.name = "ShopCabinetFooterBody"
 	footer_body.set_meta("economy_transaction_count", economy_transactions.size())
 	footer_body.set_meta("latest_economy_transaction", latest_economy_transaction_text())
-	apply_rect(footer_body, rect_full(0.000, 0.430, 0.600, 0.960))
+	apply_rect(footer_body, rect_full(0.000, 0.425, 0.595, 0.940))
 	footer_body.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	configure_wrapped_label(footer_body, 0.0, 0.0, 2.0)
 	footer_body.set_meta("compact_fit_policy", "wrap_complete_copy_before_inventory_badges")
 	var inventory_text := "还差 %d 铜钱" % exchange_coins_needed if exchange_coins_needed > 0 else "库存 %d 件" % total_inventory
-	var inventory_color := Color(0.58, 0.15, 0.12) if exchange_coins_needed > 0 else shop_ink
+	var inventory_color := (Color(0.46, 0.06, 0.05) if high_contrast_enabled else Color(0.58, 0.15, 0.12)) if exchange_coins_needed > 0 else shop_ink
 	var footer_inventory := make_label(shop_footer, inventory_text, commercial_ui_font_size(13, 3), inventory_color, true)
 	footer_inventory.name = "ShopCabinetFooterInventoryBadge"
 	footer_inventory.add_theme_color_override("font_color", inventory_color)
@@ -5774,7 +5780,7 @@ func _show_shop_screen_impl() -> void:
 		footer_inventory.set_meta("preserve_semantic_color", true)
 	# Keep the upper-right footer lane available for a transient purchase notice;
 	# inventory remains a stable lower-right fact beside the CTA.
-	apply_rect(footer_inventory, rect_full(0.610, 0.440 if not shop_wide_layout else 0.415, 0.805, 0.915))
+	apply_rect(footer_inventory, rect_full(0.605, 0.470 if not shop_wide_layout else 0.455, 0.805, 0.990 if not shop_wide_layout else 0.955))
 	footer_inventory.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	footer_inventory.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	footer_inventory.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -5808,7 +5814,7 @@ func _show_shop_screen_impl() -> void:
 	footer_state.set_meta("currency_balance", int(currency.get("gems", 0)))
 	footer_state.set_meta("currency_gap_gems", maxi(0, min_cost - int(currency.get("gems", 0))))
 	footer_state.set_meta("native_target_contract", "44px_currency_recovery_cta")
-	apply_rect(footer_state, rect_full(0.820, 0.380 if not shop_wide_layout else 0.415, 1.000, 0.905 if not shop_wide_layout else 0.915))
+	apply_rect(footer_state, rect_full(0.820, 0.470 if not shop_wide_layout else 0.455, 1.000, 0.990 if not shop_wide_layout else 0.955))
 	footer_state.set_meta("affordable_items", affordable_items)
 	footer_state.set_meta("total_inventory", total_inventory)
 	footer_state.set_meta("shop_state", "has_affordable" if affordable_items > 0 else "insufficient_gems")
@@ -7413,8 +7419,9 @@ func layout_chat_reading_lanes(panel: Control, title: Label, message_range: Labe
 	var chat_vp := effective_viewport_size()
 	var wide_chat: bool = not compact and chat_vp.x >= 1600.0 and chat_vp.y >= 900.0
 	var compact_tight: bool = compact and (panel.size.y < 185.0 or panel.size.x < 250.0 or large_text_enabled)
-	var edge_x: float = (10.0 if compact_tight else 14.0) if compact else (26.0 if wide_chat else 22.0)
-	var edge_top: float = (6.0 if compact_tight else 12.0) if compact else (20.0 if wide_chat else 16.0)
+	var compact_noncompact: bool = not compact and chat_vp.y <= 580.0
+	var edge_x: float = (10.0 if compact_tight else 14.0) if compact else (26.0 if wide_chat else (18.0 if compact_noncompact else 22.0))
+	var edge_top: float = (4.0 if compact_tight else 12.0) if compact else (20.0 if wide_chat else (10.0 if compact_noncompact else 16.0))
 	var btn_gap: float = (4.0 if compact_tight else 6.0) if compact else (12.0 if wide_chat else 10.0)
 	var target: float = float(UI_MIN_TOUCH_TARGET) if compact else (50.0 if wide_chat else float(UI_MIN_TOUCH_TARGET))
 	var close_w: float = target if compact else (78.0 if wide_chat else 64.0)
@@ -7422,23 +7429,24 @@ func layout_chat_reading_lanes(panel: Control, title: Label, message_range: Labe
 	var history_left: float = close_left - btn_gap - target if history != null else close_left
 	var title_height: float = title.get_minimum_size().y
 	var range_height: float = message_range.get_minimum_size().y
-	var title_gap: float = 3.0 if compact else (5.0 if wide_chat else 4.0)
+	var title_gap: float = (2.0 if compact_tight else 3.0) if compact else (5.0 if wide_chat else (3.0 if compact_noncompact else 4.0))
 	var header_height: float = maxf(target, title_height + title_gap + range_height)
+	var title_left: float = edge_x + (2.0 if compact_tight else 0.0)
 	apply_rect(title, rect_full(0.0, 0.0, 0.0, 0.0))
-	title.position = Vector2(edge_x, edge_top)
-	title.size = Vector2(maxf(1.0, history_left - edge_x - 4.0), title_height)
+	title.position = Vector2(title_left, edge_top)
+	title.size = Vector2(maxf(1.0, history_left - title_left - 4.0), title_height)
 	apply_rect(message_range, rect_full(0.0, 0.0, 0.0, 0.0))
-	message_range.position = Vector2(edge_x, edge_top + title_height + title_gap)
-	message_range.size = Vector2(maxf(1.0, history_left - edge_x - 4.0), range_height)
+	message_range.position = Vector2(title_left, edge_top + title_height + title_gap)
+	message_range.size = Vector2(maxf(1.0, history_left - title_left - 4.0), range_height)
 	var decorative_header := panel.find_child("ChatPanelHeader", true, false) as Control
 	var count_badge := panel.find_child("ChatPanelCountBadge", true, false) as Control
 	if count_badge != null:
 		var title_width: float = title.get_theme_font("font").get_string_size(title.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, title.get_theme_font_size("font_size")).x
 		count_badge.reparent(panel, false)
 		apply_rect(count_badge, rect_full(0.0, 0.0, 0.0, 0.0))
-		var badge_gap: float = 6.0 if compact else (10.0 if wide_chat else 8.0)
-		var badge_x: float = edge_x + title_width + badge_gap
-		var max_badge_w: float = maxf(28.0, history_left - badge_x - 6.0)
+		var badge_gap: float = (4.0 if compact_tight else 6.0) if compact else (10.0 if wide_chat else 8.0)
+		var badge_x: float = title_left + title_width + badge_gap
+		var max_badge_w: float = maxf(28.0, history_left - badge_x - 4.0)
 		var badge_w: float = minf(clampf(float(str(chat_messages.size()).length() * 9 + 24), 36.0, 56.0 if wide_chat else 48.0), max_badge_w)
 		var badge_h: float = maxf(20.0, minf(title_height + 2.0, 26.0 if wide_chat else 22.0))
 		count_badge.position = Vector2(badge_x, edge_top + maxf(0.0, (title_height - badge_h) * 0.5))
@@ -7501,18 +7509,18 @@ func layout_chat_reading_lanes(panel: Control, title: Label, message_range: Labe
 			chat_divider.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			chat_divider.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 			chat_divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			chat_divider.position = Vector2(edge_x, edge_top + effective_header_h + (8.0 if wide_chat else 6.0))
-			chat_divider.size = Vector2(maxf(40.0, panel.size.x - edge_x * 2.0), 10.0)
+			chat_divider.position = Vector2(edge_x, edge_top + effective_header_h + (8.0 if wide_chat else (3.0 if compact_noncompact else 6.0)))
+			chat_divider.size = Vector2(maxf(40.0, panel.size.x - edge_x * 2.0), 8.0 if compact_noncompact else 10.0)
 			chat_divider.modulate = Color(1.0, 1.0, 1.0, 0.90)
 			panel.add_child(chat_divider)
-			header_divider_gap = 20.0 if wide_chat else 16.0
+			header_divider_gap = 20.0 if wide_chat else (11.0 if compact_noncompact else 16.0)
 		else:
 			var chat_divider := make_brush_stroke_divider(panel, rect_full(0.0, 0.0, 0.0, 0.0))
 			if chat_divider != null:
-				chat_divider.position = Vector2(edge_x, edge_top + effective_header_h + 7.0)
+				chat_divider.position = Vector2(edge_x, edge_top + effective_header_h + (4.0 if compact_noncompact else 7.0))
 				chat_divider.size = Vector2(maxf(40.0, panel.size.x - edge_x * 2.0), 6.0)
 				chat_divider.modulate = Color(0.74, 0.64, 0.40, 0.70)
-				header_divider_gap = 16.0
+				header_divider_gap = 11.0 if compact_noncompact else 16.0
 	var body := ScrollContainer.new()
 	body.name = "ChatPanelBodyScroll"
 	configure_scroll_container(body, "上下滚动查看消息、快捷消息和完整发送区")
@@ -7520,8 +7528,8 @@ func layout_chat_reading_lanes(panel: Control, title: Label, message_range: Labe
 	body.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	body.follow_focus = true
 	apply_rect(body, rect_full(0.0, 0.0, 1.0, 1.0))
-	var body_top_gap: float = (2.0 if compact_tight else 4.0) if compact else (4.0 + header_divider_gap)
-	var body_bottom_gap: float = (4.0 if compact_tight else 12.0) if compact else (22.0 if wide_chat else 18.0)
+	var body_top_gap: float = (1.0 if compact_tight else 4.0) if compact else ((2.0 if compact_noncompact else 4.0) + header_divider_gap)
+	var body_bottom_gap: float = (2.0 if compact_tight else 12.0) if compact else (22.0 if wide_chat else (10.0 if compact_noncompact else 18.0))
 	body.offset_left = edge_x
 	body.offset_right = -edge_x
 	body.offset_top = edge_top + effective_header_h + body_top_gap
@@ -7535,7 +7543,7 @@ func layout_chat_reading_lanes(panel: Control, title: Label, message_range: Labe
 	content.name = "ChatPanelBodyContent"
 	configure_passive_container(content)
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var lane_sep: int = (2 if compact_tight else 3) if compact else (8 if wide_chat else 6)
+	var lane_sep: int = (1 if compact_tight else 3) if compact else (8 if wide_chat else (4 if compact_noncompact else 6))
 	content.add_theme_constant_override("separation", lane_sep)
 	body.add_child(content)
 	for control in [custom_title, messages, quick_title, quick_actions]:
@@ -7612,10 +7620,10 @@ func layout_chat_reading_lanes(panel: Control, title: Label, message_range: Labe
 		latest_box.texture_margin_right = 10.0
 		latest_box.texture_margin_top = 6.0
 		latest_box.texture_margin_bottom = 6.0
-		latest_box.content_margin_left = 14.0
-		latest_box.content_margin_right = 14.0
-		latest_box.content_margin_top = 4.0
-		latest_box.content_margin_bottom = 4.0
+		latest_box.content_margin_left = 10.0 if compact_tight else 14.0
+		latest_box.content_margin_right = 10.0 if compact_tight else 14.0
+		latest_box.content_margin_top = 1.0 if compact_tight else 4.0
+		latest_box.content_margin_bottom = 1.0 if compact_tight else 4.0
 		latest_box.modulate_color = Color(0.99, 0.97, 0.92, 0.96)
 		latest.add_theme_stylebox_override("normal", latest_box)
 	var input_row := HBoxContainer.new()
@@ -7676,11 +7684,11 @@ func layout_chat_reading_lanes(panel: Control, title: Label, message_range: Labe
 	content.add_child(fold_gap)
 	var quick_rule: TextureRect = null
 	var quick_rule_h: float = 0.0
-	var quick_rule_tex: Texture2D = guofeng_overall_section_rule_gold_texture() if not high_contrast_enabled else null
+	var quick_rule_tex: Texture2D = guofeng_overall_section_rule_gold_texture() if (not high_contrast_enabled and not compact_noncompact) else null
 	var quick_block_h: float = quick_title.get_minimum_size().y + float(lane_sep) + maxf(target, quick_actions.get_combined_minimum_size().y)
 	var natural_rule_h: float = (6.0 + float(lane_sep)) if quick_rule_tex != null else 0.0
 	var reserved_below_msgs: float = natural_rule_h + quick_block_h + composer_block_h + float(lane_sep) * 3.0 + 4.0
-	if natural_noncompact_order and available_body_h - reserved_below_msgs >= 56.0:
+	if natural_noncompact_order and (available_body_h - reserved_below_msgs >= 56.0 or mode == "online_lobby"):
 		# Natural top-to-bottom reading flow: framed bubble messages -> gold rule -> quick pills -> input -> meta row.
 		latest.visible = false
 		latest.position = Vector2.ZERO
@@ -7699,7 +7707,8 @@ func layout_chat_reading_lanes(panel: Control, title: Label, message_range: Labe
 			quick_rule.modulate = Color(1.0, 1.0, 1.0, 0.84)
 			content.add_child(quick_rule)
 			quick_rule_h = 6.0 + float(lane_sep)
-		msg_lane_host.custom_minimum_size.y = clampf(available_body_h - reserved_below_msgs, 56.0, 224.0 if wide_chat else 176.0)
+		var natural_min_msg_h: float = 84.0 if mode == "online_lobby" else 56.0
+		msg_lane_host.custom_minimum_size.y = clampf(maxf(natural_min_msg_h, available_body_h - reserved_below_msgs), natural_min_msg_h, 224.0 if wide_chat else 176.0)
 		fold_gap.visible = false
 		var ordered_nodes: Array[Control] = [latest, msg_lane_host]
 		if quick_rule != null:
@@ -8028,19 +8037,22 @@ func show_chat_panel() -> void:
 		quick_row.custom_minimum_size = Vector2(0.0, 44.0)
 		quick_row.set_meta("compact_row_policy", "single_bounded_row_before_input")
 	chat_panel.add_child(quick_row)
-	var quick_h_sep: int = 8 if wide_chat_ui else (4 if compact_chat else 6)
+	var quick_h_sep: int = 8 if wide_chat_ui else (4 if compact_chat else (4 if chat_vp.y <= 580.0 else 6))
 	var quick_count: int = maxi(1, CHAT_QUICK_MESSAGES.size())
-	var quick_lane_w: float = maxf(240.0, chat_drawer_width_px - ((26.0 if wide_chat_ui else 22.0) * 2.0))
+	var quick_lane_w: float = maxf(210.0, chat_drawer_width_px - ((26.0 if wide_chat_ui else (18.0 if chat_vp.y <= 580.0 else 22.0)) * 2.0))
 	var quick_even_w: float = floorf((quick_lane_w - float(quick_h_sep * (quick_count - 1))) / float(quick_count))
+	var narrow_noncompact_quick: bool = not compact_chat and quick_lane_w < 300.0
 	for quick_index in range(CHAT_QUICK_MESSAGES.size()):
 		var quick_message := str(CHAT_QUICK_MESSAGES[quick_index])
 		var quick_button := make_small_button(quick_message, Color(0.28, 0.54, 0.48), func() -> void:
 			send_quick_chat(quick_message)
 		)
 		quick_button.name = "ChatQuickMessageButton_%d" % quick_index
-		var quick_font_size := accessibility_font_size(10) if compact_chat else guofeng_modal_font_size(12, chat_vp, 1.22)
-		var measured_quick_w := clampf(float(quick_message.length()) * float(quick_font_size) * 1.05 + (18.0 if compact_chat else (36.0 if wide_chat_ui else 28.0)), 46.0 if compact_chat else (104.0 if wide_chat_ui else 82.0), 64.0 if compact_chat else (240.0 if wide_chat_ui else 186.0))
-		var quick_width := measured_quick_w if (compact_chat or large_text_enabled) else maxf(measured_quick_w, clampf(quick_even_w, 90.0, 240.0 if wide_chat_ui else 186.0))
+		var quick_font_size := accessibility_font_size(10) if compact_chat else guofeng_modal_font_size(11 if narrow_noncompact_quick else 12, chat_vp, 1.22)
+		var measured_quick_w := clampf(float(quick_message.length()) * float(quick_font_size) * 1.05 + (18.0 if (compact_chat or narrow_noncompact_quick) else (36.0 if wide_chat_ui else 28.0)), 46.0 if compact_chat else (62.0 if narrow_noncompact_quick else (104.0 if wide_chat_ui else 82.0)), 64.0 if compact_chat else (240.0 if wide_chat_ui else 186.0))
+		var quick_width := measured_quick_w if (compact_chat or large_text_enabled) else (minf(quick_even_w, measured_quick_w) if narrow_noncompact_quick else maxf(measured_quick_w, clampf(quick_even_w, 90.0, 240.0 if wide_chat_ui else 186.0)))
+		if narrow_noncompact_quick and not large_text_enabled:
+			quick_width = clampf(quick_even_w, 60.0, 96.0)
 		quick_button.custom_minimum_size = Vector2(quick_width, UI_MIN_TOUCH_TARGET if compact_chat else (50 if wide_chat_ui else 44))
 		quick_button.add_theme_font_size_override("font_size", quick_font_size)
 		quick_button.clip_text = true
@@ -8176,7 +8188,7 @@ func show_chat_panel() -> void:
 		chat_input.text = table_log_chat_draft
 		table_log_chat_restore_pending = false
 		table_log_chat_draft = ""
-		sync_chat_input_margins.call(chat_input.text)
+		chat_input.text_changed.emit(chat_input.text)
 	var redraw_state := chat_panel_redraw_state.duplicate(true)
 	chat_panel_redraw_state.clear()
 	if str(redraw_state.get("context", "")) == chat_panel_context_signature():
@@ -12105,11 +12117,13 @@ func show_toast(text: String, duration_msec: int = TOAST_DEFAULT_DURATION_MSEC, 
 	var toast_msg_size: int = guofeng_modal_font_size(16, toast_vp, 1.16)
 	var toast_pending_size: int = guofeng_modal_font_size(12, toast_vp, 1.16)
 	var sem_icon_name := toast_icon_name(safe_text)
-	var sem_icon_color := Color(0.14, 0.42, 0.28, 0.94)
-	if sem_icon_name == "alert":
-		sem_icon_color = Color(0.64, 0.16, 0.12, 0.96)
-	elif sem_icon_name == "coin" or sem_icon_name == "trophy":
-		sem_icon_color = Color(0.66, 0.46, 0.10, 0.96)
+	var sem_icon_color := Color(0.05, 0.22, 0.14, 1.0) if high_contrast_enabled else Color(0.14, 0.38, 0.28, 0.94)
+	if sem_icon_name == "alert-triangle":
+		sem_icon_color = Color(0.50, 0.06, 0.05, 1.0) if high_contrast_enabled else Color(0.62, 0.14, 0.10, 0.96)
+	elif sem_icon_name in ["coin", "diamond", "trophy", "sparkles", "gift"]:
+		sem_icon_color = Color(0.46, 0.28, 0.04, 1.0) if high_contrast_enabled else Color(0.64, 0.42, 0.08, 0.96)
+	elif sem_icon_name == "check":
+		sem_icon_color = Color(0.04, 0.30, 0.14, 1.0) if high_contrast_enabled else Color(0.10, 0.42, 0.24, 0.96)
 	var sem_icon_tex := lucide_icon_texture(sem_icon_name)
 	if sem_icon_tex != null:
 		var sem_icon := TextureRect.new()
@@ -12119,7 +12133,12 @@ func show_toast(text: String, duration_msec: int = TOAST_DEFAULT_DURATION_MSEC, 
 		sem_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		sem_icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		sem_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		sem_icon.modulate = sem_icon_color
+		var sem_tint_mat := get_shader_material("lucide_tint")
+		if sem_tint_mat != null:
+			sem_tint_mat.set_shader_parameter("icon_color", sem_icon_color)
+			sem_icon.material = sem_tint_mat
+		else:
+			sem_icon.modulate = sem_icon_color
 		sem_icon.set_anchors_preset(Control.PRESET_TOP_LEFT)
 		var init_icon_sz := 22.0 if toast_vp.x >= 1600.0 else 18.0
 		sem_icon.size = Vector2(init_icon_sz, init_icon_sz)
@@ -12234,7 +12253,7 @@ func toast_safe_rect(height: float, obstacles: Array[Control], content_width: fl
 			break
 	var desired_width := max_width
 	if content_width > 0.0:
-		desired_width = clampf(ceilf(content_width) + 48.0, 148.0, max_width)
+		desired_width = clampf(ceilf(content_width) + 60.0, 148.0, max_width)
 	if align_mode == "center":
 		preferred.x -= desired_width * 0.5
 	toast_current.set_meta("menu_safe_slot_name", slot_name)
@@ -12294,8 +12313,8 @@ func reflow_active_toast() -> void:
 	var footer := root_layer.find_child("ShopCabinetFooterPanel", true, false) as Control if shop_body != null else null
 	var inline_shop := shop_body != null and footer != null and shop_body.size.x > 1.0
 	var face := toast_current.get_node("ToastGptFacePlate") as TextureRect
+	var use_w17_toast_plaque := not high_contrast_enabled and not inline_shop and guofeng_overall_toast_scroll_plaque_texture() != null
 	if face != null:
-		var use_w17_toast_plaque := not high_contrast_enabled and not inline_shop and guofeng_overall_toast_scroll_plaque_texture() != null
 		var toast_shadow := toast_current.get_node_or_null("ToastScrollShadow") as CanvasItem
 		if toast_shadow != null:
 			toast_shadow.visible = use_w17_toast_plaque
@@ -12309,7 +12328,7 @@ func reflow_active_toast() -> void:
 		else:
 			var legacy_frame := optional_gpt_illustration_texture("guofeng_card_frame_gpt")
 			if legacy_frame != null:
-				configure_guofeng_button_slice(face, true, 104, 0.12, legacy_frame, true)
+				configure_guofeng_button_slice(face, true, 104, 0.08 if inline_shop else 0.12, legacy_frame, true)
 			face.self_modulate = Color(1.0, 0.995, 0.96) if high_contrast_enabled else Color(0.99, 0.97, 0.91)
 			var reflow_edges: NinePatchRect = face.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
 			if reflow_edges != null:
@@ -12339,16 +12358,25 @@ func reflow_active_toast() -> void:
 		var footer_rect := footer.get_global_rect()
 		# The shop footer reserves its lower-left reading copy and lower-right
 		# inventory/CTA.  Put a short-lived notice in the authored upper-right
-		# lane so the exchange meter and persistent economy facts stay visible.
+		# lane with clean horizontal clearance from the meter and vertical clearance above CTA.
 		slot = Rect2(
-			footer_rect.position.x + footer_rect.size.x * 0.600,
-			footer_rect.position.y + footer_rect.size.y * 0.025,
-			footer_rect.size.x * 0.390,
-			footer_rect.size.y * 0.375
+			footer_rect.position.x + footer_rect.size.x * 0.605,
+			footer_rect.position.y + footer_rect.size.y * 0.010,
+			footer_rect.size.x * 0.395,
+			footer_rect.size.y * 0.415
 		)
+		var inline_pref_sz: int = guofeng_modal_font_size(16, toast_reflow_vp, 1.16)
+		var inline_max_w: float = maxf(80.0, slot.size.x - 24.0 - (pending_width + 10.0 if pending_width > 0.0 else 0.0))
+		fit_label_font_size(label, inline_max_w, inline_pref_sz, 12)
+		var inline_max_h: float = maxf(16.0, slot.size.y - 4.0)
+		var cur_inline_sz: int = label.get_theme_font_size("font_size")
+		while cur_inline_sz > 11 and label.get_minimum_size().y > inline_max_h:
+			cur_inline_sz -= 1
+			label.add_theme_font_size_override("font_size", cur_inline_sz)
+		text_width = label.get_theme_font("font").get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, label.get_theme_font_size("font_size")).x
 	else:
 		slot = toast_safe_rect(height, obstacles, desired_content_width)
-	var pre_inset_x: float = 6.0 if inline_shop else 20.0
+	var pre_inset_x: float = 12.0 if inline_shop else (26.0 if use_w17_toast_plaque else 20.0)
 	var message_width := slot.size.x - pre_inset_x * 2.0 - icon_reserve - (pending_width + 10.0 if pending_width > 0.0 else 0.0)
 	var overflow := full_text.contains("\n") or text_width > message_width
 	if overflow and not inline_shop:
@@ -12373,8 +12401,8 @@ func reflow_active_toast() -> void:
 	toast_current.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	toast_current.position = slot.position - toast_container.get_global_rect().position
 	toast_current.size = slot.size
-	var inset_x: float = 6.0 if inline_shop else 20.0
-	var inset_y: float = 6.0 if inline_shop else (7.0 if compact_modal_toast else 9.0)
+	var inset_x: float = 12.0 if inline_shop else (26.0 if use_w17_toast_plaque else 20.0)
+	var inset_y: float = 2.0 if inline_shop else (7.0 if compact_modal_toast else 9.0)
 	message_width = slot.size.x - inset_x * 2.0 - icon_reserve - (pending_width + 10.0 if pending_width > 0.0 and not stacked else 0.0)
 	overflow = full_text.contains("\n") or text_width > message_width
 	detail.visible = overflow
@@ -12883,7 +12911,7 @@ func ai_difficulty_label(short: bool = false) -> String:
 func cycle_ai_difficulty_setting() -> void:
 	ai_difficulty = (clampi(ai_difficulty, AI_DIFFICULTY_EASY, AI_DIFFICULTY_HARD) + 1) % 3
 	save_settings()
-	show_toast("AI难度: %s" % ai_difficulty_label(), TOAST_DEFAULT_DURATION_MSEC, "setting_cycle_ai_difficulty_setting")
+	show_toast("AI难度：%s" % ai_difficulty_label(), TOAST_DEFAULT_DURATION_MSEC, "setting_cycle_ai_difficulty_setting")
 	if not refresh_settings_local_row("AI 难度"):
 		settings_focus_restore_name = "SettingRowButton_AI 难度"
 		refresh_current_screen()

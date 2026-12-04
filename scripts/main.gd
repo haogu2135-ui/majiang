@@ -7809,6 +7809,19 @@ func refresh_battle_hud_lane() -> void:
 		var compact_center := viewport_size.x <= 960.0 or viewport_size.y < 720.0
 		var center_wall_model := center_wall_view_model(wall_count, wall_total, compact_center)
 		set_dynamic_label_text(center_status, str(center_wall_model.get("label_text", "牌墙")), str(center_wall_model.get("tooltip", "")))
+	# Pass 6: keep physical WallBackStrip_* stack counts in sync during HUD-only wall refreshes.
+	var live_wall_progress := wall_progress(wall_count)
+	var live_wall_counts := wall_visual_active_counts(live_wall_progress)
+	var live_wall_low := wall_is_low(wall_count)
+	var live_wall_recent := mode == "offline" and bool(offline_last_draw.get("announce", false))
+	for strip_node in root_layer.find_children("WallBackStrip_*", "Control", true, false):
+		var wall_strip := strip_node as WallBackStrip
+		if wall_strip == null:
+			continue
+		var wall_idx := int(wall_strip.get_meta("wall_layout_index", -1))
+		if wall_idx >= 0 and wall_idx < WALL_LAYOUTS.size() and wall_idx < live_wall_counts.size():
+			var wall_item: Array = WALL_LAYOUTS[wall_idx]
+			wall_strip.configure(int(live_wall_counts[wall_idx]), bool(wall_item[3]), WALL_BACK_TILE_SIZE, Color(0.20, 0.34, 0.27, 0.72), Color(0.82, 0.66, 0.36, 0.24), int(wall_item[2]), live_wall_progress, live_wall_low, live_wall_recent)
 
 func schedule_game_render_flush(delay_seconds: float) -> void:
 	var timer := game_render_delay_timer
@@ -16340,8 +16353,8 @@ func draw_advisor_detail_panel(parent: Control) -> void:
 	var advisor_detail_walnut_tex := optional_gpt_illustration_texture(SETTLEMENT_FRAME_KEY) if not high_contrast_enabled else null
 	if advisor_detail_walnut_tex != null:
 		attach_guofeng_scaled_nine_patch(panel, "AdvisorDetailWalnutFrame", advisor_detail_walnut_tex, 336.0, SETTLEMENT_FRAME_MARGIN, Color.WHITE, false, false)
-	var adv_frame_pad_top := 18.0 if (not compact_detail and advisor_detail_walnut_tex != null) else 14.0
-	var adv_frame_pad_bottom := 14.0 if (not compact_detail and advisor_detail_walnut_tex != null) else 10.0
+	var adv_frame_pad_top := 18.0 if (not compact_detail and advisor_detail_walnut_tex != null) else (16.0 if advisor_detail_walnut_tex != null else 14.0)
+	var adv_frame_pad_bottom := 14.0 if advisor_detail_walnut_tex != null else 10.0
 	var title := make_label(panel, "牌势详解", 18, Color.WHITE, true)
 	title.name = "AdvisorDetailTitle"
 	title.add_theme_font_override("font", ui_heading_font())
@@ -16466,7 +16479,7 @@ func draw_advisor_detail_panel(parent: Control) -> void:
 				adv_col_div.name = "AdvisorDetailColumnDivider"
 				adv_col_div.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 				adv_col_div.offset_top = body_top + 6.0
-				adv_col_div.offset_bottom = -40.0
+				adv_col_div.offset_bottom = body_bottom_offset
 	var detail_scroll := ScrollContainer.new()
 	detail_scroll.name = "AdvisorDetailScroll"
 	configure_scroll_container(detail_scroll, "上下滚动查看完整牌势详解")
@@ -16914,7 +16927,7 @@ func draw_center(parent: Control) -> void:
 	var center_shell_w_px := center_shell_table_px.x * (CENTER_PANEL_RECT.size.x - CENTER_PANEL_RECT.position.x)
 	fit_label_font_size(wall_label, maxf(68.0, center_shell_w_px * 0.64), wall_label.get_theme_font_size("font_size"), 10)
 	var wide_center_empty_last := wide_center and get_last_discard() == ""
-	var std_wall_top: float = 0.242 if large_text_enabled else 0.256
+	var std_wall_top: float = 0.256 if large_text_enabled else 0.270
 	var compact_wall_top: float = 0.242 if large_text_enabled else 0.238
 	apply_rect(wall_label, rect_full(0.20, compact_wall_top, 0.80, compact_wall_top + 0.095) if compact_center else (rect_full(0.22, 0.378 if wide_center_empty_last else 0.278, 0.78, 0.455 if wide_center_empty_last else 0.362) if wide_center else rect_full(0.18, std_wall_top, 0.82, std_wall_top + 0.100)))
 	wall_label.anchor_bottom = wall_label.anchor_top
@@ -16939,7 +16952,7 @@ func draw_center(parent: Control) -> void:
 		# Wave 16: center_compass_jade_bronze_gpt already carries an alpha-clean warm
 		# glow inside the recessed bronze well; suppress the opaque-edged RGB flash.
 		if compass_jade_bronze_tex != null:
-			wall_lantern_halo.modulate = Color(1.0, 0.62, 0.36, 0.16) if center_wall_low else Color(1.0, 0.90, 0.56, 0.0)
+			wall_lantern_halo.modulate = Color(1.0, 0.90, 0.56, 0.0)
 		else:
 			wall_lantern_halo.modulate = Color(1.0, 0.62, 0.36, 0.20) if center_wall_low else Color(1.0, 0.90, 0.56, 0.15)
 	set_ui_full_text(wall_text, "牌墙剩余 %d/%d 张" % [center_wall_count, center_wall_total], "牌墙剩余数量")
@@ -26342,7 +26355,7 @@ func draw_discard_river_art(parent: Control, seat: int, zone_rect: Rect2, discar
 		# Pass 3/4.1: keep top/side river inlay frames cleanly separated from 西·座攻, compass bezel, and pagers.
 		var compact_river_mat := (viewport_snapshot if viewport_snapshot.y > 1.0 else effective_viewport_size()).y <= 560.0
 		river_mat.offset_left = -2.0 if (seat == 1 or seat == 3) else -4.0
-		river_mat.offset_top = -3.0 if seat == 2 else (-6.0 if seat == 0 else -1.0)
+		river_mat.offset_top = -3.0 if seat == 2 else (-6.0 if seat == 0 else -7.0)
 		river_mat.offset_right = 2.0 if (seat == 1 or seat == 3) else 4.0
 		river_mat.offset_bottom = (-4.0 if compact_river_mat else -2.0) if seat == 2 else (0.0 if seat == 0 else 2.0)
 		art.add_child(river_mat)
@@ -26379,7 +26392,7 @@ func sync_discard_river_inlay_pager_clearance(river_art: Control, owner_overlay:
 		maxf(1.0, (zone_rect.size.y - zone_rect.position.y) * size_basis.y)
 	)
 	var mat_left: float = -2.0 if (seat == 1 or seat == 3) else -4.0
-	var mat_top: float = -3.0 if seat == 2 else (-6.0 if seat == 0 else -1.0)
+	var mat_top: float = -3.0 if seat == 2 else (-6.0 if seat == 0 else -7.0)
 	var mat_right: float = zone_px.x + (2.0 if (seat == 1 or seat == 3) else 4.0)
 	var mat_bottom: float = zone_px.y + ((-4.0 if compact_river_mat else -2.0) if seat == 2 else (0.0 if seat == 0 else 2.0))
 	var warm_wash := river_art.get_node_or_null("DiscardRiverWarmWash_%d" % seat) as Control
@@ -27330,7 +27343,7 @@ func draw_game_top_hud(parent: Control) -> void:
 	# reading cartouches behind the text zones, keeping deep emerald-charcoal ink
 	# (r<=0.25, g<=0.35, b<=0.30, outline_size==0) with zero glaring white slab.
 	if using_dark_hud:
-		_attach_muted_celadon_cartouche(hud, "TopHudLeftCeladonCartouche", rect_full(0.012, 0.065, 0.268 if mode == "offline" else 0.284, 0.935), Color(0.76, 0.82, 0.75, 0.96))
+		_attach_muted_celadon_cartouche(hud, "TopHudLeftCeladonCartouche", rect_full(0.012, 0.065, 0.268 if mode == "offline" else 0.284, 0.890), Color(0.76, 0.82, 0.75, 0.96))
 
 	# 模式徽章
 	var mode_text := "单机 · " + rule_variant_short_label()
@@ -27581,7 +27594,7 @@ func draw_game_top_hud(parent: Control) -> void:
 
 	# 余牌信息
 	if using_dark_hud:
-		_attach_muted_celadon_cartouche(hud, "TopHudWallCeladonCartouche", rect_full(wall_rect.position.x + 0.002, 0.065, wall_rect.size.x - 0.002, 0.935), Color(0.76, 0.82, 0.75, 0.96))
+		_attach_muted_celadon_cartouche(hud, "TopHudWallCeladonCartouche", rect_full(wall_rect.position.x + 0.002, 0.065, wall_rect.size.x - 0.002, 0.890), Color(0.76, 0.82, 0.75, 0.96))
 	var hud_wall_count := get_wall_count()
 	var hud_wall_total := display_wall_total()
 	var hud_wall_state := wall_state_text(hud_wall_count)
@@ -29276,9 +29289,9 @@ func draw_melds(parent: Control, render_context: Dictionary = {}) -> void:
 			apply_rect(meld_mat, rect_full(0.0, 0.0, 1.0, 1.0))
 			var mat_pad_x: float = 8.0 if vertical else 6.0
 			meld_mat.offset_left = -mat_pad_x
-			meld_mat.offset_top = -4.0
+			meld_mat.offset_top = 3.0 if seat == 0 else -4.0
 			meld_mat.offset_right = -(pager_reserved_extent_px - 2.0) if (seat == 2 and has_pager) else mat_pad_x
-			meld_mat.offset_bottom = 5.0
+			meld_mat.offset_bottom = 3.0 if seat == 0 else 5.0
 			lane_art.add_child(meld_mat)
 			lane_art.move_child(meld_mat, 0)
 		area.set_meta("group_count", meld_list.size())
@@ -31433,6 +31446,7 @@ func round_summary_body_text() -> String:
 func round_summary_paper_layout(panel_size: Vector2) -> Dictionary:
 	# These rectangles use local pixels (ordinary Rect2 sizes), not anchor endpoints.
 	var wide_paper := panel_size.x >= 1120.0
+	var tight_paper := not wide_paper and not large_text_enabled and panel_size.y < 395.0
 	var title_fs := 30 if wide_paper else 26
 	var small_fs := 16 if wide_paper else 13
 	var row_fs := 19 if wide_paper else 15
@@ -31442,12 +31456,12 @@ func round_summary_paper_layout(panel_size: Vector2) -> Dictionary:
 	var header_fs := 15 if wide_paper else 12
 	var body_fs := 17 if wide_paper else 14
 	var pad_x := 32.0 if wide_paper else 26.0
-	var pad_top := 20.0 if wide_paper else (12.0 if large_text_enabled else 14.0)
+	var pad_top := 20.0 if wide_paper else (12.0 if large_text_enabled else (10.0 if tight_paper else 14.0))
 	var title_height := ceilf(ui_cjk_font().get_height(accessibility_font_size(title_fs)))
 	var small_height := ceilf(ui_cjk_font().get_height(accessibility_font_size(small_fs)))
 	var row_height := ceilf(ui_cjk_font().get_height(accessibility_font_size(row_fs))) + (16.0 if wide_paper else 12.0)
 	var rank_row_gap := 5.0 if wide_paper else 4.0
-	var content_top := pad_top + title_height + (20.0 if wide_paper else (12.0 if large_text_enabled else 16.0))
+	var content_top := pad_top + title_height + (20.0 if wide_paper else (12.0 if large_text_enabled else (10.0 if tight_paper else 16.0)))
 	var col_gap := 38.0 if wide_paper else 32.0
 	var left_width := floorf((panel_size.x - pad_x * 2.0 - col_gap) * 0.50)
 	var right_left := pad_x + left_width + col_gap
@@ -31456,24 +31470,25 @@ func round_summary_paper_layout(panel_size: Vector2) -> Dictionary:
 	var score_height := ceilf(maxf(ui_cjk_font().get_height(accessibility_font_size(score_fs)), ui_heading_font().get_height(accessibility_font_size(score_fs))))
 	var showcase_w := 54.0 if wide_paper else 42.0
 	var showcase_h := 76.0 if wide_paper else 58.0
-	var yaku_top := maxf(showcase_h + (14.0 if wide_paper else 10.0), winner_height + score_height + (22.0 if wide_paper else 16.0))
+	var yaku_top := maxf(showcase_h + (14.0 if wide_paper else (6.0 if tight_paper else 10.0)), winner_height + score_height + (22.0 if wide_paper else (11.0 if tight_paper else 16.0)))
 	var yaku_row_h := ceilf(ui_cjk_font().get_height(accessibility_font_size(yaku_fs))) + (5.0 if large_text_enabled else (8.0 if wide_paper else 6.0))
 	var yaku_v_sep := 4.0 if large_text_enabled else 5.0
 	var yaku_height := yaku_row_h * 2.0 + yaku_v_sep + 2.0
 	var show_hand_strip := not large_text_enabled and panel_size.x >= 720.0 and panel_size.y >= 300.0
-	var hand_strip_height := (114.0 if wide_paper else (94.0 if panel_size.y >= 500.0 else (80.0 if panel_size.y >= 415.0 else (66.0 if panel_size.y >= 340.0 else 62.0)))) if show_hand_strip else 0.0
-	var hand_strip_top := yaku_top + yaku_height + small_height + 8.0
+	var hand_strip_height := (114.0 if wide_paper else (94.0 if panel_size.y >= 500.0 else (80.0 if panel_size.y >= 415.0 else (54.0 if tight_paper else (66.0 if panel_size.y >= 340.0 else 62.0))))) if show_hand_strip else 0.0
+	var hand_strip_top := yaku_top + yaku_height + small_height + (5.0 if tight_paper else 8.0)
 	var detail_height := (hand_strip_top + hand_strip_height + 2.0) if show_hand_strip else (yaku_top + yaku_height + small_height + 6.0)
 	var body_top := content_top + detail_height + (2.0 if large_text_enabled else 4.0)
-	var status_top := panel_size.y - (22.0 if wide_paper else (18.0 if large_text_enabled else 20.0)) - small_height
+	var status_top := panel_size.y - (22.0 if wide_paper else (18.0 if large_text_enabled else (15.0 if tight_paper else 20.0))) - small_height
 	var header_height := ceilf(ui_cjk_font().get_height(accessibility_font_size(header_fs))) + 8.0
 	var rank_top := content_top + header_height + 8.0
 	var body_line_step := ceilf(ui_cjk_font().get_height(accessibility_font_size(body_fs))) + 4.0
 	var body_min_lane := body_line_step * 2.0
-	var raw_body_h := maxf(body_min_lane, status_top - body_top - (5.0 if large_text_enabled else 10.0))
+	var raw_body_h := maxf(body_min_lane, status_top - body_top - (5.0 if large_text_enabled else (6.0 if tight_paper else 10.0)))
 	var snapped_body_h := maxf(body_min_lane, floorf(raw_body_h / maxf(1.0, body_line_step)) * body_line_step)
 	return {
 		"wide_paper": wide_paper,
+		"tight_paper": tight_paper,
 		"title_fs": title_fs, "small_fs": small_fs, "row_fs": row_fs,
 		"winner_fs": winner_fs, "score_fs": score_fs, "yaku_fs": yaku_fs,
 		"header_fs": header_fs, "body_fs": body_fs,
@@ -31584,7 +31599,11 @@ func draw_round_summary(parent: Control) -> void:
 	modal_backdrop_scrim.set_meta("backdrop_layer_count", 1)
 	modal_input_shield.add_child(modal_backdrop_scrim)
 	var is_win_settlement := round_result_kind != "wall_draw" and not last_win_score.is_empty() and int(last_win_score.get("fan", 0)) > 0
-	if is_win_settlement and not high_contrast_enabled:
+	var summary_self_draw := bool(last_win_score.get("self_draw", false))
+	var summary_winner := int(last_win_score.get("winner", -1))
+	var summary_local_delta := round_summary_score_delta(0) if not last_score_deltas.is_empty() else 0
+	var is_local_deal_in := is_win_settlement and summary_winner != 0 and summary_winner >= 0 and not summary_self_draw and summary_local_delta < 0
+	if is_win_settlement and summary_winner == 0 and not high_contrast_enabled:
 		# Round 2 (R2-S4): smooth full-bleed radial lantern spotlight behind winning
 		# settlement modal (replacing hard-cropped square burst).
 		var glow_tex := optional_gpt_illustration_texture("table_lantern_spotlight_gpt")
@@ -31676,9 +31695,7 @@ func draw_round_summary(parent: Control) -> void:
 		_attach_scaled_direct_nine_patch(panel, "RoundSummaryGoldFrame", summary_gold_tex, summary_ref_w, summary_frame_margin, summary_tint, false)
 	var layout := round_summary_paper_layout(Vector2(panel_width_px, panel_height_px))
 	panel.set_meta("guofeng_summary_layout", layout)
-	var summary_self_draw := bool(last_win_score.get("self_draw", false))
-	var summary_winner := int(last_win_score.get("winner", -1))
-	var summary_title := "荒庄结算" if round_result_kind == "wall_draw" else ("全场结算" if is_offline_match_finished() else (("自摸大捷" if summary_self_draw else "荣和大捷") if summary_winner == 0 else ("本局荣和" if summary_winner >= 0 else "本局结算")))
+	var summary_title := "荒庄结算" if round_result_kind == "wall_draw" else ("全场结算" if is_offline_match_finished() else (("自摸大捷" if summary_self_draw else "荣和大捷") if summary_winner == 0 else ("放铳结算" if is_local_deal_in else ("他家荣和" if summary_winner >= 0 else "本局结算"))))
 	var bespoke_victory_crest_tex: Texture2D = optional_gpt_illustration_texture("settlement_victory_crest_gpt") if not high_contrast_enabled else null
 	var victory_crest_tex: Texture2D = bespoke_victory_crest_tex if bespoke_victory_crest_tex != null else (guofeng_settlement_victory_crest_banner_texture() if not high_contrast_enabled else null)
 	var header_crest_tex: Texture2D = victory_crest_tex if victory_crest_tex != null else (guofeng_settlement_header_scroll_crest_texture() if not high_contrast_enabled else null)
@@ -31723,7 +31740,7 @@ func draw_round_summary(parent: Control) -> void:
 			crest_patch.position = Vector2.ZERO
 			crest_patch.size = Vector2(crest_rect.size.x / bespoke_scale, bespoke_native_h)
 			crest_patch.scale = Vector2(bespoke_scale, bespoke_scale)
-			crest_patch.modulate = Color(1.0, 1.0, 1.0, 0.99)
+			crest_patch.modulate = Color(0.92, 0.90, 0.86, 0.94) if (is_win_settlement and summary_winner != 0) else Color(1.0, 1.0, 1.0, 0.99)
 			header_crest.add_child(crest_patch)
 		else:
 			var crest_native_h: float = 160.0 if use_victory_crest else 112.0
@@ -31747,7 +31764,8 @@ func draw_round_summary(parent: Control) -> void:
 	title.name = "RoundSummaryTitle"
 	style_guofeng_label(title)
 	if is_win_settlement and not high_contrast_enabled:
-		title.add_theme_color_override("font_color", Color(0.50, 0.10, 0.07, 1.0))
+		var title_ink := Color(0.50, 0.10, 0.07, 1.0) if summary_winner == 0 else (Color(0.42, 0.08, 0.07, 1.0) if is_local_deal_in else Color(0.08, 0.20, 0.14, 1.0))
+		title.add_theme_color_override("font_color", title_ink)
 		title.add_theme_constant_override("outline_size", 0)
 		title.add_theme_color_override("font_shadow_color", Color(1.0, 0.92, 0.68, 0.72))
 		title.add_theme_constant_override("shadow_offset_y", 1)
@@ -31764,6 +31782,16 @@ func draw_round_summary(parent: Control) -> void:
 		tw.tween_property(panel, "modulate:a", 1.0, 0.18).from(0.0)
 	if not last_win_score.is_empty() and int(last_win_score.get("fan", 0)) > 0:
 		draw_win_detail_section(panel, last_win_score, summary_viewport_snapshot)
+		var win_detail_node := panel.get_node_or_null("WinDetailPanel") as Control
+		if win_detail_node != null and win_detail_node.has_meta("detail_actual_end_y"):
+			var actual_body_top: float = float(layout["content_top"]) + float(win_detail_node.get_meta("detail_actual_end_y", 0.0)) + (2.0 if large_text_enabled else 4.0)
+			var old_body_rect: Rect2 = layout["body"]
+			if actual_body_top < old_body_rect.position.y - 6.0:
+				var st_y: float = (layout["status"] as Rect2).position.y
+				var b_step: float = ceilf(ui_cjk_font().get_height(accessibility_font_size(int(layout.get("body_fs", 14))))) + 4.0
+				var b_raw: float = maxf(b_step * 2.0, st_y - actual_body_top - (5.0 if large_text_enabled else 8.0))
+				var b_snapped: float = maxf(b_step * 2.0, floorf(b_raw / maxf(1.0, b_step)) * b_step)
+				layout["body"] = Rect2(old_body_rect.position.x, actual_body_top, old_body_rect.size.x, b_snapped)
 	else:
 		var result := make_label(panel, "牌墙已空 · 荒庄" if round_result_kind == "wall_draw" else "本局已结束", 20, Color.WHITE, true)
 		result.name = "RoundSummaryResultLabel"
@@ -31834,14 +31862,15 @@ func draw_round_summary(parent: Control) -> void:
 	# Native wrapping provides its own minimum height at the container's width.
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.add_theme_constant_override("line_spacing", 4)
-	if bool(layout.get("wide_paper", false)):
-		var body_pad := StyleBoxEmpty.new()
-		body_pad.content_margin_right = 8.0
-		body.add_theme_stylebox_override("normal", body_pad)
-	var body_status := make_label(panel, "结算说明 · 可滚动", 11, Color.WHITE, false)
+	var body_pad := StyleBoxEmpty.new()
+	body_pad.content_margin_right = 10.0
+	body.add_theme_stylebox_override("normal", body_pad)
+	var body_status_fs := 12 if bool(layout.get("tight_paper", false)) else int(layout.get("small_fs", 13))
+	var body_status := make_label(panel, "结算说明 · 可滚动", body_status_fs, Color.WHITE, false)
 	body_status.name = "RoundSummaryBodyStatus"
 	style_guofeng_label(body_status)
 	place_round_summary_control(body_status, layout["status"])
+	fit_label_font_size(body_status, (layout["status"] as Rect2).size.x, accessibility_font_size(body_status_fs), 11)
 	body_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	body_status.set_meta("status_contract", "settlement_body_range_before_rank_table")
 	var body_scrollbar := body_scroll.get_v_scroll_bar()
@@ -32108,13 +32137,18 @@ func draw_round_summary_rank_row(parent: Control, seat: int, rank: int) -> void:
 				if winner_edges != null:
 					winner_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 			attach_guofeng_elevation_shadow(row, "RoundSummaryWinnerRowShadow_%d" % seat, Vector4(8.0, 4.0, 10.0, 11.0), 0.30, null, false, true)
+	elif seat == 0:
+		var self_bg := add_optional_gpt_illustration_texture(row, "quiet_gold_accent", rect_full(0.0, 0.0, 1.0, 1.0), 0.14 if not high_contrast_enabled else 0.12, false)
+		if self_bg != null:
+			self_bg.name = "RoundSummarySelfRowTint_%d" % seat
 	elif rank % 2 == 0:
 		var zebra_bg := add_optional_gpt_illustration_texture(row, "quiet_gold_accent", rect_full(0.0, 0.0, 1.0, 1.0), 0.07, false)
 		if zebra_bg != null:
 			zebra_bg.name = "RoundSummaryRowTint_%d" % seat
 	var delta := round_summary_score_delta(seat)
+	var is_deal_in_payer := round_result_kind != "wall_draw" and not bool(last_win_score.get("self_draw", false)) and seat != offline_last_winner and seat == last_discard_seat and delta < 0
 	var seat_tag := "%s%s" % [seat_wind_label(seat), "庄" if seat == dealer_seat else ""]
-	var player_display := "%s · %s" % [seat_tag, str(players[seat]["name"])]
+	var player_display := ("%s·%s·放铳" % [seat_tag, str(players[seat]["name"])]) if is_deal_in_payer else ("%s · %s" % [seat_tag, str(players[seat]["name"])])
 	var row_base_fs := int(layout.get("row_fs", 15))
 	var columns := [
 		["RoundSummaryRankLabel", str(rank), 0.042, 0.130, HORIZONTAL_ALIGNMENT_LEFT, row_base_fs],
@@ -32829,10 +32863,6 @@ func style_background_readable_label(label: Label, outline_size: int = 2) -> voi
 func draw_seat(parent: Control, seat: int, rect: Rect2, side: String, seat_threat_reports: Dictionary = {}, discard_snapshot: Dictionary = {}, viewport_snapshot: Vector2 = Vector2.ZERO) -> void:
 	var viewport_size := viewport_snapshot if viewport_snapshot.x > 1.0 and viewport_snapshot.y > 1.0 else effective_viewport_size()
 	rect = battle_seat_layout_rect(seat, rect, viewport_size)
-	if side == "top" and viewport_size.y >= 640.0:
-		var top_nudge := 3.0 / maxf(1.0, viewport_size.y)
-		if rect.position.y - top_nudge > battle_top_hud_layout_rect().size.y + 0.005:
-			rect = Rect2(Vector2(rect.position.x, rect.position.y - top_nudge), Vector2(rect.size.x, rect.size.y - top_nudge))
 	parent.set_meta("seat_viewport_snapshot", viewport_size)
 	parent.set_meta("seat_viewport_snapshot_policy", "one_viewport_snapshot_per_seat_draw")
 	var identity := battle_seat_identity_signature(seat, rect, side, seat_threat_reports, discard_snapshot, viewport_size)
@@ -33632,7 +33662,7 @@ func settings_panel_rect_for_section(section_name: String, settings_viewport: Ve
 	elif large_text_enabled:
 		if wide_settings:
 			target_panel_w = minf(1140.0, settings_content_size.x * 0.86)
-			target_panel_h = minf(616.0, settings_content_size.y * 0.84)
+			target_panel_h = minf(712.0, settings_content_size.y * 0.84)
 		else:
 			target_panel_w = minf(900.0, settings_content_size.x * 0.86)
 			target_panel_h = minf(488.0, settings_content_size.y * 0.86)
@@ -33915,14 +33945,14 @@ func draw_settings_overlay(parent: Control) -> void:
 		mark_ui_optimization(settings_scroll, "F-563")
 		if compact_settings:
 			# Snap compact large-text viewport to whole rows (3x66+2x10=218px for audio/play,
-			# 68+68+66+20=222px for system) so row 4 ("播放测试") starts cleanly at y=228 below the clip edge.
+			# 62+80+62+20=224px for system) so row 4 ("播放测试") starts cleanly at y=228 below the 226px clip edge.
 			apply_rect(settings_scroll, rect_full(0.0, 0.0, 1.0, 0.0))
 			settings_scroll.offset_left = rail_pad
 			settings_scroll.offset_right = -rail_pad
 			settings_scroll.offset_top = content_top_px
-			settings_scroll.offset_bottom = content_top_px + 224.0
+			settings_scroll.offset_bottom = content_top_px + 226.0
 		else:
-			apply_rect(settings_scroll, rect_full(0.0, 0.0, 1.0, 0.895))
+			apply_rect(settings_scroll, rect_full(0.0, 0.0, 1.0, 0.886))
 			settings_scroll.offset_left = rail_pad
 			settings_scroll.offset_right = -rail_pad
 			settings_scroll.offset_top = content_top_px
@@ -33938,7 +33968,7 @@ func draw_settings_overlay(parent: Control) -> void:
 		settings_large_text_status.name = "SettingsLargeTextScrollStatus"
 		style_guofeng_label(settings_large_text_status, false)
 		settings_large_text_status.add_theme_color_override("font_color", Color(0.05, 0.12, 0.09, 1.0) if high_contrast_enabled else Color(0.14, 0.25, 0.19, 1.0))
-		apply_rect(settings_large_text_status, rect_full(0.0, 0.902, 0.840, 0.962))
+		apply_rect(settings_large_text_status, rect_full(0.0, 0.892, 0.840, 0.950))
 		settings_large_text_status.offset_left = rail_pad
 		# Keep a stable status slot visible during the first measurement pass. The
 		# copy is replaced with the measured section range as soon as geometry lands.
@@ -34115,6 +34145,8 @@ func draw_settings_overlay(parent: Control) -> void:
 		var navigation_height := maxf(settings_section_navigation.get_combined_minimum_size().y, nav_h_px)
 		settings_large_text_scroll.anchor_top = 0.0
 		settings_large_text_scroll.offset_top = nav_top_px + navigation_height + 12.0
+		if compact_settings:
+			settings_large_text_scroll.offset_bottom = settings_large_text_scroll.offset_top + 226.0
 		settings_large_text_scroll.set_meta("fixed_navigation_gap_px", 12.0)
 	# Select before building the focus graph so hidden controls are excluded.
 	focus_settings_section(settings_content_parent, settings_large_text_scroll, active_settings_section)
@@ -35590,10 +35622,15 @@ func draw_table_log_archive_panel(parent: Control) -> void:
 		count_text = "最近%d/%d条" % [visible_log_count, table_logs.size()]
 	var count = make_label(panel, count_text, 11, Color(0.98, 0.95, 0.84) if not high_contrast_enabled else Color(0.92, 0.96, 0.88), false)
 	count.name = "TableLogArchiveCount"
+	var close_btn_w := 74.0 if archive_compact else 82.0
 	var count_mini_jade_tex: Texture2D = guofeng_mini_jade_plaque_button_texture() if not high_contrast_enabled else null
+	var count_text_w := ui_cjk_font().get_string_size(count_text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, accessibility_font_size(11)).x
+	var count_pill_w := clampf(ceilf(count_text_w) + 22.0, 50.0, 96.0)
 	if count_mini_jade_tex != null:
-		# Wave 29: sculpted mini jade count pill matching ChatPanelCountBadge ("4条").
-		apply_rect(count, rect_full(0.650, 0.060, 0.825, 0.145))
+		# Pass 6: keep static count pill compact and right-anchored next to 收起 (not a wide CTA-sized bar).
+		apply_rect(count, rect_full(1.0, 0.0, 1.0, 0.0))
+		count.offset_right = -(archive_inset_x + close_btn_w + 10.0)
+		count.offset_left = count.offset_right - count_pill_w
 		count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		count.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		style_guofeng_label(count, true)
@@ -35612,15 +35649,17 @@ func draw_table_log_archive_panel(parent: Control) -> void:
 			apply_claim_lacquer_edge_filter(count_bg)
 			var count_edges := count_bg.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
 			if count_edges != null:
-				count_edges.self_modulate = Color(1.16, 1.18, 1.10, 1.0)
+				count_edges.self_modulate = Color(1.04, 1.06, 1.00, 0.92)
 	else:
-		apply_rect(count, rect_full(0.640, 0.060, 0.815, 0.145))
+		apply_rect(count, rect_full(1.0, 0.0, 1.0, 0.0))
+		count.offset_right = -(archive_inset_x + close_btn_w + 10.0)
+		count.offset_left = count.offset_right - maxf(68.0, count_pill_w)
 		count.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	count.tooltip_text = "显示最近%d/%d条牌桌记录" % [visible_log_count, table_logs.size()] if table_logs.size() > ONLINE_LOG_HISTORY_LIMIT else "共%d条牌桌记录" % table_logs.size()
 	set_ui_full_text(count, count.tooltip_text, "牌桌历史记录数量")
 	mark_ui_optimization(count, "F-523")
 	configure_clipped_label(count)
-	fit_label_font_size(count, maxf(48.0, archive_panel_w * 0.175 - 16.0), accessibility_font_size(11), 9)
+	fit_label_font_size(count, maxf(36.0, count_pill_w - 16.0), accessibility_font_size(11), 9)
 	var close_button := make_small_button("收起", Color(0.92, 0.82, 0.58), Callable(self, "close_table_log_archive"))
 	close_button.name = "TableLogArchiveCloseButton"
 	close_button.custom_minimum_size = Vector2(UI_MIN_TOUCH_TARGET, UI_MIN_TOUCH_TARGET)
@@ -35640,15 +35679,15 @@ func draw_table_log_archive_panel(parent: Control) -> void:
 			close_button.set_meta("guofeng_button_face_key", "hud_btn_ivory_rosewood_gpt")
 	close_button.add_theme_font_override("font", ui_heading_font())
 	close_button.add_theme_font_size_override("font_size", accessibility_font_size(13))
-	var close_btn_w := 74.0 if archive_compact else 82.0
 	apply_rect(close_button, rect_full(1.0, 0.0, 1.0, 0.0))
 	close_button.offset_left = -(archive_inset_x + close_btn_w)
 	close_button.offset_right = -archive_inset_x
 	panel.add_child(close_button)
+	var archive_title_h := title.get_minimum_size().y
 	title.anchor_top = 0.0
 	title.anchor_bottom = 0.0
-	title.offset_top = archive_inset_top + 6.0
-	title.offset_bottom = title.offset_top + title.get_minimum_size().y
+	title.offset_top = archive_inset_top + floorf((UI_MIN_TOUCH_TARGET - archive_title_h) * 0.5)
+	title.offset_bottom = title.offset_top + archive_title_h
 	count.anchor_top = 0.0
 	count.anchor_bottom = 0.0
 	if count_mini_jade_tex != null:
@@ -35711,7 +35750,7 @@ func draw_table_log_archive_panel(parent: Control) -> void:
 	scroll.mouse_filter = Control.MOUSE_FILTER_STOP
 	apply_rect(scroll, rect_full(0.0, 0.0, 1.0, 1.0))
 	scroll.offset_left = archive_inset_x
-	scroll.offset_right = -18.0
+	scroll.offset_right = -24.0 if not high_contrast_enabled else -18.0
 	scroll.offset_top = archive_route_top + (12.0 if archive_rule_tex != null else 9.0)
 	scroll.offset_bottom = -archive_inset_bottom
 	panel.add_child(scroll)
@@ -36767,6 +36806,8 @@ func draw_walls(parent: Control, show_summary: bool = true) -> void:
 	var recent_feedback = mode == "offline" and bool(offline_last_draw.get("announce", false))
 	var active_counts = wall_visual_active_counts(progress)
 	var wall_back_tex: Texture2D = table_tile_back_texture()
+	var using_v2_gloss_wall := wall_back_tex == optional_gpt_illustration_texture("tile_back_jade_ivory_v2_gpt")
+	var desired_wall_sheen: Texture2D = null if (high_contrast_enabled or using_v2_gloss_wall) else guofeng_tile_opp_top_jade_sheen_texture()
 	# Visible untinted 2D tile backs share the same retained wall geometry.
 	for i in range(WALL_LAYOUTS.size()):
 		var item = WALL_LAYOUTS[i]
@@ -36783,6 +36824,8 @@ func draw_walls(parent: Control, show_summary: bool = true) -> void:
 				for face in strip.wall_face_pool:
 					if face != null and is_instance_valid(face):
 						face.texture = wall_back_tex
+			strip.wall_top_sheen_cache = desired_wall_sheen
+			strip.set_high_contrast(high_contrast_enabled)
 			strip.configure(int(active_counts[i]), bool(item[3]), WALL_BACK_TILE_SIZE, Color(0.20, 0.34, 0.27, 0.72), Color(0.82, 0.66, 0.36, 0.24), capacity, progress, low_wall, recent_feedback)
 		else:
 			if retained_strip != null and is_instance_valid(retained_strip):
@@ -36794,6 +36837,8 @@ func draw_walls(parent: Control, show_summary: bool = true) -> void:
 				for face in strip.wall_face_pool:
 					if face != null and is_instance_valid(face):
 						face.texture = wall_back_tex
+			strip.wall_top_sheen_cache = desired_wall_sheen
+			strip.set_high_contrast(high_contrast_enabled)
 		# Keep names unique among siblings so smoke/layout probes can find all four sides.
 		strip.name = "WallBackStrip_%s_%d_%d" % ["h" if bool(item[3]) else "v", capacity, i]
 		strip.set_meta("wall_layout_index", i)
@@ -37206,26 +37251,31 @@ func draw_win_detail_section(parent: Control, score_data: Dictionary, viewport_s
 		limit.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		if cap_stamp_tex != null:
 			limit.visible = false
+	var detail_actual_end_y := status.position.y + float(layout["small_height"])
 	var hand_strip_h := float(layout.get("hand_strip_height", 0.0))
 	if hand_strip_h >= 24.0:
 		var raw_hand: Array = score_data.get("winner_hand", players[winner].get("hand", []))
 		var raw_melds: Array = score_data.get("winner_melds", players[winner].get("melds", []))
+		var meld_groups: Array = []
+		var meld_tile_count := 0
+		for meld in raw_melds:
+			if typeof(meld) == TYPE_ARRAY and not (meld as Array).is_empty():
+				meld_groups.append(meld)
+				meld_tile_count += (meld as Array).size()
+		# For Ron (self_draw == false), winner's hand only holds 13 tiles (discarded win_tile was not added);
+		# only strip one win_tile from raw_hand when self_draw or hand+melds already totals >= 14.
+		var should_strip_win_tile := self_draw or (raw_hand.size() + meld_tile_count >= 14)
 		var concealed: Array[String] = []
 		var removed_win_tile := false
 		for t in raw_hand:
 			var code := str(t)
 			if code == "":
 				continue
-			if not removed_win_tile and win_tile != "" and code == win_tile:
+			if should_strip_win_tile and not removed_win_tile and win_tile != "" and code == win_tile:
 				removed_win_tile = true
 				continue
 			concealed.append(code)
-		var total_tile_count := concealed.size() + (1 if win_tile != "" else 0)
-		var meld_groups: Array = []
-		for meld in raw_melds:
-			if typeof(meld) == TYPE_ARRAY and not (meld as Array).is_empty():
-				meld_groups.append(meld)
-				total_tile_count += (meld as Array).size()
+		var total_tile_count := concealed.size() + (1 if win_tile != "" else 0) + meld_tile_count
 		if total_tile_count > 0:
 			var tray_pad_x := 14.0
 			var avail_w := maxf(120.0, detail_rect.size.x - tray_pad_x * 2.0)
@@ -37283,12 +37333,14 @@ func draw_win_detail_section(parent: Control, score_data: Dictionary, viewport_s
 				var content_w := minf(avail_w, maxf(row1_w, row2_w))
 				var content_h := tile_h * 2.0 + 6.0
 				var tray_h := minf(hand_strip_h + 6.0, content_h + 22.0)
-				var tray_w := minf(detail_rect.size.x, content_w + tray_pad_x * 2.0)
+				var tray_w := detail_rect.size.x
 				var tray_y := tray_top - 2.0
 				if velvet_tray != null:
 					place_round_summary_control(velvet_tray, Rect2(0.0, tray_y, tray_w, tray_h))
+				var stack_x := maxf(tray_pad_x, floorf((tray_w - content_w) * 0.5))
 				var stack_y := tray_y + maxf(8.0, floorf((tray_h - content_h - 2.0) * 0.5))
-				place_round_summary_control(hand_stack, Rect2(tray_pad_x, stack_y, content_w, content_h))
+				place_round_summary_control(hand_stack, Rect2(stack_x, stack_y, content_w, content_h))
+				detail_actual_end_y = maxf(detail_actual_end_y, tray_y + tray_h)
 				var concealed_row := HBoxContainer.new()
 				concealed_row.name = "WinDetailConcealedRow"
 				configure_passive_container(concealed_row)
@@ -37345,13 +37397,16 @@ func draw_win_detail_section(parent: Control, score_data: Dictionary, viewport_s
 				var tile_h := minf(maxf(20.0, hand_strip_h - 16.0), floorf(tile_w * 1.4))
 				tile_w = floorf(tile_h / 1.4)
 				var content_w := minf(avail_w, float(total_tile_count) * tile_w + float(maxi(0, child_count - 1)) * float(sep) + float(num_gaps) * gap_w)
-				var tray_h := minf(hand_strip_h + 4.0, tile_h + 24.0)
-				var tray_w := minf(detail_rect.size.x, content_w + tray_pad_x * 2.0)
+				var tight_tray := bool(layout.get("tight_paper", false))
+				var tray_h := minf(hand_strip_h + (2.0 if tight_tray else 4.0), tile_h + (18.0 if tight_tray else 24.0))
+				var tray_w := detail_rect.size.x
 				var tray_y := tray_top + maxf(0.0, floorf((hand_strip_h - tray_h) * 0.5))
 				if velvet_tray != null:
 					place_round_summary_control(velvet_tray, Rect2(0.0, tray_y, tray_w, tray_h))
-				var row_y := tray_y + maxf(9.0, floorf((tray_h - tile_h - 2.0) * 0.5))
-				place_round_summary_control(hand_row, Rect2(tray_pad_x, row_y, content_w, tile_h))
+				var row_x := maxf(tray_pad_x, floorf((tray_w - content_w) * 0.5))
+				var row_y := tray_y + maxf(7.0 if tight_tray else 9.0, floorf((tray_h - tile_h - 2.0) * 0.5))
+				place_round_summary_control(hand_row, Rect2(row_x, row_y, content_w, tile_h))
+				detail_actual_end_y = maxf(detail_actual_end_y, tray_y + tray_h)
 				for code in concealed:
 					var tv := make_tile_view(code, Vector2(tile_w, tile_h), false, Callable(), false)
 					tv.name = "WinDetailHandTile_%d" % tile_idx
@@ -37381,6 +37436,7 @@ func draw_win_detail_section(parent: Control, score_data: Dictionary, viewport_s
 						hand_row.add_child(mt_tv)
 						tile_idx += 1
 			tile_view_felt_cast_shadow = prev_felt_shadow
+	detail_panel.set_meta("detail_actual_end_y", detail_actual_end_y)
 
 
 func draw_win_detail_showcase(parent: Control, win_tile: String, self_draw: bool, _fan: int, _points: int, viewport_snapshot: Vector2 = Vector2.ZERO) -> Control:
@@ -38626,10 +38682,11 @@ func make_setting_row(parent: Control, title: String, status: String, button: Bu
 	row.mouse_filter = Control.MOUSE_FILTER_PASS
 	var is_single_col_grid: bool = parent is GridContainer and (parent as GridContainer).columns == 1
 	var consequence_row := title == "画面质量" or title == "本地进度"
-	# Pass 3: keep all 3 rows in 系统 uniform in height on desktop/compact while preserving
-	# compact large-text scroll snap (68+68+66+20 = 222px <= 224px).
-	var consequence_row_height := 68.0 if compact_settings and large_text_settings else (58.0 if compact_settings else (96.0 if (wide_settings and large_text_settings) else (76.0 if large_text_settings else (80.0 if wide_settings else 68.0))))
-	row.custom_minimum_size = Vector2(0, consequence_row_height if consequence_row else (66.0 if compact_settings and large_text_enabled else (96.0 if (wide_settings and large_text_enabled) else (74.0 if large_text_enabled else (58.0 if compact_settings else (80.0 if wide_settings else (68.0 if is_single_col_grid else 64.0)))))))
+	# Pass 6: give 2-line "本地进度" 80px in compact large-text mode so line 2 ("保留战绩") clears
+	# the bottom corner bracket cleanly while keeping 系统 total height 62+80+62+20 = 224px <= 226px (U-07).
+	var compact_lt_system_row := compact_settings and large_text_settings and (title == "画面质量" or title == "隐私诊断")
+	var consequence_row_height := (80.0 if title == "本地进度" else 62.0) if compact_settings and large_text_settings else (58.0 if compact_settings else (96.0 if (wide_settings and large_text_settings) else (76.0 if large_text_settings else (80.0 if wide_settings else 68.0))))
+	row.custom_minimum_size = Vector2(0, consequence_row_height if consequence_row else (62.0 if compact_lt_system_row else (66.0 if compact_settings and large_text_enabled else (96.0 if (wide_settings and large_text_enabled) else (74.0 if large_text_enabled else (58.0 if compact_settings else (80.0 if wide_settings else (68.0 if is_single_col_grid else 64.0))))))))
 	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mark_ui_optimization(row, "F-413")
 	row.set_meta("status_lane_contract", "title_then_status_then_action")
@@ -38666,7 +38723,7 @@ func make_setting_row(parent: Control, title: String, status: String, button: Bu
 	title_label.add_theme_constant_override("shadow_offset_y", 0)
 	apply_rect(title_label, rect_full(0.052, 0.060, text_right - 0.015, 0.500))
 	if compact_settings and title == "本地进度":
-		apply_rect(title_label, rect_full(0.052, 0.060, text_right - 0.020, 0.375))
+		apply_rect(title_label, rect_full(0.052, 0.070 if large_text_settings else 0.060, text_right - 0.020, 0.370 if large_text_settings else 0.375))
 		if single_line_reset:
 			title_label.anchor_left = 0.015
 	title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -38702,7 +38759,7 @@ func make_setting_row(parent: Control, title: String, status: String, button: Bu
 		status_label.set_meta("maintenance_state_tokens", "已同意|未同意|确认清空|已清空")
 	apply_rect(status_label, rect_full(0.052, 0.505, text_right - 0.015, 0.910))
 	if title == "本地进度":
-		apply_rect(status_label, rect_full(0.052, 0.495 if wide_single_line_reset else 0.400, text_right - 0.015, 0.920))
+		apply_rect(status_label, rect_full(0.052, 0.495 if wide_single_line_reset else (0.375 if compact_settings and large_text_settings else 0.400), text_right - 0.015, 0.895 if compact_settings and large_text_settings else 0.920))
 		if single_line_reset and compact_settings:
 			status_label.anchor_left = 0.015
 	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -46716,18 +46773,18 @@ func request_shop_currency_exchange() -> void:
 	var coins_needed := SHOP_EXCHANGE_COINS - int(currency.get("coins", 0))
 	if coins_needed > 0:
 		shop_exchange_confirm_until_msec = 0
-		show_toast("还差 %d 铜钱。完成对局、签到或每日任务可获得铜钱。" % coins_needed, 3200, "shop_currency_hint")
+		show_toast("还差 %d 铜钱，对局、签到或每日任务可得。" % coins_needed, 3200, "shop_currency_hint")
 		return
 	if Time.get_ticks_msec() >= shop_exchange_confirm_until_msec:
 		shop_exchange_confirm_until_msec = Time.get_ticks_msec() + 5000
 		_show_shop_screen_impl()
-		show_toast("将消耗500铜钱获得5玉符，请在5秒内再次点击确认兑换。", 3000, "shop_currency_hint")
+		show_toast("将消耗%d铜钱获得%d玉符，请在5秒内再次点击确认兑换。" % [SHOP_EXCHANGE_COINS, SHOP_EXCHANGE_GEMS], 3000, "shop_currency_hint")
 		return
 	# Consume confirmation before the write, including repeated native input.
 	shop_exchange_confirm_until_msec = 0
 	var exchanged := exchange_coins_for_gems()
 	_show_shop_screen_impl()
-	show_toast("兑换成功：+5玉符" if exchanged else "兑换未完成，铜钱未扣除，请重试。", 2400, "shop_currency_hint")
+	show_toast(("兑换成功：+%d玉符" % SHOP_EXCHANGE_GEMS) if exchanged else "兑换未完成，铜钱未扣除，请重试。", 2400, "shop_currency_hint")
 
 
 func _show_shop_screen_impl() -> void:
@@ -47206,7 +47263,7 @@ func _show_shop_screen_impl() -> void:
 				name_label.anchor_right = minf(0.450, inline_id_left - 0.004)
 			apply_rect(identity_label, rect_full(inline_id_left, 0.105, minf(0.605, inline_id_left + 0.145), 0.465))
 			identity_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-			identity_label.add_theme_color_override("font_color", Color(0.22, 0.34, 0.28))
+			identity_label.add_theme_color_override("font_color", Color(0.06, 0.16, 0.11) if high_contrast_enabled else Color(0.22, 0.34, 0.28))
 			identity_label.set_meta("preserve_semantic_color", true)
 		set_ui_full_text(identity_label, identity_text, "商品分类：" + shop_item_identity_text(item_id))
 		mark_ui_optimization(identity_label, "F-554")
@@ -47275,6 +47332,9 @@ func _show_shop_screen_impl() -> void:
 			else:
 				count_label.set_meta("preserve_semantic_color", true)
 				count_label.add_theme_color_override("font_color", Color(0.24, 0.18, 0.10))
+		else:
+			count_label.set_meta("preserve_semantic_color", true)
+			count_label.add_theme_color_override("font_color", Color(0.03, 0.24, 0.11) if count > 0 else Color(0.18, 0.13, 0.08))
 		set_ui_full_text(count_label, "本地持有%d件；商店可购买，不代表商品缺货" % count, "本地道具库存")
 
 		# 购买按钮 - 增强样式
@@ -47374,10 +47434,11 @@ func _show_shop_screen_impl() -> void:
 		mark_ui_optimization(buy_hit_host, "F-556")
 
 		# 按钮内容 - 单一 CTA，价格节点保留为逻辑/测试锚点
-		var command_color := Color(0.99, 0.96, 0.84) if can_afford else Color(0.42, 0.15, 0.11, 1.0)
-		var buy_icon_color := Color(0.48, 0.88, 0.68) if can_afford else Color(0.44, 0.18, 0.14, 0.92)
+		var command_color := Color(0.99, 0.96, 0.84) if can_afford else (Color(0.32, 0.06, 0.05, 1.0) if high_contrast_enabled else Color(0.42, 0.15, 0.11, 1.0))
+		var buy_icon_color := Color(0.48, 0.88, 0.68) if can_afford else (Color(0.36, 0.08, 0.06, 0.96) if high_contrast_enabled else Color(0.44, 0.18, 0.14, 0.92))
 		var compact_centered_cta := not shop_wide_layout and not large_text_enabled
-		var buy_icon_rect: Rect2 = rect_full(0.245, 0.290, 0.340, 0.710) if shop_wide_layout else (rect_full(0.145, 0.290, 0.245, 0.710) if compact_centered_cta else rect_full(0.060, 0.290, 0.175, 0.710))
+		var wide_single_col_cta := not shop_wide_layout and shop_viewport_size.x >= 1600.0
+		var buy_icon_rect: Rect2 = rect_full(0.245, 0.290, 0.340, 0.710) if shop_wide_layout else (rect_full(0.145, 0.270, 0.250, 0.730) if (compact_centered_cta or wide_single_col_cta) else rect_full(0.085, 0.290, 0.195, 0.710))
 		var buy_icon: Control = null
 		if optional_gpt_illustration_texture("icon_jade_token_gpt") != null:
 			buy_icon = add_optional_gpt_illustration_texture(buy_btn, "icon_jade_token_gpt", buy_icon_rect, 1.0, true)
@@ -47388,12 +47449,14 @@ func _show_shop_screen_impl() -> void:
 					buy_icon.self_modulate = Color(0.84, 0.88, 0.82, 0.72)
 		else:
 			buy_icon = add_lucide_icon(buy_btn, "diamond", buy_icon_rect, buy_icon_color)
-		add_shop_focus_marker(buy_btn, buy_hit_host, buy_icon, rect_full(0.040, 0.12, 0.160, 0.88))
+		# Keep buy_icon visible when focused by placing the text focus marker in its own left gutter.
+		var buy_focus_marker_rect := rect_full(0.030, 0.12, 0.115, 0.88) if (shop_wide_layout or compact_centered_cta or wide_single_col_cta) else rect_full(0.015, 0.12, 0.080, 0.88)
+		add_shop_focus_marker(buy_btn, buy_hit_host, null, buy_focus_marker_rect)
 		var command_label = make_label(buy_btn, "%s" % ("购买 %d玉符" % cost if can_afford else "%d玉·差%d玉" % [cost, maxi(0, cost - int(currency.get("gems", 0)))]), commercial_ui_font_size(15, 3), command_color, true)
 		command_label.add_theme_color_override("font_color", command_color)
 		command_label.set_meta("preserve_semantic_color", true)
 		command_label.name = "ShopBuyButtonCommand_%s" % item_id
-		apply_rect(command_label, rect_full(0.355, 0.220, 0.940, 0.780) if shop_wide_layout else (rect_full(0.265, 0.220, 0.935, 0.780) if compact_centered_cta else rect_full(0.205, 0.220, 0.975, 0.780)))
+		apply_rect(command_label, rect_full(0.355, 0.220, 0.940, 0.780) if shop_wide_layout else (rect_full(0.270, 0.200, 0.945, 0.800) if (compact_centered_cta or wide_single_col_cta) else rect_full(0.215, 0.220, 0.975, 0.780)))
 		command_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		command_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		# The CTA occupies only the inner text lane of a narrow purchase target.
@@ -47513,7 +47576,7 @@ func _show_shop_screen_impl() -> void:
 	var current_coins_amount := maxi(0, int(currency.get("coins", 0)))
 	var exchange_coins_needed := maxi(0, SHOP_EXCHANGE_COINS - current_coins_amount)
 	var exchange_ratio := clampf(float(current_coins_amount) / float(maxi(1, SHOP_EXCHANGE_COINS)), 0.0, 1.0)
-	var exchange_meter_host := make_layout_host(rect_full(0.155, 0.060, 0.610, 0.375))
+	var exchange_meter_host := make_layout_host(rect_full(0.155, 0.045, 0.595, 0.375))
 	exchange_meter_host.name = "ShopExchangeMeterHost"
 	exchange_meter_host.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	shop_footer.add_child(exchange_meter_host)
@@ -47550,19 +47613,19 @@ func _show_shop_screen_impl() -> void:
 	var display_exchange_rate := "%d 铜钱可兑换 %d 玉符" % [SHOP_EXCHANGE_COINS, SHOP_EXCHANGE_GEMS]
 	var footer_body_text := display_exchange_rate + "。"
 	if affordable_items <= 0:
-		footer_body_text += " 最便宜的道具还差 %d 玉符。" % maxi(0, min_cost - int(currency.get("gems", 0)))
+		footer_body_text += "最便宜的道具还差 %d 玉符。" % maxi(0, min_cost - int(currency.get("gems", 0)))
 	if not economy_transactions.is_empty():
-		footer_body_text += " " + latest_economy_transaction_text() + "。"
+		footer_body_text += latest_economy_transaction_text() + "。"
 	var footer_body = make_label(shop_footer, footer_body_text, commercial_ui_font_size(13, 3), shop_ink, false)
 	footer_body.name = "ShopCabinetFooterBody"
 	footer_body.set_meta("economy_transaction_count", economy_transactions.size())
 	footer_body.set_meta("latest_economy_transaction", latest_economy_transaction_text())
-	apply_rect(footer_body, rect_full(0.000, 0.430, 0.600, 0.960))
+	apply_rect(footer_body, rect_full(0.000, 0.425, 0.595, 0.940))
 	footer_body.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	configure_wrapped_label(footer_body, 0.0, 0.0, 2.0)
 	footer_body.set_meta("compact_fit_policy", "wrap_complete_copy_before_inventory_badges")
 	var inventory_text := "还差 %d 铜钱" % exchange_coins_needed if exchange_coins_needed > 0 else "库存 %d 件" % total_inventory
-	var inventory_color := Color(0.58, 0.15, 0.12) if exchange_coins_needed > 0 else shop_ink
+	var inventory_color := (Color(0.46, 0.06, 0.05) if high_contrast_enabled else Color(0.58, 0.15, 0.12)) if exchange_coins_needed > 0 else shop_ink
 	var footer_inventory := make_label(shop_footer, inventory_text, commercial_ui_font_size(13, 3), inventory_color, true)
 	footer_inventory.name = "ShopCabinetFooterInventoryBadge"
 	footer_inventory.add_theme_color_override("font_color", inventory_color)
@@ -47570,7 +47633,7 @@ func _show_shop_screen_impl() -> void:
 		footer_inventory.set_meta("preserve_semantic_color", true)
 	# Keep the upper-right footer lane available for a transient purchase notice;
 	# inventory remains a stable lower-right fact beside the CTA.
-	apply_rect(footer_inventory, rect_full(0.610, 0.440 if not shop_wide_layout else 0.415, 0.805, 0.915))
+	apply_rect(footer_inventory, rect_full(0.605, 0.470 if not shop_wide_layout else 0.455, 0.805, 0.990 if not shop_wide_layout else 0.955))
 	footer_inventory.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	footer_inventory.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	footer_inventory.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -47604,7 +47667,7 @@ func _show_shop_screen_impl() -> void:
 	footer_state.set_meta("currency_balance", int(currency.get("gems", 0)))
 	footer_state.set_meta("currency_gap_gems", maxi(0, min_cost - int(currency.get("gems", 0))))
 	footer_state.set_meta("native_target_contract", "44px_currency_recovery_cta")
-	apply_rect(footer_state, rect_full(0.820, 0.380 if not shop_wide_layout else 0.415, 1.000, 0.905 if not shop_wide_layout else 0.915))
+	apply_rect(footer_state, rect_full(0.820, 0.470 if not shop_wide_layout else 0.455, 1.000, 0.990 if not shop_wide_layout else 0.955))
 	footer_state.set_meta("affordable_items", affordable_items)
 	footer_state.set_meta("total_inventory", total_inventory)
 	footer_state.set_meta("shop_state", "has_affordable" if affordable_items > 0 else "insufficient_gems")
@@ -49209,8 +49272,9 @@ func layout_chat_reading_lanes(panel: Control, title: Label, message_range: Labe
 	var chat_vp := effective_viewport_size()
 	var wide_chat: bool = not compact and chat_vp.x >= 1600.0 and chat_vp.y >= 900.0
 	var compact_tight: bool = compact and (panel.size.y < 185.0 or panel.size.x < 250.0 or large_text_enabled)
-	var edge_x: float = (10.0 if compact_tight else 14.0) if compact else (26.0 if wide_chat else 22.0)
-	var edge_top: float = (6.0 if compact_tight else 12.0) if compact else (20.0 if wide_chat else 16.0)
+	var compact_noncompact: bool = not compact and chat_vp.y <= 580.0
+	var edge_x: float = (10.0 if compact_tight else 14.0) if compact else (26.0 if wide_chat else (18.0 if compact_noncompact else 22.0))
+	var edge_top: float = (4.0 if compact_tight else 12.0) if compact else (20.0 if wide_chat else (10.0 if compact_noncompact else 16.0))
 	var btn_gap: float = (4.0 if compact_tight else 6.0) if compact else (12.0 if wide_chat else 10.0)
 	var target: float = float(UI_MIN_TOUCH_TARGET) if compact else (50.0 if wide_chat else float(UI_MIN_TOUCH_TARGET))
 	var close_w: float = target if compact else (78.0 if wide_chat else 64.0)
@@ -49218,23 +49282,24 @@ func layout_chat_reading_lanes(panel: Control, title: Label, message_range: Labe
 	var history_left: float = close_left - btn_gap - target if history != null else close_left
 	var title_height: float = title.get_minimum_size().y
 	var range_height: float = message_range.get_minimum_size().y
-	var title_gap: float = 3.0 if compact else (5.0 if wide_chat else 4.0)
+	var title_gap: float = (2.0 if compact_tight else 3.0) if compact else (5.0 if wide_chat else (3.0 if compact_noncompact else 4.0))
 	var header_height: float = maxf(target, title_height + title_gap + range_height)
+	var title_left: float = edge_x + (2.0 if compact_tight else 0.0)
 	apply_rect(title, rect_full(0.0, 0.0, 0.0, 0.0))
-	title.position = Vector2(edge_x, edge_top)
-	title.size = Vector2(maxf(1.0, history_left - edge_x - 4.0), title_height)
+	title.position = Vector2(title_left, edge_top)
+	title.size = Vector2(maxf(1.0, history_left - title_left - 4.0), title_height)
 	apply_rect(message_range, rect_full(0.0, 0.0, 0.0, 0.0))
-	message_range.position = Vector2(edge_x, edge_top + title_height + title_gap)
-	message_range.size = Vector2(maxf(1.0, history_left - edge_x - 4.0), range_height)
+	message_range.position = Vector2(title_left, edge_top + title_height + title_gap)
+	message_range.size = Vector2(maxf(1.0, history_left - title_left - 4.0), range_height)
 	var decorative_header := panel.find_child("ChatPanelHeader", true, false) as Control
 	var count_badge := panel.find_child("ChatPanelCountBadge", true, false) as Control
 	if count_badge != null:
 		var title_width: float = title.get_theme_font("font").get_string_size(title.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, title.get_theme_font_size("font_size")).x
 		count_badge.reparent(panel, false)
 		apply_rect(count_badge, rect_full(0.0, 0.0, 0.0, 0.0))
-		var badge_gap: float = 6.0 if compact else (10.0 if wide_chat else 8.0)
-		var badge_x: float = edge_x + title_width + badge_gap
-		var max_badge_w: float = maxf(28.0, history_left - badge_x - 6.0)
+		var badge_gap: float = (4.0 if compact_tight else 6.0) if compact else (10.0 if wide_chat else 8.0)
+		var badge_x: float = title_left + title_width + badge_gap
+		var max_badge_w: float = maxf(28.0, history_left - badge_x - 4.0)
 		var badge_w: float = minf(clampf(float(str(chat_messages.size()).length() * 9 + 24), 36.0, 56.0 if wide_chat else 48.0), max_badge_w)
 		var badge_h: float = maxf(20.0, minf(title_height + 2.0, 26.0 if wide_chat else 22.0))
 		count_badge.position = Vector2(badge_x, edge_top + maxf(0.0, (title_height - badge_h) * 0.5))
@@ -49297,18 +49362,18 @@ func layout_chat_reading_lanes(panel: Control, title: Label, message_range: Labe
 			chat_divider.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			chat_divider.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 			chat_divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			chat_divider.position = Vector2(edge_x, edge_top + effective_header_h + (8.0 if wide_chat else 6.0))
-			chat_divider.size = Vector2(maxf(40.0, panel.size.x - edge_x * 2.0), 10.0)
+			chat_divider.position = Vector2(edge_x, edge_top + effective_header_h + (8.0 if wide_chat else (3.0 if compact_noncompact else 6.0)))
+			chat_divider.size = Vector2(maxf(40.0, panel.size.x - edge_x * 2.0), 8.0 if compact_noncompact else 10.0)
 			chat_divider.modulate = Color(1.0, 1.0, 1.0, 0.90)
 			panel.add_child(chat_divider)
-			header_divider_gap = 20.0 if wide_chat else 16.0
+			header_divider_gap = 20.0 if wide_chat else (11.0 if compact_noncompact else 16.0)
 		else:
 			var chat_divider := make_brush_stroke_divider(panel, rect_full(0.0, 0.0, 0.0, 0.0))
 			if chat_divider != null:
-				chat_divider.position = Vector2(edge_x, edge_top + effective_header_h + 7.0)
+				chat_divider.position = Vector2(edge_x, edge_top + effective_header_h + (4.0 if compact_noncompact else 7.0))
 				chat_divider.size = Vector2(maxf(40.0, panel.size.x - edge_x * 2.0), 6.0)
 				chat_divider.modulate = Color(0.74, 0.64, 0.40, 0.70)
-				header_divider_gap = 16.0
+				header_divider_gap = 11.0 if compact_noncompact else 16.0
 	var body := ScrollContainer.new()
 	body.name = "ChatPanelBodyScroll"
 	configure_scroll_container(body, "上下滚动查看消息、快捷消息和完整发送区")
@@ -49316,8 +49381,8 @@ func layout_chat_reading_lanes(panel: Control, title: Label, message_range: Labe
 	body.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	body.follow_focus = true
 	apply_rect(body, rect_full(0.0, 0.0, 1.0, 1.0))
-	var body_top_gap: float = (2.0 if compact_tight else 4.0) if compact else (4.0 + header_divider_gap)
-	var body_bottom_gap: float = (4.0 if compact_tight else 12.0) if compact else (22.0 if wide_chat else 18.0)
+	var body_top_gap: float = (1.0 if compact_tight else 4.0) if compact else ((2.0 if compact_noncompact else 4.0) + header_divider_gap)
+	var body_bottom_gap: float = (2.0 if compact_tight else 12.0) if compact else (22.0 if wide_chat else (10.0 if compact_noncompact else 18.0))
 	body.offset_left = edge_x
 	body.offset_right = -edge_x
 	body.offset_top = edge_top + effective_header_h + body_top_gap
@@ -49331,7 +49396,7 @@ func layout_chat_reading_lanes(panel: Control, title: Label, message_range: Labe
 	content.name = "ChatPanelBodyContent"
 	configure_passive_container(content)
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var lane_sep: int = (2 if compact_tight else 3) if compact else (8 if wide_chat else 6)
+	var lane_sep: int = (1 if compact_tight else 3) if compact else (8 if wide_chat else (4 if compact_noncompact else 6))
 	content.add_theme_constant_override("separation", lane_sep)
 	body.add_child(content)
 	for control in [custom_title, messages, quick_title, quick_actions]:
@@ -49408,10 +49473,10 @@ func layout_chat_reading_lanes(panel: Control, title: Label, message_range: Labe
 		latest_box.texture_margin_right = 10.0
 		latest_box.texture_margin_top = 6.0
 		latest_box.texture_margin_bottom = 6.0
-		latest_box.content_margin_left = 14.0
-		latest_box.content_margin_right = 14.0
-		latest_box.content_margin_top = 4.0
-		latest_box.content_margin_bottom = 4.0
+		latest_box.content_margin_left = 10.0 if compact_tight else 14.0
+		latest_box.content_margin_right = 10.0 if compact_tight else 14.0
+		latest_box.content_margin_top = 1.0 if compact_tight else 4.0
+		latest_box.content_margin_bottom = 1.0 if compact_tight else 4.0
 		latest_box.modulate_color = Color(0.99, 0.97, 0.92, 0.96)
 		latest.add_theme_stylebox_override("normal", latest_box)
 	var input_row := HBoxContainer.new()
@@ -49472,11 +49537,11 @@ func layout_chat_reading_lanes(panel: Control, title: Label, message_range: Labe
 	content.add_child(fold_gap)
 	var quick_rule: TextureRect = null
 	var quick_rule_h: float = 0.0
-	var quick_rule_tex: Texture2D = guofeng_overall_section_rule_gold_texture() if not high_contrast_enabled else null
+	var quick_rule_tex: Texture2D = guofeng_overall_section_rule_gold_texture() if (not high_contrast_enabled and not compact_noncompact) else null
 	var quick_block_h: float = quick_title.get_minimum_size().y + float(lane_sep) + maxf(target, quick_actions.get_combined_minimum_size().y)
 	var natural_rule_h: float = (6.0 + float(lane_sep)) if quick_rule_tex != null else 0.0
 	var reserved_below_msgs: float = natural_rule_h + quick_block_h + composer_block_h + float(lane_sep) * 3.0 + 4.0
-	if natural_noncompact_order and available_body_h - reserved_below_msgs >= 56.0:
+	if natural_noncompact_order and (available_body_h - reserved_below_msgs >= 56.0 or mode == "online_lobby"):
 		# Natural top-to-bottom reading flow: framed bubble messages -> gold rule -> quick pills -> input -> meta row.
 		latest.visible = false
 		latest.position = Vector2.ZERO
@@ -49495,7 +49560,8 @@ func layout_chat_reading_lanes(panel: Control, title: Label, message_range: Labe
 			quick_rule.modulate = Color(1.0, 1.0, 1.0, 0.84)
 			content.add_child(quick_rule)
 			quick_rule_h = 6.0 + float(lane_sep)
-		msg_lane_host.custom_minimum_size.y = clampf(available_body_h - reserved_below_msgs, 56.0, 224.0 if wide_chat else 176.0)
+		var natural_min_msg_h: float = 84.0 if mode == "online_lobby" else 56.0
+		msg_lane_host.custom_minimum_size.y = clampf(maxf(natural_min_msg_h, available_body_h - reserved_below_msgs), natural_min_msg_h, 224.0 if wide_chat else 176.0)
 		fold_gap.visible = false
 		var ordered_nodes: Array[Control] = [latest, msg_lane_host]
 		if quick_rule != null:
@@ -49824,19 +49890,22 @@ func show_chat_panel() -> void:
 		quick_row.custom_minimum_size = Vector2(0.0, 44.0)
 		quick_row.set_meta("compact_row_policy", "single_bounded_row_before_input")
 	chat_panel.add_child(quick_row)
-	var quick_h_sep: int = 8 if wide_chat_ui else (4 if compact_chat else 6)
+	var quick_h_sep: int = 8 if wide_chat_ui else (4 if compact_chat else (4 if chat_vp.y <= 580.0 else 6))
 	var quick_count: int = maxi(1, CHAT_QUICK_MESSAGES.size())
-	var quick_lane_w: float = maxf(240.0, chat_drawer_width_px - ((26.0 if wide_chat_ui else 22.0) * 2.0))
+	var quick_lane_w: float = maxf(210.0, chat_drawer_width_px - ((26.0 if wide_chat_ui else (18.0 if chat_vp.y <= 580.0 else 22.0)) * 2.0))
 	var quick_even_w: float = floorf((quick_lane_w - float(quick_h_sep * (quick_count - 1))) / float(quick_count))
+	var narrow_noncompact_quick: bool = not compact_chat and quick_lane_w < 300.0
 	for quick_index in range(CHAT_QUICK_MESSAGES.size()):
 		var quick_message := str(CHAT_QUICK_MESSAGES[quick_index])
 		var quick_button := make_small_button(quick_message, Color(0.28, 0.54, 0.48), func() -> void:
 			send_quick_chat(quick_message)
 		)
 		quick_button.name = "ChatQuickMessageButton_%d" % quick_index
-		var quick_font_size := accessibility_font_size(10) if compact_chat else guofeng_modal_font_size(12, chat_vp, 1.22)
-		var measured_quick_w := clampf(float(quick_message.length()) * float(quick_font_size) * 1.05 + (18.0 if compact_chat else (36.0 if wide_chat_ui else 28.0)), 46.0 if compact_chat else (104.0 if wide_chat_ui else 82.0), 64.0 if compact_chat else (240.0 if wide_chat_ui else 186.0))
-		var quick_width := measured_quick_w if (compact_chat or large_text_enabled) else maxf(measured_quick_w, clampf(quick_even_w, 90.0, 240.0 if wide_chat_ui else 186.0))
+		var quick_font_size := accessibility_font_size(10) if compact_chat else guofeng_modal_font_size(11 if narrow_noncompact_quick else 12, chat_vp, 1.22)
+		var measured_quick_w := clampf(float(quick_message.length()) * float(quick_font_size) * 1.05 + (18.0 if (compact_chat or narrow_noncompact_quick) else (36.0 if wide_chat_ui else 28.0)), 46.0 if compact_chat else (62.0 if narrow_noncompact_quick else (104.0 if wide_chat_ui else 82.0)), 64.0 if compact_chat else (240.0 if wide_chat_ui else 186.0))
+		var quick_width := measured_quick_w if (compact_chat or large_text_enabled) else (minf(quick_even_w, measured_quick_w) if narrow_noncompact_quick else maxf(measured_quick_w, clampf(quick_even_w, 90.0, 240.0 if wide_chat_ui else 186.0)))
+		if narrow_noncompact_quick and not large_text_enabled:
+			quick_width = clampf(quick_even_w, 60.0, 96.0)
 		quick_button.custom_minimum_size = Vector2(quick_width, UI_MIN_TOUCH_TARGET if compact_chat else (50 if wide_chat_ui else 44))
 		quick_button.add_theme_font_size_override("font_size", quick_font_size)
 		quick_button.clip_text = true
@@ -49972,7 +50041,7 @@ func show_chat_panel() -> void:
 		chat_input.text = table_log_chat_draft
 		table_log_chat_restore_pending = false
 		table_log_chat_draft = ""
-		sync_chat_input_margins.call(chat_input.text)
+		chat_input.text_changed.emit(chat_input.text)
 	var redraw_state := chat_panel_redraw_state.duplicate(true)
 	chat_panel_redraw_state.clear()
 	if str(redraw_state.get("context", "")) == chat_panel_context_signature():
@@ -53901,11 +53970,13 @@ func show_toast(text: String, duration_msec: int = TOAST_DEFAULT_DURATION_MSEC, 
 	var toast_msg_size: int = guofeng_modal_font_size(16, toast_vp, 1.16)
 	var toast_pending_size: int = guofeng_modal_font_size(12, toast_vp, 1.16)
 	var sem_icon_name := toast_icon_name(safe_text)
-	var sem_icon_color := Color(0.14, 0.42, 0.28, 0.94)
-	if sem_icon_name == "alert":
-		sem_icon_color = Color(0.64, 0.16, 0.12, 0.96)
-	elif sem_icon_name == "coin" or sem_icon_name == "trophy":
-		sem_icon_color = Color(0.66, 0.46, 0.10, 0.96)
+	var sem_icon_color := Color(0.05, 0.22, 0.14, 1.0) if high_contrast_enabled else Color(0.14, 0.38, 0.28, 0.94)
+	if sem_icon_name == "alert-triangle":
+		sem_icon_color = Color(0.50, 0.06, 0.05, 1.0) if high_contrast_enabled else Color(0.62, 0.14, 0.10, 0.96)
+	elif sem_icon_name in ["coin", "diamond", "trophy", "sparkles", "gift"]:
+		sem_icon_color = Color(0.46, 0.28, 0.04, 1.0) if high_contrast_enabled else Color(0.64, 0.42, 0.08, 0.96)
+	elif sem_icon_name == "check":
+		sem_icon_color = Color(0.04, 0.30, 0.14, 1.0) if high_contrast_enabled else Color(0.10, 0.42, 0.24, 0.96)
 	var sem_icon_tex := lucide_icon_texture(sem_icon_name)
 	if sem_icon_tex != null:
 		var sem_icon := TextureRect.new()
@@ -53915,7 +53986,12 @@ func show_toast(text: String, duration_msec: int = TOAST_DEFAULT_DURATION_MSEC, 
 		sem_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		sem_icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		sem_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		sem_icon.modulate = sem_icon_color
+		var sem_tint_mat := get_shader_material("lucide_tint")
+		if sem_tint_mat != null:
+			sem_tint_mat.set_shader_parameter("icon_color", sem_icon_color)
+			sem_icon.material = sem_tint_mat
+		else:
+			sem_icon.modulate = sem_icon_color
 		sem_icon.set_anchors_preset(Control.PRESET_TOP_LEFT)
 		var init_icon_sz := 22.0 if toast_vp.x >= 1600.0 else 18.0
 		sem_icon.size = Vector2(init_icon_sz, init_icon_sz)
@@ -54030,7 +54106,7 @@ func toast_safe_rect(height: float, obstacles: Array[Control], content_width: fl
 			break
 	var desired_width := max_width
 	if content_width > 0.0:
-		desired_width = clampf(ceilf(content_width) + 48.0, 148.0, max_width)
+		desired_width = clampf(ceilf(content_width) + 60.0, 148.0, max_width)
 	if align_mode == "center":
 		preferred.x -= desired_width * 0.5
 	toast_current.set_meta("menu_safe_slot_name", slot_name)
@@ -54090,8 +54166,8 @@ func reflow_active_toast() -> void:
 	var footer := root_layer.find_child("ShopCabinetFooterPanel", true, false) as Control if shop_body != null else null
 	var inline_shop := shop_body != null and footer != null and shop_body.size.x > 1.0
 	var face := toast_current.get_node("ToastGptFacePlate") as TextureRect
+	var use_w17_toast_plaque := not high_contrast_enabled and not inline_shop and guofeng_overall_toast_scroll_plaque_texture() != null
 	if face != null:
-		var use_w17_toast_plaque := not high_contrast_enabled and not inline_shop and guofeng_overall_toast_scroll_plaque_texture() != null
 		var toast_shadow := toast_current.get_node_or_null("ToastScrollShadow") as CanvasItem
 		if toast_shadow != null:
 			toast_shadow.visible = use_w17_toast_plaque
@@ -54105,7 +54181,7 @@ func reflow_active_toast() -> void:
 		else:
 			var legacy_frame := optional_gpt_illustration_texture("guofeng_card_frame_gpt")
 			if legacy_frame != null:
-				configure_guofeng_button_slice(face, true, 104, 0.12, legacy_frame, true)
+				configure_guofeng_button_slice(face, true, 104, 0.08 if inline_shop else 0.12, legacy_frame, true)
 			face.self_modulate = Color(1.0, 0.995, 0.96) if high_contrast_enabled else Color(0.99, 0.97, 0.91)
 			var reflow_edges: NinePatchRect = face.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
 			if reflow_edges != null:
@@ -54135,16 +54211,25 @@ func reflow_active_toast() -> void:
 		var footer_rect := footer.get_global_rect()
 		# The shop footer reserves its lower-left reading copy and lower-right
 		# inventory/CTA.  Put a short-lived notice in the authored upper-right
-		# lane so the exchange meter and persistent economy facts stay visible.
+		# lane with clean horizontal clearance from the meter and vertical clearance above CTA.
 		slot = Rect2(
-			footer_rect.position.x + footer_rect.size.x * 0.600,
-			footer_rect.position.y + footer_rect.size.y * 0.025,
-			footer_rect.size.x * 0.390,
-			footer_rect.size.y * 0.375
+			footer_rect.position.x + footer_rect.size.x * 0.605,
+			footer_rect.position.y + footer_rect.size.y * 0.010,
+			footer_rect.size.x * 0.395,
+			footer_rect.size.y * 0.415
 		)
+		var inline_pref_sz: int = guofeng_modal_font_size(16, toast_reflow_vp, 1.16)
+		var inline_max_w: float = maxf(80.0, slot.size.x - 24.0 - (pending_width + 10.0 if pending_width > 0.0 else 0.0))
+		fit_label_font_size(label, inline_max_w, inline_pref_sz, 12)
+		var inline_max_h: float = maxf(16.0, slot.size.y - 4.0)
+		var cur_inline_sz: int = label.get_theme_font_size("font_size")
+		while cur_inline_sz > 11 and label.get_minimum_size().y > inline_max_h:
+			cur_inline_sz -= 1
+			label.add_theme_font_size_override("font_size", cur_inline_sz)
+		text_width = label.get_theme_font("font").get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, label.get_theme_font_size("font_size")).x
 	else:
 		slot = toast_safe_rect(height, obstacles, desired_content_width)
-	var pre_inset_x: float = 6.0 if inline_shop else 20.0
+	var pre_inset_x: float = 12.0 if inline_shop else (26.0 if use_w17_toast_plaque else 20.0)
 	var message_width := slot.size.x - pre_inset_x * 2.0 - icon_reserve - (pending_width + 10.0 if pending_width > 0.0 else 0.0)
 	var overflow := full_text.contains("\n") or text_width > message_width
 	if overflow and not inline_shop:
@@ -54169,8 +54254,8 @@ func reflow_active_toast() -> void:
 	toast_current.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	toast_current.position = slot.position - toast_container.get_global_rect().position
 	toast_current.size = slot.size
-	var inset_x: float = 6.0 if inline_shop else 20.0
-	var inset_y: float = 6.0 if inline_shop else (7.0 if compact_modal_toast else 9.0)
+	var inset_x: float = 12.0 if inline_shop else (26.0 if use_w17_toast_plaque else 20.0)
+	var inset_y: float = 2.0 if inline_shop else (7.0 if compact_modal_toast else 9.0)
 	message_width = slot.size.x - inset_x * 2.0 - icon_reserve - (pending_width + 10.0 if pending_width > 0.0 and not stacked else 0.0)
 	overflow = full_text.contains("\n") or text_width > message_width
 	detail.visible = overflow
@@ -54679,7 +54764,7 @@ func ai_difficulty_label(short: bool = false) -> String:
 func cycle_ai_difficulty_setting() -> void:
 	ai_difficulty = (clampi(ai_difficulty, AI_DIFFICULTY_EASY, AI_DIFFICULTY_HARD) + 1) % 3
 	save_settings()
-	show_toast("AI难度: %s" % ai_difficulty_label(), TOAST_DEFAULT_DURATION_MSEC, "setting_cycle_ai_difficulty_setting")
+	show_toast("AI难度：%s" % ai_difficulty_label(), TOAST_DEFAULT_DURATION_MSEC, "setting_cycle_ai_difficulty_setting")
 	if not refresh_settings_local_row("AI 难度"):
 		settings_focus_restore_name = "SettingRowButton_AI 难度"
 		refresh_current_screen()
@@ -54976,16 +55061,21 @@ func online_recovery_phase_text() -> String:
 	return "可立即重连"
 
 func online_recovery_reason_text() -> String:
+	var raw_reason := ""
 	match online_recovery_reason_code:
 		"connecting":
-			return "连接已断开"
+			raw_reason = "连接已断开"
 		"connection_lost":
-			return "连接已断开"
+			raw_reason = "连接已断开"
 		"connection_error":
-			return "连接出错"
+			raw_reason = "连接出错"
 		"server_rejected":
-			return online_feedback.strip_edges()
-	return online_feedback.strip_edges() if online_feedback.strip_edges() != "" else "连接已断开"
+			raw_reason = online_feedback.strip_edges()
+		_:
+			raw_reason = online_feedback.strip_edges() if online_feedback.strip_edges() != "" else "连接已断开"
+	while raw_reason.ends_with("。") or raw_reason.ends_with("."):
+		raw_reason = raw_reason.left(raw_reason.length() - 1).strip_edges()
+	return raw_reason if raw_reason != "" else "连接已断开"
 
 
 func online_recovery_view_model(now_msec: int = -1) -> Dictionary:
@@ -55062,6 +55152,7 @@ func refresh_online_recovery_live_controls(now_msec: int = -1) -> void:
 	if online_recovery_button != null:
 		online_recovery_button.text = button_text
 		online_recovery_button.disabled = reconnecting or cooldown
+		sync_guofeng_button_face_state(online_recovery_button)
 		online_recovery_button.tooltip_text = detail_text
 		set_ui_full_text(online_recovery_button, online_recovery_button.tooltip_text, "恢复当前牌局：" + online_recovery_button.text)
 		online_recovery_button.set_meta("recovery_phase", phase)
@@ -55069,6 +55160,21 @@ func refresh_online_recovery_live_controls(now_msec: int = -1) -> void:
 		online_recovery_button.set_meta("recovery_remaining_seconds", remaining_seconds)
 		online_recovery_button.set_meta("recovery_retry_available", not reconnecting and not cooldown)
 		online_recovery_button.set_meta("disabled_reason", "正在重新连接房间，请稍候" if reconnecting else ("还需%d秒后可重连" % remaining_seconds if cooldown else ""))
+
+func online_connect_error_text(err: int) -> String:
+	match err:
+		ERR_CANT_RESOLVE:
+			return "无法解析服务器地址"
+		ERR_CANT_CONNECT:
+			return "无法连接到服务器"
+		ERR_TIMEOUT:
+			return "连接超时"
+		ERR_INVALID_PARAMETER:
+			return "服务器地址格式无效"
+		ERR_UNAVAILABLE:
+			return "网络暂不可用"
+	return "网络异常"
+
 
 func connect_online() -> void:
 	var host := online_host_input()
@@ -55110,7 +55216,7 @@ func connect_online() -> void:
 		tcp.disconnect_from_host()
 		tcp_status = tcp.get_status()
 		telemetry_record_event("online_connection", {"result": "error"})
-		set_online_feedback("连接失败：%s" % error_string(err), false)
+		set_online_feedback("连接失败：%s。" % online_connect_error_text(err), false)
 
 func reconnect_online_game() -> void:
 	if mode != "online_game":
@@ -55871,7 +55977,10 @@ func handle_online_message(line: String) -> void:
 		if tcp != null:
 			tcp_status = tcp.get_status()
 		var server_name = str(data.get("name", "")).strip_edges()
-		set_online_feedback("已连接%s，可建房或入房。" % (("：" + server_name) if server_name != "" else "服务器"), false)
+		if mode == "online_game" and online_resume_pending:
+			set_online_feedback("已重新连接%s，正在恢复牌局。" % (("：" + server_name) if server_name != "" else "服务器"), false)
+		else:
+			set_online_feedback("已连接%s，可建房或入房。" % (("：" + server_name) if server_name != "" else "服务器"), false)
 		resume_online_room_after_welcome()
 	elif kind == "info":
 		set_online_feedback(online_server_message_text(data, "服务器提示"), false)
@@ -56418,52 +56527,58 @@ func clear_pending_local_discard_identity() -> void:
 	online_pending_local_discard_serial = ""
 	online_pending_local_discard_count = -1
 
+func online_feedback_is_error_text() -> bool:
+	for marker in ["拒绝", "失败", "不是", "断开", "出错", "异常", "无效", "过大", "过旧", "过高"]:
+		if online_feedback.find(marker) >= 0:
+			return true
+	return false
+
 func online_feedback_accent() -> Color:
 	if online_waiting_for_server:
 		if online_waiting_response_is_slow():
 			return Color(0.92, 0.66, 0.30)
 		return Color(0.42, 0.64, 0.88)
-	if online_feedback.find("拒绝") >= 0 or online_feedback.find("失败") >= 0 or online_feedback.find("不是") >= 0:
+	if online_feedback_is_error_text():
 		return Color(0.86, 0.42, 0.34)
-	if online_feedback.find("确认") >= 0 or online_feedback.find("已连接") >= 0:
+	if online_feedback.find("确认") >= 0 or online_feedback.find("已连接") >= 0 or online_feedback.find("已重新连接") >= 0:
 		return Color(0.38, 0.76, 0.56)
 	return Color(0.78, 0.62, 0.34)
 
 func online_feedback_fallback_glyph() -> String:
 	if online_waiting_for_server:
 		return "~" if online_waiting_response_is_slow() else "..."
-	if online_feedback.find("拒绝") >= 0 or online_feedback.find("失败") >= 0 or online_feedback.find("不是") >= 0:
+	if online_feedback_is_error_text():
 		return "!"
-	if online_feedback.find("确认") >= 0 or online_feedback.find("已连接") >= 0:
+	if online_feedback.find("确认") >= 0 or online_feedback.find("已连接") >= 0 or online_feedback.find("已重新连接") >= 0:
 		return "✓"
 	return "i"
 
 func online_feedback_icon_name() -> String:
 	if online_waiting_for_server:
-		return "clock-3" if online_waiting_response_is_slow() else "loader"
-	if online_feedback.find("拒绝") >= 0 or online_feedback.find("失败") >= 0 or online_feedback.find("不是") >= 0:
-		return "triangle-alert"
-	if online_feedback.find("确认") >= 0 or online_feedback.find("已连接") >= 0:
+		return "refresh-cw"
+	if online_feedback_is_error_text():
+		return "alert-triangle"
+	if online_feedback.find("确认") >= 0 or online_feedback.find("已连接") >= 0 or online_feedback.find("已重新连接") >= 0:
 		return "check"
-	return "message-circle"
+	return "info"
 
 
 func online_feedback_requires_recovery() -> bool:
 	if online_waiting_for_server:
 		return false
-	for marker in ["连接失败", "连接异常", "断开", "服务器拒绝", "协议", "状态无效", "失败", "拒绝"]:
+	for marker in ["连接失败", "连接异常", "连接出错", "断开", "服务器拒绝", "协议", "状态无效", "消息过大", "失败", "拒绝"]:
 		if online_feedback.find(marker) >= 0:
 			return true
 	return false
 
 
 func online_feedback_next_step_text() -> String:
-	if online_feedback.find("连接") >= 0:
-		return "下一步：检查服务器地址后点击“连接”重试"
+	if online_feedback.find("协议") >= 0 or online_feedback.find("状态无效") >= 0 or online_feedback.find("过大") >= 0:
+		return "下一步：更新服务端或返回大厅"
 	if online_feedback.find("房间") >= 0 or online_feedback.find("房间号") >= 0:
 		return "下一步：检查房间号后重新加入"
-	if online_feedback.find("协议") >= 0 or online_feedback.find("状态无效") >= 0:
-		return "下一步：更新服务端或返回大厅"
+	if online_feedback.find("连接") >= 0 or online_feedback.find("断开") >= 0 or online_feedback.find("出错") >= 0:
+		return "下一步：检查服务器地址后点击“连接”重试"
 	return "下一步：检查输入后重试"
 
 
@@ -56579,7 +56694,7 @@ func set_online_feedback(text: String, waiting: bool = false) -> void:
 	online_feedback = text
 	online_waiting_for_server = waiting
 	var clean_feedback := text.strip_edges()
-	if clean_feedback.find("正在重新连接") >= 0 or clean_feedback.find("正在连接") >= 0:
+	if clean_feedback.find("正在重新连接") >= 0 or clean_feedback.find("正在连接") >= 0 or clean_feedback.find("正在恢复") >= 0:
 		online_recovery_reason_code = "connecting"
 	elif clean_feedback.find("出错") >= 0 or clean_feedback.find("失败") >= 0:
 		online_recovery_reason_code = "connection_error"
@@ -56635,6 +56750,8 @@ func cancel_online_pending_action() -> void:
 	refresh_online_feedback_art()
 	if mode == "online_game":
 		request_game_render()
+	elif mode == "online_lobby":
+		refresh_online_lobby_state()
 
 
 func _ready() -> void:
@@ -57074,6 +57191,7 @@ func update_online_action_live_state(now_msec: int) -> void:
 		request_game_render()
 	elif mode == "online_lobby":
 		refresh_online_feedback_art()
+		refresh_online_lobby_state()
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_RESUMED or what == NOTIFICATION_WM_WINDOW_FOCUS_IN:
@@ -57972,7 +58090,7 @@ func add_coins(amount: int) -> bool:
 		return false
 	# 铜钱变化toast提示
 	if amount > 0 and mode == "menu":
-		show_toast("💰 +%d 铜钱" % amount)
+		show_toast("获得 +%d 铜钱" % amount)
 	return true
 
 func add_gems(amount: int) -> bool:
@@ -57981,7 +58099,7 @@ func add_gems(amount: int) -> bool:
 	if not commit_economy_change({"gems": amount}, {}, "reward"):
 		return false
 	if amount > 0 and mode == "menu":
-		show_toast("💎 +%d 玉符" % amount)
+		show_toast("获得 +%d 玉符" % amount)
 	return true
 
 
@@ -58309,7 +58427,10 @@ func poll_online(now_msec: int = -1) -> void:
 			online_reconnect_attempts = 0
 			online_next_reconnect_msec = 0
 			telemetry_record_event("online_connection", {"result": "connected"})
-			set_online_feedback("已连接服务器，可建房或入房。", false)
+			if mode == "online_game" and online_resume_pending:
+				set_online_feedback("已重新连接服务器，正在恢复牌局。", false)
+			else:
+				set_online_feedback("已连接服务器，可建房或入房。", false)
 			if not sent_hello:
 				sent_hello = true
 				send_online({"type": "hello", "name": online_name_input()})
@@ -59010,7 +59131,12 @@ func update_chat_send_cooldown(now_msec: int = -1) -> void:
 		cooldown_label.set_meta("cooldown_active", cooling)
 		cooldown_label.set_meta("cooldown_remaining_msec", remaining_msec)
 		cooldown_label.set_meta("chat_send_state", "cooldown" if cooling else "ready")
-		fit_label_font_size(cooldown_label, maxf(120.0, effective_viewport_size().x * (0.240 if ui_is_compact() else 0.360)), 9, 8)
+		var cooldown_vp := effective_viewport_size()
+		var cooldown_compact := bool(chat_message_panel.get_meta("compact_chat", false)) if (chat_message_panel != null and is_instance_valid(chat_message_panel)) else ui_is_compact()
+		var cooldown_pref_sz: int = (12 if large_text_enabled else 10) if cooldown_compact else guofeng_modal_font_size(12, cooldown_vp, 1.18)
+		var cooldown_min_sz: int = 8 if cooldown_compact else 11
+		var cooldown_lane_w: float = cooldown_label.size.x if cooldown_label.size.x > 24.0 else maxf(68.0 if cooldown_compact else 120.0, cooldown_vp.x * (0.140 if cooldown_compact else 0.220))
+		fit_label_font_size(cooldown_label, cooldown_lane_w, cooldown_pref_sz, cooldown_min_sz)
 		mark_ui_optimization(cooldown_label, "F-617")
 	for button in [send_button] + quick_buttons:
 		if button == null or not is_instance_valid(button):
@@ -66933,7 +67059,7 @@ func toast_is_reward_text(text: String) -> bool:
 	return text.find("任务完成") >= 0 or text.find("购买成功") >= 0 or text.find("成就") >= 0 or text.find("铜钱") >= 0 or text.find("玉符") >= 0 or text.find("+") >= 0
 
 func toast_is_chat_send_text(text: String) -> bool:
-	return text.begins_with("已发送:")
+	return text.begins_with("已发送：") or text.begins_with("已发送:")
 
 
 func toast_item_effect_strength(item_id: String) -> float:
@@ -66980,17 +67106,21 @@ func shop_item_identity_text(item_id: String) -> String:
 
 func toast_icon_name(text: String) -> String:
 	if text.find("成就") >= 0:
-		return "sparkles"
+		return "trophy"
 	if toast_is_chat_send_text(text):
-		return "message-check"
+		return "check"
+	if text.find("不足") >= 0 or text.find("还差") >= 0 or text.find("失败") >= 0 or text.find("超时") >= 0 or text.find("拒绝") >= 0 or text.find("断开") >= 0 or text.find("异常") >= 0 or text.find("未完成") >= 0 or text.find("损坏") >= 0:
+		return "alert-triangle"
 	if toast_item_key_for_text(text) != "":
 		return "gift"
-	if text.find("成功") >= 0 or text.find("完成") >= 0:
+	if text.find("铜钱") >= 0 and (text.find("+") >= 0 or text.find("获得") >= 0):
+		return "coin"
+	if text.find("玉符") >= 0 and (text.find("+") >= 0 or text.find("获得") >= 0):
+		return "diamond"
+	if text.find("成功") >= 0 or text.find("完成") >= 0 or text.find("已领取") >= 0:
 		return "sparkles"
-	if text.find("不足") >= 0 or text.find("失败") >= 0:
-		return "triangle-alert"
 	if text.find("更新") >= 0 or text.find("下载") >= 0:
-		return "download"
+		return "refresh-cw"
 	return "info"
 
 
@@ -68327,6 +68457,11 @@ func send_quick_chat(message: String) -> void:
 	if is_instance_valid(chat_input):
 		chat_input.clear()
 	if chat_panel_open:
+		if chat_message_panel != null and is_instance_valid(chat_message_panel):
+			var sent_preview := chat_message_panel.find_child("ChatPanelLatestPreview", true, false) as Control
+			var sent_body := chat_message_panel.find_child("ChatPanelBodyScroll", true, false) as ScrollContainer
+			if sent_preview != null and sent_preview.visible and sent_body != null:
+				sent_body.scroll_vertical = 0
 		refresh_chat_panel()
 
 
@@ -68481,7 +68616,7 @@ func flush_chat_panel_message_refresh(expected_revision: int) -> void:
 		chat_text = "等待房间消息"
 	var chat_display_lines: Array[String] = []
 	for message_index in range(chat_messages.size()):
-		chat_display_lines.append("• %02d  %s" % [message_index + 1, str(chat_messages[message_index])])
+		chat_display_lines.append(str(chat_messages[message_index]))
 	var display_text: String = "\n".join(chat_display_lines)
 	message_label.text = display_text
 	message_label.tooltip_text = chat_text
@@ -68489,6 +68624,12 @@ func flush_chat_panel_message_refresh(expected_revision: int) -> void:
 	var vp_refresh := effective_viewport_size()
 	var is_wide_refresh := not is_compact_refresh and vp_refresh.x >= 1600.0 and vp_refresh.y >= 900.0
 	call_deferred("_sync_chat_message_bubbles", message_label, is_compact_refresh, is_wide_refresh)
+	var count_badge := chat_message_panel.find_child("ChatPanelCountBadge", true, false) as Control
+	if count_badge != null:
+		var count_badge_text := "%d条" % mini(99, chat_messages.size())
+		for badge_child in count_badge.get_children():
+			if badge_child is Label:
+				(badge_child as Label).text = count_badge_text
 	var latest_preview := chat_message_panel.find_child("ChatPanelLatestPreview", true, false) as Label
 	if latest_preview != null:
 		latest_preview.text = str(chat_messages.back()) if not chat_messages.is_empty() else "等待房间消息"
@@ -68588,7 +68729,11 @@ func refresh_chat_message_range_status() -> void:
 	var scrollbar := scroll.get_v_scroll_bar()
 	var max_scroll := maxf(0.0, scrollbar.max_value - scrollbar.page) if scrollbar != null else 0.0
 	var at_latest := max_scroll <= 0.5 or float(scroll.scroll_vertical) >= max_scroll - 1.0
-	status.text = "实时同步 · 最新" if max_scroll <= 0.5 else ("共%d条 · %s" % [total, "最新" if at_latest else "历史"])
+	var compact_range_slot: bool = chat_message_panel != null and is_instance_valid(chat_message_panel) and bool(chat_message_panel.get_meta("compact_chat", false)) and chat_message_panel.size.x > 1.0 and chat_message_panel.size.x < 220.0
+	if compact_range_slot:
+		status.text = "最新" if at_latest else "历史"
+	else:
+		status.text = "实时同步 · 最新" if max_scroll <= 0.5 else ("共%d条 · %s" % [total, "最新" if at_latest else "历史"])
 	status.tooltip_text = "共%d条消息%s" % [total, "；已到最新" if at_latest else "；可向下滚动到最新"]
 	set_ui_full_text(status, status.tooltip_text, "聊天消息范围")
 	status.set_meta("chat_total_message_count", total)
@@ -68767,19 +68912,10 @@ func scroll_table_log_archive_to_end(expected_scroll_id: int = 0, settle_frames:
 func animate_chat_send_panel_feedback(feedback: Control) -> void:
 	if feedback == null or not is_instance_valid(feedback):
 		return
-	var fill := feedback.find_child("ChatSendPanelFill", true, false) as Control
-	var gate := feedback.find_child("ChatSendPanelGate", true, false) as Control
-	if not fx_enabled_effective() or fill == null or gate == null:
-		feedback.modulate.a = 0.92
-		return
+	# Keep the legacy feedback subtree mounted for scene-contract checks without
+	# painting fixed-rect overlays across the scrollable compose lane.
+	feedback.visible = false
 	feedback.modulate.a = 0.0
-	var tw := create_screen_tween_for_owner(feedback)
-	tw.set_parallel(true)
-	tw.tween_property(feedback, "modulate:a", 1.0, 0.08).from(0.0)
-	tw.tween_property(fill, "anchor_right", 1.0, 0.20).from(0.080).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
-	tw.tween_property(gate, "scale", Vector2(1.10, 1.10), 0.14).from(Vector2(0.88, 0.88)).set_ease(Tween.EASE_OUT)
-	tw.set_parallel(false)
-	tw.tween_property(feedback, "modulate:a", 0.0, 0.24).from(1.0).set_delay(0.16)
 
 
 func play_chat_send_panel_feedback(message: String = "") -> Control:

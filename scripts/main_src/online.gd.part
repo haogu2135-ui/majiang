@@ -106,16 +106,21 @@ func online_recovery_phase_text() -> String:
 	return "可立即重连"
 
 func online_recovery_reason_text() -> String:
+	var raw_reason := ""
 	match online_recovery_reason_code:
 		"connecting":
-			return "连接已断开"
+			raw_reason = "连接已断开"
 		"connection_lost":
-			return "连接已断开"
+			raw_reason = "连接已断开"
 		"connection_error":
-			return "连接出错"
+			raw_reason = "连接出错"
 		"server_rejected":
-			return online_feedback.strip_edges()
-	return online_feedback.strip_edges() if online_feedback.strip_edges() != "" else "连接已断开"
+			raw_reason = online_feedback.strip_edges()
+		_:
+			raw_reason = online_feedback.strip_edges() if online_feedback.strip_edges() != "" else "连接已断开"
+	while raw_reason.ends_with("。") or raw_reason.ends_with("."):
+		raw_reason = raw_reason.left(raw_reason.length() - 1).strip_edges()
+	return raw_reason if raw_reason != "" else "连接已断开"
 
 
 func online_recovery_view_model(now_msec: int = -1) -> Dictionary:
@@ -192,6 +197,7 @@ func refresh_online_recovery_live_controls(now_msec: int = -1) -> void:
 	if online_recovery_button != null:
 		online_recovery_button.text = button_text
 		online_recovery_button.disabled = reconnecting or cooldown
+		sync_guofeng_button_face_state(online_recovery_button)
 		online_recovery_button.tooltip_text = detail_text
 		set_ui_full_text(online_recovery_button, online_recovery_button.tooltip_text, "恢复当前牌局：" + online_recovery_button.text)
 		online_recovery_button.set_meta("recovery_phase", phase)
@@ -199,6 +205,21 @@ func refresh_online_recovery_live_controls(now_msec: int = -1) -> void:
 		online_recovery_button.set_meta("recovery_remaining_seconds", remaining_seconds)
 		online_recovery_button.set_meta("recovery_retry_available", not reconnecting and not cooldown)
 		online_recovery_button.set_meta("disabled_reason", "正在重新连接房间，请稍候" if reconnecting else ("还需%d秒后可重连" % remaining_seconds if cooldown else ""))
+
+func online_connect_error_text(err: int) -> String:
+	match err:
+		ERR_CANT_RESOLVE:
+			return "无法解析服务器地址"
+		ERR_CANT_CONNECT:
+			return "无法连接到服务器"
+		ERR_TIMEOUT:
+			return "连接超时"
+		ERR_INVALID_PARAMETER:
+			return "服务器地址格式无效"
+		ERR_UNAVAILABLE:
+			return "网络暂不可用"
+	return "网络异常"
+
 
 func connect_online() -> void:
 	var host := online_host_input()
@@ -240,7 +261,7 @@ func connect_online() -> void:
 		tcp.disconnect_from_host()
 		tcp_status = tcp.get_status()
 		telemetry_record_event("online_connection", {"result": "error"})
-		set_online_feedback("连接失败：%s" % error_string(err), false)
+		set_online_feedback("连接失败：%s。" % online_connect_error_text(err), false)
 
 func reconnect_online_game() -> void:
 	if mode != "online_game":
@@ -1001,7 +1022,10 @@ func handle_online_message(line: String) -> void:
 		if tcp != null:
 			tcp_status = tcp.get_status()
 		var server_name = str(data.get("name", "")).strip_edges()
-		set_online_feedback("已连接%s，可建房或入房。" % (("：" + server_name) if server_name != "" else "服务器"), false)
+		if mode == "online_game" and online_resume_pending:
+			set_online_feedback("已重新连接%s，正在恢复牌局。" % (("：" + server_name) if server_name != "" else "服务器"), false)
+		else:
+			set_online_feedback("已连接%s，可建房或入房。" % (("：" + server_name) if server_name != "" else "服务器"), false)
 		resume_online_room_after_welcome()
 	elif kind == "info":
 		set_online_feedback(online_server_message_text(data, "服务器提示"), false)
@@ -1548,52 +1572,58 @@ func clear_pending_local_discard_identity() -> void:
 	online_pending_local_discard_serial = ""
 	online_pending_local_discard_count = -1
 
+func online_feedback_is_error_text() -> bool:
+	for marker in ["拒绝", "失败", "不是", "断开", "出错", "异常", "无效", "过大", "过旧", "过高"]:
+		if online_feedback.find(marker) >= 0:
+			return true
+	return false
+
 func online_feedback_accent() -> Color:
 	if online_waiting_for_server:
 		if online_waiting_response_is_slow():
 			return Color(0.92, 0.66, 0.30)
 		return Color(0.42, 0.64, 0.88)
-	if online_feedback.find("拒绝") >= 0 or online_feedback.find("失败") >= 0 or online_feedback.find("不是") >= 0:
+	if online_feedback_is_error_text():
 		return Color(0.86, 0.42, 0.34)
-	if online_feedback.find("确认") >= 0 or online_feedback.find("已连接") >= 0:
+	if online_feedback.find("确认") >= 0 or online_feedback.find("已连接") >= 0 or online_feedback.find("已重新连接") >= 0:
 		return Color(0.38, 0.76, 0.56)
 	return Color(0.78, 0.62, 0.34)
 
 func online_feedback_fallback_glyph() -> String:
 	if online_waiting_for_server:
 		return "~" if online_waiting_response_is_slow() else "..."
-	if online_feedback.find("拒绝") >= 0 or online_feedback.find("失败") >= 0 or online_feedback.find("不是") >= 0:
+	if online_feedback_is_error_text():
 		return "!"
-	if online_feedback.find("确认") >= 0 or online_feedback.find("已连接") >= 0:
+	if online_feedback.find("确认") >= 0 or online_feedback.find("已连接") >= 0 or online_feedback.find("已重新连接") >= 0:
 		return "✓"
 	return "i"
 
 func online_feedback_icon_name() -> String:
 	if online_waiting_for_server:
-		return "clock-3" if online_waiting_response_is_slow() else "loader"
-	if online_feedback.find("拒绝") >= 0 or online_feedback.find("失败") >= 0 or online_feedback.find("不是") >= 0:
-		return "triangle-alert"
-	if online_feedback.find("确认") >= 0 or online_feedback.find("已连接") >= 0:
+		return "refresh-cw"
+	if online_feedback_is_error_text():
+		return "alert-triangle"
+	if online_feedback.find("确认") >= 0 or online_feedback.find("已连接") >= 0 or online_feedback.find("已重新连接") >= 0:
 		return "check"
-	return "message-circle"
+	return "info"
 
 
 func online_feedback_requires_recovery() -> bool:
 	if online_waiting_for_server:
 		return false
-	for marker in ["连接失败", "连接异常", "断开", "服务器拒绝", "协议", "状态无效", "失败", "拒绝"]:
+	for marker in ["连接失败", "连接异常", "连接出错", "断开", "服务器拒绝", "协议", "状态无效", "消息过大", "失败", "拒绝"]:
 		if online_feedback.find(marker) >= 0:
 			return true
 	return false
 
 
 func online_feedback_next_step_text() -> String:
-	if online_feedback.find("连接") >= 0:
-		return "下一步：检查服务器地址后点击“连接”重试"
+	if online_feedback.find("协议") >= 0 or online_feedback.find("状态无效") >= 0 or online_feedback.find("过大") >= 0:
+		return "下一步：更新服务端或返回大厅"
 	if online_feedback.find("房间") >= 0 or online_feedback.find("房间号") >= 0:
 		return "下一步：检查房间号后重新加入"
-	if online_feedback.find("协议") >= 0 or online_feedback.find("状态无效") >= 0:
-		return "下一步：更新服务端或返回大厅"
+	if online_feedback.find("连接") >= 0 or online_feedback.find("断开") >= 0 or online_feedback.find("出错") >= 0:
+		return "下一步：检查服务器地址后点击“连接”重试"
 	return "下一步：检查输入后重试"
 
 
@@ -1709,7 +1739,7 @@ func set_online_feedback(text: String, waiting: bool = false) -> void:
 	online_feedback = text
 	online_waiting_for_server = waiting
 	var clean_feedback := text.strip_edges()
-	if clean_feedback.find("正在重新连接") >= 0 or clean_feedback.find("正在连接") >= 0:
+	if clean_feedback.find("正在重新连接") >= 0 or clean_feedback.find("正在连接") >= 0 or clean_feedback.find("正在恢复") >= 0:
 		online_recovery_reason_code = "connecting"
 	elif clean_feedback.find("出错") >= 0 or clean_feedback.find("失败") >= 0:
 		online_recovery_reason_code = "connection_error"
@@ -1765,3 +1795,5 @@ func cancel_online_pending_action() -> void:
 	refresh_online_feedback_art()
 	if mode == "online_game":
 		request_game_render()
+	elif mode == "online_lobby":
+		refresh_online_lobby_state()

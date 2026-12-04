@@ -284,6 +284,19 @@ func refresh_battle_hud_lane() -> void:
 		var compact_center := viewport_size.x <= 960.0 or viewport_size.y < 720.0
 		var center_wall_model := center_wall_view_model(wall_count, wall_total, compact_center)
 		set_dynamic_label_text(center_status, str(center_wall_model.get("label_text", "牌墙")), str(center_wall_model.get("tooltip", "")))
+	# Pass 6: keep physical WallBackStrip_* stack counts in sync during HUD-only wall refreshes.
+	var live_wall_progress := wall_progress(wall_count)
+	var live_wall_counts := wall_visual_active_counts(live_wall_progress)
+	var live_wall_low := wall_is_low(wall_count)
+	var live_wall_recent := mode == "offline" and bool(offline_last_draw.get("announce", false))
+	for strip_node in root_layer.find_children("WallBackStrip_*", "Control", true, false):
+		var wall_strip := strip_node as WallBackStrip
+		if wall_strip == null:
+			continue
+		var wall_idx := int(wall_strip.get_meta("wall_layout_index", -1))
+		if wall_idx >= 0 and wall_idx < WALL_LAYOUTS.size() and wall_idx < live_wall_counts.size():
+			var wall_item: Array = WALL_LAYOUTS[wall_idx]
+			wall_strip.configure(int(live_wall_counts[wall_idx]), bool(wall_item[3]), WALL_BACK_TILE_SIZE, Color(0.20, 0.34, 0.27, 0.72), Color(0.82, 0.66, 0.36, 0.24), int(wall_item[2]), live_wall_progress, live_wall_low, live_wall_recent)
 
 func schedule_game_render_flush(delay_seconds: float) -> void:
 	var timer := game_render_delay_timer
