@@ -45984,20 +45984,22 @@ func _show_shop_screen_impl() -> void:
 			attach_guofeng_elevation_shadow(row, "ShopItemCardDepth_%s" % item_id, Vector4(8.0, 4.0, 10.0, 12.0), 0.26, null, false, false)
 			var charm_box := row.get_node_or_null("ShopItemCharmBox_%s" % item_id) as TextureRect
 			if charm_box != null:
-				apply_guofeng_silk_card_plate(charm_box, 0.30, Color(0.98, 0.95, 0.89, 1.0))
-				attach_guofeng_elevation_shadow(charm_box, "ShopCharmBoxDepth_%s" % item_id, Vector4(5.0, 3.0, 6.0, 8.0), 0.22, null, false, true)
-				var ped_tex := guofeng_overall_medallion_pedestal_texture()
-				if ped_tex != null and charm_box.get_node_or_null("ShopCharmNest_%s" % item_id) == null:
-					var charm_nest := TextureRect.new()
-					charm_nest.name = "ShopCharmNest_%s" % item_id
-					charm_nest.texture = ped_tex
-					charm_nest.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-					charm_nest.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-					charm_nest.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-					charm_nest.mouse_filter = Control.MOUSE_FILTER_IGNORE
-					charm_nest.modulate = Color(1.0, 0.97, 0.88, 0.46)
-					apply_rect(charm_nest, rect_full(0.10, 0.10, 0.90, 0.90))
-					charm_box.add_child(charm_nest)
+				var has_antique_niche := optional_gpt_illustration_texture("shop_antique_niche_gpt") != null
+				if not has_antique_niche:
+					apply_guofeng_silk_card_plate(charm_box, 0.30, Color(0.98, 0.95, 0.89, 1.0))
+					var ped_tex := guofeng_overall_medallion_pedestal_texture()
+					if ped_tex != null and charm_box.get_node_or_null("ShopCharmNest_%s" % item_id) == null:
+						var charm_nest := TextureRect.new()
+						charm_nest.name = "ShopCharmNest_%s" % item_id
+						charm_nest.texture = ped_tex
+						charm_nest.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+						charm_nest.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+						charm_nest.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+						charm_nest.mouse_filter = Control.MOUSE_FILTER_IGNORE
+						charm_nest.modulate = Color(1.0, 0.97, 0.88, 0.46)
+						apply_rect(charm_nest, rect_full(0.10, 0.10, 0.90, 0.90))
+						charm_box.add_child(charm_nest)
+				attach_guofeng_elevation_shadow(charm_box, "ShopCharmBoxDepth_%s" % item_id, Vector4(5.0, 3.0, 6.0, 8.0), 0.28 if has_antique_niche else 0.22, null, false, true)
 			if shop_wide_layout:
 				var card_rule_rect := rect_full(0.365, 0.415, 0.955, 0.450)
 				add_guofeng_section_rule(row, "ShopItemCardRule_%s" % item_id, card_rule_rect, 0.78)
@@ -65642,9 +65644,12 @@ func add_rule_section(parent: VBoxContainer, title_text: String, lines: Array, s
 	section.custom_minimum_size.y = maxf(136.0, required_text_height)
 	var vbox = VBoxContainer.new()
 	vbox.anchor_left = 0.024
-	vbox.anchor_top = 0.045
+	vbox.anchor_top = 0.0 if use_group_subcards else 0.045
 	vbox.anchor_right = 0.625 if use_goal_tile_column else (0.525 if use_special_tile_column else 0.976)
-	vbox.anchor_bottom = 0.965
+	vbox.anchor_bottom = 1.0 if use_group_subcards else 0.965
+	if use_group_subcards:
+		vbox.offset_top = 10.0
+		vbox.offset_bottom = -12.0
 	var vbox_sep := 8 if use_group_subcards else (6 if wide_typography else 4)
 	vbox.add_theme_constant_override("separation", vbox_sep)
 	section.add_child(vbox)
@@ -65760,11 +65765,11 @@ func add_rule_section(parent: VBoxContainer, title_text: String, lines: Array, s
 			var group_title := make_label(sub_box, str(group_titles[start_i]), commercial_ui_font_size(16, 2), Color(0.54, 0.13, 0.10), true)
 			group_title.name = "RuleSectionGroup_%d_%d" % [section_index, start_i]
 			group_title.add_theme_font_override("font", ui_heading_font())
-			group_title.custom_minimum_size = Vector2(0, 24)
+			group_title.custom_minimum_size = Vector2(0, 26)
 			group_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 			style_guofeng_label(group_title)
 			group_title.add_theme_color_override("font_color", Color(0.54, 0.13, 0.10))
-			var computed_inner_h := ceilf(maxf(24.0, group_title.get_combined_minimum_size().y))
+			var computed_inner_h := 26.0
 			if subcard_gold_tex != null:
 				var g_rule := TextureRect.new()
 				g_rule.name = "RuleSectionSubCardRule_%d_%d" % [section_index, g_idx]
@@ -65792,14 +65797,14 @@ func add_rule_section(parent: VBoxContainer, title_text: String, lines: Array, s
 				set_ui_full_text(line_label, str(line), "规则条款：" + str(line))
 				mark_ui_optimization(line_label, "F-473")
 				mark_ui_optimization(line_label, "F-531")
-				computed_inner_h += float(sub_box_sep) + ceilf(maxf(measured_line_heights[line_index], line_label.get_combined_minimum_size().y))
-			var measured_card_h := maxf(computed_inner_h + float(sub_v_pad * 2) + 4.0, ceilf(sub_margin.get_combined_minimum_size().y) + 4.0)
-			subcard.custom_minimum_size = Vector2(0.0, ceilf(measured_card_h))
-			total_subcards_h += ceilf(measured_card_h)
-		var heading_h := ceilf(maxf(30.0 if wide_typography else 28.0, title_label.get_combined_minimum_size().y))
+				computed_inner_h += float(sub_box_sep) + ceilf(maxf(measured_line_heights[line_index], line_label.custom_minimum_size.y))
+			var measured_card_h := ceilf(computed_inner_h + float(sub_v_pad * 2) + 6.0)
+			subcard.custom_minimum_size = Vector2(0.0, measured_card_h)
+			total_subcards_h += measured_card_h
+		var heading_h := 30.0 if wide_typography else 28.0
 		var chapter_rule_reserve := 18.0 if not high_contrast_enabled else 0.0
 		var total_vbox_h := heading_h + chapter_rule_reserve + total_subcards_h + float(group_starts.size() + 1) * float(vbox_sep)
-		section.custom_minimum_size.y = maxf(section.custom_minimum_size.y, ceilf((total_vbox_h + 24.0) / 0.92))
+		section.custom_minimum_size.y = maxf(section.custom_minimum_size.y, ceilf(total_vbox_h + 26.0))
 	else:
 		for line_index in range(lines.size()):
 			var line = lines[line_index]
