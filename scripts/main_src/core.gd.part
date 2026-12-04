@@ -5721,7 +5721,7 @@ func ensure_update_dialog() -> void:
 	update_status_label.set_meta("error_is_self_describing", true)
 	# Reserve a second compact line for network/error states. Keep top-aligned in
 	# large-text mode so wrapped lines always clear the progress rail below.
-	apply_rect(update_status_label, rect_full(0.07, 0.148, 0.93, 0.295))
+	apply_rect(update_status_label, rect_full(0.07, 0.160, 0.93, 0.302))
 	update_status_label.vertical_alignment = VERTICAL_ALIGNMENT_TOP if large_text_enabled else VERTICAL_ALIGNMENT_CENTER
 	update_status_label.tooltip_text = update_message
 	configure_wrapped_label(update_status_label, paper_width * 0.86, 0.0, 4.0)
@@ -5753,7 +5753,8 @@ func ensure_update_dialog() -> void:
 		update_fill_face.self_modulate = Color.WHITE if meter_fill_tex != null else Color(0.18, 0.56, 0.40, 1.0)
 		panel.move_child(update_fill_face, update_progress.get_index() + 1)
 	if meter_rail_tex != null and meter_fill_tex != null and update_track != null and update_fill_face != null:
-		_skin_guofeng_meter_bar(update_track, update_fill_face, meter_rail_tex, meter_fill_tex)
+		var init_fill_tint: Color = Color(0.92, 0.44, 0.26, 1.0) if update_state == "error" else Color(0.72, 0.84, 0.74, 1.0)
+		_skin_guofeng_meter_bar(update_track, update_fill_face, meter_rail_tex, meter_fill_tex, init_fill_tint)
 	var progress_fs := 18 if update_vp.x >= 1600.0 else 15
 	update_progress_label = make_label(panel, "", progress_fs, Color(0.10, 0.22, 0.16), false)
 	update_progress_label.name = "UpdateProgressLabel"
@@ -5777,7 +5778,7 @@ func ensure_update_dialog() -> void:
 	update_primary_button.name = "UpdatePrimaryButton"
 	update_primary_button.set_meta("status_hierarchy", "next_step_cta")
 	update_primary_button.focus_mode = Control.FOCUS_ALL
-	update_primary_button.custom_minimum_size = Vector2(roundf(148.0 * modal_scale), maxf(UI_MIN_TOUCH_TARGET, roundf(44.0 * modal_scale)))
+	update_primary_button.custom_minimum_size = Vector2(roundf(144.0 * modal_scale), maxf(UI_MIN_TOUCH_TARGET, roundf(44.0 * modal_scale)))
 	style_guofeng_secondary_action(update_primary_button, true)
 	var upd_btn_fs := guofeng_modal_font_size(15, update_vp, 1.20)
 	update_primary_button.add_theme_font_size_override("font_size", upd_btn_fs)
@@ -5790,7 +5791,7 @@ func ensure_update_dialog() -> void:
 	update_secondary_button.set_meta("accessible_name", "关闭更新")
 	update_secondary_button.set_meta("ui_navigation_role", "page_back")
 	update_secondary_button.focus_mode = Control.FOCUS_ALL
-	update_secondary_button.custom_minimum_size = Vector2(roundf(112.0 * modal_scale), maxf(UI_MIN_TOUCH_TARGET, roundf(44.0 * modal_scale)))
+	update_secondary_button.custom_minimum_size = Vector2(roundf(144.0 * modal_scale), maxf(UI_MIN_TOUCH_TARGET, roundf(44.0 * modal_scale)))
 	# Ensure the chamfer-matched focus plate exists BEFORE apply_guofeng_button_face runs,
 	# so it sits strictly behind GptButtonFacePlate and never covers the paper button face
 	# with dark focus/idle tint in high-contrast mode.
@@ -10593,7 +10594,7 @@ func add_rule_section(parent: VBoxContainer, title_text: String, lines: Array, s
 			pair_idx += 2
 	required_text_height += 48.0 if wide_typography else 42.0
 	if use_special_tile_column:
-		required_text_height = maxf(required_text_height, 420.0 if wide_typography else 316.0)
+		required_text_height = maxf(required_text_height, 448.0 if wide_typography else 342.0)
 	section.custom_minimum_size.y = maxf(136.0, required_text_height)
 	var vbox = VBoxContainer.new()
 	vbox.anchor_left = 0.024
@@ -10687,7 +10688,7 @@ func add_rule_section(parent: VBoxContainer, title_text: String, lines: Array, s
 		var subcard_key := "guofeng_card_frame_gpt" if optional_gpt_illustration_texture("guofeng_card_frame_gpt") != null else "button_face_jiangnan_gpt"
 		var subcard_gold_tex := guofeng_overall_section_rule_gold_texture() if not high_contrast_enabled else null
 		var total_subcards_h := 0.0
-		var sub_v_pad := 10
+		var sub_v_pad := 12
 		var sub_box_sep := int(line_gap)
 		for g_idx in range(group_starts.size()):
 			var start_i := group_starts[g_idx]
@@ -10755,7 +10756,7 @@ func add_rule_section(parent: VBoxContainer, title_text: String, lines: Array, s
 				mark_ui_optimization(line_label, "F-473")
 				mark_ui_optimization(line_label, "F-531")
 				computed_inner_h += float(sub_box_sep) + ceilf(maxf(measured_line_heights[line_index], line_label.custom_minimum_size.y))
-			var measured_card_h := ceilf(computed_inner_h + float(sub_v_pad * 2) + 6.0)
+			var measured_card_h := ceilf(computed_inner_h + float(sub_v_pad * 2) + 2.0)
 			subcard.custom_minimum_size = Vector2(0.0, measured_card_h)
 			total_subcards_h += measured_card_h
 		var heading_h := 30.0 if wide_typography else 28.0
@@ -10792,7 +10793,7 @@ func add_rule_section(parent: VBoxContainer, title_text: String, lines: Array, s
 
 	if section_index == 3:
 		add_rules_tile_examples(vbox)
-		section.custom_minimum_size.y += 4.0 * ((64.0 if wide_typography else 48.0) + line_gap)
+		section.custom_minimum_size.y += 4.0 * ((64.0 if wide_typography else 48.0) + line_gap) + 34.0
 
 
 func add_rules_special_hands_showcase(section: Control) -> void:
@@ -10807,13 +10808,18 @@ func add_rules_special_hands_showcase(section: Control) -> void:
 	var card_rim := add_optional_gpt_illustration_texture(card, card_key, rect_full(0.0, 0.0, 1.0, 1.0), 1.0, false)
 	if card_rim != null:
 		card_rim.name = "RuleSpecialHandRim"
-		card_rim.self_modulate = Color(0.99, 0.97, 0.92) if not high_contrast_enabled else guofeng_high_contrast_card_tint()
-		configure_guofeng_button_slice(card_rim, true, 104 if card_key == "guofeng_card_frame_gpt" else 96, 0.22 if card_key == "guofeng_card_frame_gpt" else 0.125)
+		if not high_contrast_enabled and apply_guofeng_silk_card_plate(card_rim, 0.34, Color(1.0, 0.99, 0.96, 1.0)):
+			pass
+		else:
+			card_rim.self_modulate = Color(0.99, 0.97, 0.92) if not high_contrast_enabled else guofeng_high_contrast_card_tint()
+			configure_guofeng_button_slice(card_rim, true, 104 if card_key == "guofeng_card_frame_gpt" else 96, 0.22 if card_key == "guofeng_card_frame_gpt" else 0.125)
+	if not high_contrast_enabled:
+		attach_guofeng_elevation_shadow(card, "RuleSpecialHandShadow", Vector4(10.0, 5.0, 12.0, 14.0), 0.28, null, false, false)
 	var showcase_box := VBoxContainer.new()
 	showcase_box.name = "RuleSpecialHandBox"
 	configure_passive_container(showcase_box)
 	apply_rect(showcase_box, rect_full(0.05, 0.06, 0.95, 0.94))
-	showcase_box.add_theme_constant_override("separation", 12 if wide_rules else 8)
+	showcase_box.add_theme_constant_override("separation", 10 if wide_rules else 7)
 	showcase_box.alignment = BoxContainer.ALIGNMENT_CENTER
 	card.add_child(showcase_box)
 	var heading := make_label(showcase_box, "高番特殊牌型示意", 18 if wide_rules else 15, Color.WHITE, true)
@@ -10821,6 +10827,18 @@ func add_rules_special_hands_showcase(section: Control) -> void:
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	heading.add_theme_font_override("font", ui_heading_font())
 	style_guofeng_label(heading)
+	if not high_contrast_enabled and guofeng_overall_section_rule_gold_texture() != null:
+		var spec_rule := TextureRect.new()
+		spec_rule.name = "RuleSpecialHandHeadingRule"
+		spec_rule.texture = guofeng_overall_section_rule_gold_texture()
+		spec_rule.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		spec_rule.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		spec_rule.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		spec_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		spec_rule.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		spec_rule.custom_minimum_size = Vector2(0.0, 12.0)
+		spec_rule.modulate = Color(1.0, 1.0, 1.0, 0.82)
+		showcase_box.add_child(spec_rule)
 	for group in [
 		{"key": "qiduizi", "caption": "七对 +3番", "tiles": ["1W", "1W", "3T", "3T", "5B", "5B", "E", "E"]},
 		{"key": "qingyise", "caption": "清一色 +3番", "tiles": ["1W", "2W", "3W", "4W", "5W", "6W", "9W", "9W"]},
@@ -10921,6 +10939,39 @@ func add_rules_goal_hand_showcase(section: Control) -> void:
 func add_rules_tile_examples(parent: VBoxContainer) -> void:
 	var wide_examples := effective_viewport_size().x >= 1600.0
 	var ex_tile_sz := Vector2(44, 60) if wide_examples else Vector2(32, 44)
+	var row_sep: int = 8 if wide_examples else 6
+	var example_host: VBoxContainer = parent
+	if not large_text_enabled:
+		var card := Control.new()
+		card.name = "RulePatternExampleCard"
+		card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.custom_minimum_size = Vector2(0.0, 4.0 * ex_tile_sz.y + 3.0 * float(row_sep) + 28.0)
+		parent.add_child(card)
+		var card_key := "guofeng_card_frame_gpt" if optional_gpt_illustration_texture("guofeng_card_frame_gpt") != null else "button_face_jiangnan_gpt"
+		var card_plate := add_optional_gpt_illustration_texture(card, card_key, rect_full(0.0, 0.0, 1.0, 1.0), 0.96, false)
+		if card_plate != null:
+			card_plate.name = "RulePatternExamplePlate"
+			if not high_contrast_enabled and apply_guofeng_silk_card_plate(card_plate, 0.32, Color(1.0, 0.99, 0.96, 1.0)):
+				pass
+			else:
+				card_plate.self_modulate = Color(0.99, 0.97, 0.92) if not high_contrast_enabled else guofeng_high_contrast_card_tint()
+				configure_guofeng_button_slice(card_plate, true, 104 if card_key == "guofeng_card_frame_gpt" else 96, 0.18 if card_key == "guofeng_card_frame_gpt" else 0.125)
+		var pad := MarginContainer.new()
+		pad.name = "RulePatternExamplePad"
+		pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pad.set_anchors_preset(Control.PRESET_FULL_RECT)
+		pad.add_theme_constant_override("margin_left", 14)
+		pad.add_theme_constant_override("margin_right", 14)
+		pad.add_theme_constant_override("margin_top", 12)
+		pad.add_theme_constant_override("margin_bottom", 12)
+		card.add_child(pad)
+		var card_box := VBoxContainer.new()
+		card_box.name = "RulePatternExampleBox"
+		configure_passive_container(card_box)
+		card_box.add_theme_constant_override("separation", row_sep)
+		pad.add_child(card_box)
+		example_host = card_box
 	for example in [
 		{"key": "sequence", "title": "顺子", "tiles": ["1W", "2W", "3W"]},
 		{"key": "triplet", "title": "刻子", "tiles": ["1B", "1B", "1B"]},
@@ -10930,7 +10981,7 @@ func add_rules_tile_examples(parent: VBoxContainer) -> void:
 		var line := HBoxContainer.new()
 		line.name = "RulePatternExampleGroup_" + example.key
 		line.add_theme_constant_override("separation", 10 if wide_examples else 8)
-		parent.add_child(line)
+		example_host.add_child(line)
 		var caption := make_label(line, example.title, 17 if wide_examples else 15, Color.WHITE, true)
 		caption.custom_minimum_size = Vector2(76 if wide_examples else 64, ex_tile_sz.y)
 		style_guofeng_label(caption)

@@ -3715,7 +3715,7 @@ func sync_guofeng_button_face_state(button: Button) -> void:
 		face.modulate = Color.WHITE
 		return
 	var base_modulate: Color = button.get_meta("guofeng_button_base_modulate", Color.WHITE)
-	var ink_face := str(button.get_meta("guofeng_button_face_key", "")) == "menu_ink_primary"
+	var ink_face: bool = str(button.get_meta("guofeng_button_face_key", "")) == "menu_ink_primary" or bool(button.get_meta("guofeng_chamfer_focus_ink", false))
 	var drop_shadow := button.get_node_or_null("GuofengButtonDropShadow") as CanvasItem
 	if button.disabled:
 		if high_contrast_enabled:
@@ -3728,9 +3728,9 @@ func sync_guofeng_button_face_state(button: Button) -> void:
 		elif ink_face:
 			face.modulate = Color(base_modulate.r * 0.86, base_modulate.g * 0.88, base_modulate.b * 0.84, 0.72)
 		else:
-			face.modulate = Color(base_modulate.r * 0.85, base_modulate.g * 0.83, base_modulate.b * 0.78, 0.74)
+			face.modulate = Color(base_modulate.r * 0.84, base_modulate.g * 0.82, base_modulate.b * 0.76, 0.68)
 		if drop_shadow != null and not high_contrast_enabled:
-			drop_shadow.modulate.a = 0.08
+			drop_shadow.modulate.a = 0.06
 	else:
 		face.modulate = base_modulate
 		if drop_shadow != null and not high_contrast_enabled:
@@ -3752,7 +3752,7 @@ func sync_guofeng_button_hover_visual(button: Button, hovered: bool) -> void:
 	if action_role in ["chi", "peng", "gang", "win", "pass", "safe", "advice", "voice", "menu", "next", "replay", "refresh", "action"]:
 		return
 	var base_modulate: Color = button.get_meta("guofeng_button_base_modulate", Color.WHITE)
-	var ink_face := str(button.get_meta("guofeng_button_face_key", "")) == "menu_ink_primary"
+	var ink_face: bool = str(button.get_meta("guofeng_button_face_key", "")) == "menu_ink_primary" or bool(button.get_meta("guofeng_chamfer_focus_ink", false))
 	var lift := Color(1.07, 1.06, 1.02, 1.0) if ink_face else Color(1.04, 1.03, 0.99, 1.0)
 	face.modulate = Color(
 		clampf(base_modulate.r * lift.r, 0.0, 1.20),
@@ -4019,6 +4019,7 @@ func apply_guofeng_button_face(button: Button, ink_face: bool = false) -> void:
 	button.add_theme_color_override("font_color", text_color)
 	button.add_theme_color_override("font_focus_color", text_color)
 	button.add_theme_color_override("font_hover_color", hover_text_color)
+	button.add_theme_color_override("font_hover_focus_color", hover_text_color)
 	button.add_theme_color_override("font_pressed_color", hover_text_color)
 	button.add_theme_color_override("font_hover_pressed_color", hover_text_color)
 	button.add_theme_color_override("font_disabled_color", disabled_text_color)
@@ -5016,8 +5017,8 @@ func guofeng_1080p_modal_scale(viewport_snapshot: Vector2 = Vector2.ZERO) -> flo
 	return clampf(minf(vp.x / 1280.0, vp.y / 720.0), 1.0, 1.35)
 
 
-func guofeng_modal_font_size(base_size: int, viewport_snapshot: Vector2 = Vector2.ZERO, max_scale: float = 1.28) -> int:
-	var accessible_base: int = accessibility_font_size(base_size)
+func guofeng_modal_font_size(base_size: int, viewport_snapshot: Vector2 = Vector2.ZERO, max_scale: float = 1.28, include_accessibility: bool = true) -> int:
+	var accessible_base: int = accessibility_font_size(base_size) if include_accessibility else base_size
 	var modal_scale: float = minf(guofeng_1080p_modal_scale(viewport_snapshot), maxf(1.0, max_scale))
 	if modal_scale <= 1.001:
 		return accessible_base
@@ -5067,7 +5068,7 @@ func menu_quick_dock_metrics() -> Dictionary:
 			"claim_min_size": Vector2(13.0, 13.0),
 			"claim_font_size": 8,
 			"label_left": 0.0,
-			"label_right": 42.0,
+			"label_right": 46.0,
 			"label_font_size": 16,
 		}
 	return {
@@ -5081,8 +5082,8 @@ func menu_quick_dock_metrics() -> Dictionary:
 		"claim_bottom": -7.0,
 		"claim_min_size": Vector2(13.0, 13.0),
 		"claim_font_size": 8,
-		"label_left": 3.0,
-		"label_right": 45.0,
+		"label_left": 2.0,
+		"label_right": 48.0,
 		"label_font_size": 16,
 	}
 
