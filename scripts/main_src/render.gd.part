@@ -2627,6 +2627,11 @@ func draw_advisor_panel(parent: Control, force_visible: bool = false) -> void:
 	if using_dark_advisor:
 		# Round 2 (R2-B1): tight rectangular full-bleed dark-jade plaque over legacy cream paper
 		# (keeping AdvisorPanelPaper.self_modulate == Color.WHITE for advisor smoke contract).
+		# Pass 4.1: inset legacy square cream paper strictly inside the rounded dark-jade corners.
+		paper.offset_left = 6.0
+		paper.offset_top = 6.0
+		paper.offset_right = -6.0
+		paper.offset_bottom = -6.0
 		_attach_battle_dark_jade_plaque_overlay(panel, "AdvisorWarmSilkInset", 14, rect_full(0.0, 0.0, 1.0, 1.0), 10)
 	elif not high_contrast_enabled:
 		var adv_silk_tex := guofeng_overall_inner_card_silk_texture()
@@ -2761,6 +2766,7 @@ func draw_advisor_panel(parent: Control, force_visible: bool = false) -> void:
 	if detail_only:
 		var narrow_btn_w: float = clampf(panel_size.x * 0.40, 48.0, 58.0)
 		var narrow_pad_x: float = 10.0 if using_dark_advisor else 8.0
+		var narrow_title_left: float = narrow_pad_x + (10.0 if using_dark_advisor else 8.0)
 		detail_button.custom_minimum_size = Vector2(narrow_btn_w, 44.0)
 		apply_rect(detail_button, rect_full(1.0, 0.5, 1.0, 0.5))
 		detail_button.offset_left = -(narrow_btn_w + narrow_pad_x)
@@ -2768,10 +2774,10 @@ func draw_advisor_panel(parent: Control, force_visible: bool = false) -> void:
 		detail_button.offset_top = -22.0
 		detail_button.offset_bottom = 22.0
 		apply_rect(title, rect_full(0.0, 0.0, 1.0, 1.0))
-		title.offset_left = narrow_pad_x + 2.0
-		title.offset_right = -(narrow_btn_w + narrow_pad_x + 6.0)
-		var narrow_title_w: float = maxf(36.0, panel_size.x - narrow_btn_w - narrow_pad_x * 2.0 - 8.0)
-		fit_label_font_size(title, narrow_title_w, accessibility_font_size(14), 10)
+		title.offset_left = narrow_title_left
+		title.offset_right = -(narrow_btn_w + narrow_pad_x + 4.0)
+		var narrow_title_w: float = maxf(32.0, panel_size.x - narrow_btn_w - narrow_pad_x - narrow_title_left - 4.0)
+		fit_label_font_size(title, narrow_title_w, accessibility_font_size(16), 10)
 	ai_advisor_fingerprint = JSON.stringify({"advice": current_human_advice, "threats": current_seat_threat_reports})
 	ai_advisor_root_generation = ui_page_generation
 
@@ -3560,7 +3566,7 @@ func draw_center(parent: Control) -> void:
 	fit_label_font_size(wall_label, maxf(68.0, center_shell_w_px * 0.64), wall_label.get_theme_font_size("font_size"), 10)
 	var wide_center_empty_last := wide_center and get_last_discard() == ""
 	var std_wall_top: float = 0.242 if large_text_enabled else 0.256
-	var compact_wall_top: float = 0.250 if large_text_enabled else 0.256
+	var compact_wall_top: float = 0.242 if large_text_enabled else 0.238
 	apply_rect(wall_label, rect_full(0.20, compact_wall_top, 0.80, compact_wall_top + 0.095) if compact_center else (rect_full(0.22, 0.378 if wide_center_empty_last else 0.278, 0.78, 0.455 if wide_center_empty_last else 0.362) if wide_center else rect_full(0.18, std_wall_top, 0.82, std_wall_top + 0.100)))
 	wall_label.anchor_bottom = wall_label.anchor_top
 	wall_label.offset_bottom = wall_label.get_combined_minimum_size().y
@@ -3776,7 +3782,7 @@ func draw_center(parent: Control) -> void:
 			wind.offset_top = -4.0
 			wind.offset_bottom = -4.0
 		elif i == 0:
-			var east_lift: float = -6.0 if compact_center else -3.0
+			var east_lift: float = -1.5 if compact_center else -3.0
 			wind.offset_top = east_lift
 			wind.offset_bottom = east_lift
 		if CENTER_WIND_RECTS[i].size.y >= 0.95:
@@ -12842,7 +12848,7 @@ func draw_discard_river_owner_overlay(parent: Control, seat: int, zone_rect: Rec
 				gutter_width = maxf(58.0, minf(overlay.size.x, tiles_span_w)) if wide_side_gutter else UI_MIN_TOUCH_TARGET
 			else:
 				gutter_width = 68.0 if overlay.size.x < 105.0 else maxf(68.0, minf(overlay.size.x, tiles_span_w))
-			var gutter_left: float = 0.0 if (seat == 1 and wide_side_gutter) else maxf(0.0, overlay.size.x - gutter_width)
+			var gutter_left: float = 0.0 if (seat == 1 and wide_side_gutter) else maxf(0.0, overlay.size.x - gutter_width - (4.0 if (seat == 3 and archive_viewport_size.y <= 560.0) else 0.0))
 			if seat == 1:
 				var bottom_archive := parent.find_child("DiscardRiverArchiveButton_0", true, false) as Control
 				if bottom_archive != null:
@@ -12885,7 +12891,7 @@ func draw_discard_river_owner_overlay(parent: Control, seat: int, zone_rect: Rec
 			else:
 				target_x = bottom_river_right_px + 8.0
 				var dock_left_px := action_bar_dock_layout_rect(archive_viewport, archive_content).position.x * archive_content.x
-				var archive_gap_px := 10.0 if archive_viewport.x <= 960.0 else 8.0
+				var archive_gap_px := 8.0
 				var dock_safe_x := dock_left_px - archive_gap_px - 50.0
 				if archive_viewport.x <= 960.0 or target_x > dock_safe_x:
 					target_x = clampf(minf(target_x, dock_safe_x), minf(bottom_river_right_px + 4.0, dock_safe_x), dock_safe_x)
@@ -13004,12 +13010,12 @@ func draw_discard_river_art(parent: Control, seat: int, zone_rect: Rect2, discar
 		river_mat.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		river_mat.modulate = Color(1.0, 1.0, 1.0, (0.78 if is_last_source else (0.60 if discard_count > 0 else 0.36)) if river_inlay_w17_tex != null else (0.68 if is_last_source else (0.50 if discard_count > 0 else 0.30)))
 		apply_rect(river_mat, rect_full(0.0, 0.0, 1.0, 1.0))
-		# Pass 3/4: keep top/side river inlay frames cleanly separated from 西·座攻, compass bezel, and each other.
+		# Pass 3/4.1: keep top/side river inlay frames cleanly separated from 西·座攻, compass bezel, and pagers.
 		var compact_river_mat := (viewport_snapshot if viewport_snapshot.y > 1.0 else effective_viewport_size()).y <= 560.0
 		river_mat.offset_left = -2.0 if (seat == 1 or seat == 3) else -4.0
-		river_mat.offset_top = (-2.0 if compact_river_mat else -3.0) if seat == 2 else (-6.0 if seat == 0 else -1.0)
+		river_mat.offset_top = -3.0 if seat == 2 else (-6.0 if seat == 0 else -1.0)
 		river_mat.offset_right = 2.0 if (seat == 1 or seat == 3) else 4.0
-		river_mat.offset_bottom = (-4.0 if compact_river_mat else -2.0) if seat == 2 else (0.0 if seat == 0 else 2.0)
+		river_mat.offset_bottom = (-6.0 if compact_river_mat else -2.0) if seat == 2 else (0.0 if seat == 0 else 2.0)
 		art.add_child(river_mat)
 	else:
 		var river_frame_tex := optional_gpt_illustration_texture("focus_ring_gold_gpt")
@@ -13038,6 +13044,62 @@ func draw_discard_river_art(parent: Control, seat: int, zone_rect: Rect2, discar
 		last_edge.name = "DiscardRiverLastSourceEdge_%d" % seat
 		art.add_child(last_edge)
 	return art
+
+
+func sync_discard_river_inlay_pager_clearance(river_art: Control, owner_overlay: Control, seat: int, zone_rect: Rect2, columns: int, visible_rows: int, visible_count: int, tile_size: Vector2, grid_inset_px: float, archive_reserved_start: int, side_gutter: bool, size_basis: Vector2, viewport_snapshot: Vector2) -> void:
+	if river_art == null or not is_instance_valid(river_art):
+		return
+	var river_mat := river_art.get_node_or_null("DiscardRiverInlayFrame_%d" % seat) as Control
+	if river_mat == null:
+		return
+	var resolved_vp := viewport_snapshot if viewport_snapshot.y > 1.0 else effective_viewport_size()
+	var compact_river_mat := resolved_vp.y <= 560.0
+	var zone_px := Vector2(
+		maxf(1.0, (zone_rect.size.x - zone_rect.position.x) * size_basis.x),
+		maxf(1.0, (zone_rect.size.y - zone_rect.position.y) * size_basis.y)
+	)
+	apply_rect(river_mat, rect_full(0.0, 0.0, 1.0, 1.0))
+	river_mat.offset_left = -2.0 if (seat == 1 or seat == 3) else -4.0
+	river_mat.offset_top = -3.0 if seat == 2 else (-6.0 if seat == 0 else -1.0)
+	river_mat.offset_right = 2.0 if (seat == 1 or seat == 3) else 4.0
+	river_mat.offset_bottom = (-6.0 if compact_river_mat else -2.0) if seat == 2 else (0.0 if seat == 0 else 2.0)
+	var warm_wash := river_art.get_node_or_null("DiscardRiverWarmWash_%d" % seat) as Control
+	if warm_wash != null:
+		apply_rect(warm_wash, rect_full(-0.010, -0.040, 1.010, 1.040))
+	if owner_overlay == null or not is_instance_valid(owner_overlay):
+		return
+	var archive_button := owner_overlay.find_child("DiscardRiverArchiveButton_%d" % seat, true, false) as Control
+	if archive_button == null or not archive_button.visible:
+		return
+	# Pass 4.1: trim river inlay mat on the pager side so 查看更早/回到最新 sits cleanly on bare felt outside gold corner frets.
+	if seat == 2 and not top_discard_archive_uses_side_gutter(resolved_vp) and archive_reserved_start > 0 and columns > 0 and archive_reserved_start < columns:
+		var mat_right_anchor: float = float(archive_reserved_start) / float(columns)
+		river_mat.anchor_right = mat_right_anchor
+		river_mat.offset_right = -5.0
+		if warm_wash != null:
+			warm_wash.anchor_right = mat_right_anchor
+	elif side_gutter and (seat == 1 or seat == 3):
+		var tiles_bottom_px: float = float(visible_rows) * tile_size.y + float(maxi(0, visible_rows - 1) * DISCARD_GRID_SEPARATION)
+		var pager_top_px: float = archive_button.position.y
+		if pager_top_px < zone_px.y + 7.0:
+			var trimmed_bottom_px: float = clampf(pager_top_px - 6.0, tiles_bottom_px + 2.0, zone_px.y + 2.0)
+			river_mat.anchor_bottom = 0.0
+			river_mat.offset_bottom = trimmed_bottom_px
+			if warm_wash != null:
+				warm_wash.anchor_bottom = 0.0
+				warm_wash.offset_bottom = trimmed_bottom_px
+	elif seat == 0:
+		var pager_left_px: float = archive_button.position.x
+		if pager_left_px > zone_px.x * 0.5 and pager_left_px < zone_px.x + 10.0:
+			var used_cols: int = mini(columns, visible_count)
+			var tiles_right_px: float = grid_inset_px + float(used_cols) * tile_size.x + float(maxi(0, used_cols - 1) * DISCARD_GRID_SEPARATION)
+			var trimmed_right_px: float = minf(zone_px.x + 4.0, maxf(tiles_right_px + 3.0, pager_left_px - 5.0))
+			river_mat.anchor_right = 0.0
+			river_mat.offset_right = trimmed_right_px
+			if warm_wash != null:
+				warm_wash.anchor_right = 0.0
+				warm_wash.offset_right = trimmed_right_px
+
 
 func draw_discard_river_summary_art(parent: Control, total_discards: int, active_seats: Array[int]) -> Control:
 	# r209: GPT chrome conversion
@@ -13316,8 +13378,12 @@ func draw_discards(parent: Control, render_context: Dictionary = {}) -> void:
 		var latest_page_state := "latest" if visible_start >= latest_start else "history"
 		var archive_reserved_start := int(archive_geometry.get("start", visible_capacity)) if discards.size() > raw_visible_capacity and not side_gutter else -1
 		var grid_inset_px: float = discard_grid_horizontal_inset_px(seat, zone_rect, columns, tile_size, visible_count, archive_reserved_start, size_basis)
-		var grid_rect := Rect2(Vector2(zone_rect.position.x + grid_inset_px / maxf(1.0, size_basis.x), zone_rect.position.y), zone_rect.size)
-		var grid_signature := discard_grid_render_signature(seat, discards, visible_start, visible_count, visible_capacity, tile_size, int(visible_rows), columns, latest_discard_seat, disconnected, latest_page_state, size_basis) + "|%d" % int(roundf(grid_inset_px))
+		var top_compact_lift_px: float = 3.0 if (seat == 2 and river_compact_readable) else 0.0
+		var grid_rect := Rect2(
+			Vector2(zone_rect.position.x + grid_inset_px / maxf(1.0, size_basis.x), zone_rect.position.y - top_compact_lift_px / maxf(1.0, size_basis.y)),
+			Vector2(zone_rect.size.x, zone_rect.size.y - top_compact_lift_px / maxf(1.0, size_basis.y))
+		)
+		var grid_signature := discard_grid_render_signature(seat, discards, visible_start, visible_count, visible_capacity, tile_size, int(visible_rows), columns, latest_discard_seat, disconnected, latest_page_state, size_basis) + "|%d|%d" % [int(roundf(grid_inset_px)), int(roundf(top_compact_lift_px))]
 		var retained_grid := retained_battle_discard_grids.get(seat, null) as GridContainer
 		var reuse_grid := retained_grid != null and is_instance_valid(retained_grid) and not retained_grid.is_queued_for_deletion() and str(retained_grid.get_meta("discard_grid_render_signature", "")) == grid_signature
 		var grid: GridContainer
@@ -13413,6 +13479,7 @@ func draw_discards(parent: Control, render_context: Dictionary = {}) -> void:
 					tile_node.z_index = 9
 					mark_ui_optimization(tile_node, "F-259")
 		var owner_overlay := draw_discard_river_owner_overlay(foreground_layer, seat, zone_rect, discards.size(), visible_start, visible_count, visible_capacity, grid.columns, int(visible_rows), archive_reserved_start, int(archive_geometry.get("columns", 0)), int(archive_geometry.get("rows", 0)), river_compact_readable, latest_discard_seat, discards, river_viewport_size)
+		sync_discard_river_inlay_pager_clearance(river_art, owner_overlay, seat, zone_rect, grid.columns, int(visible_rows), visible_count, tile_size, grid_inset_px, archive_reserved_start, side_gutter, size_basis, river_viewport_size)
 		if owner_overlay != null:
 			owner_overlay.set_meta("archive_reserved_start", archive_reserved_start)
 			owner_overlay.set_meta("final_grid_contract", "columns_rows_reserved_start_from_same_grid")

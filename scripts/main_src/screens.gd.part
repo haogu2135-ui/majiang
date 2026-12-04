@@ -8804,12 +8804,13 @@ func show_daily_login_panel(login_result: Dictionary) -> void:
 	var forecast_frame_key := "guofeng_card_frame_gpt" if optional_gpt_illustration_texture("guofeng_card_frame_gpt") != null else "button_face_jiangnan_gpt"
 	var forecast_panel = make_gpt_plate_rect(rect_full(0.055, forecast_top, 0.945, forecast_bottom), Color.WHITE, forecast_frame_key)
 	forecast_panel.self_modulate = Color(0.98, 0.96, 0.91)
-	configure_guofeng_button_slice(forecast_panel as TextureRect, true, 104 if forecast_frame_key == "guofeng_card_frame_gpt" else 96, 0.22 if forecast_frame_key == "guofeng_card_frame_gpt" else 0.125)
-	apply_guofeng_silk_card_plate(forecast_panel as TextureRect, 0.36, Color(1.0, 0.98, 0.91, 1.0))
 	forecast_panel.name = "DailyLoginForecastPanel"
 	forecast_panel.set_meta("body_owner", "DailyLoginForecastBody")
 	forecast_panel.set_meta("tip_policy", "legacy_tip_anchor_hidden")
 	panel.add_child(forecast_panel)
+	if not apply_guofeng_silk_card_plate(forecast_panel as TextureRect, 0.30 if compact_daily else 0.36, Color(1.0, 0.98, 0.91, 1.0)):
+		configure_guofeng_button_slice(forecast_panel as TextureRect, true, 104 if forecast_frame_key == "guofeng_card_frame_gpt" else 96, 0.22 if forecast_frame_key == "guofeng_card_frame_gpt" else 0.125)
+	call_deferred("sync_guofeng_button_slice", forecast_panel.get_instance_id())
 	if daily_reward_altar_tex == null:
 		add_guofeng_section_rule(panel, "DailyLoginMidSectionRule", rect_full(0.18, 0.448, 0.82, 0.464), 0.86)
 	attach_guofeng_elevation_shadow(forecast_panel, "DailyLoginForecastShadow", Vector4(12.0, 6.0, 14.0, 16.0), 0.36, null, false, true)
