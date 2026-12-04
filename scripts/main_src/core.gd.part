@@ -11844,10 +11844,9 @@ func flush_chat_panel_message_refresh(expected_revision: int) -> void:
 	var chat_display_lines: Array[String] = []
 	for message_index in range(chat_messages.size()):
 		chat_display_lines.append("• %02d  %s" % [message_index + 1, str(chat_messages[message_index])])
-	var display_text: String = "\n".join(chat_display_lines) if not chat_display_lines.is_empty() else "暂无房间消息 · 点击下方快捷语或输入发送"
+	var display_text: String = "\n".join(chat_display_lines)
 	message_label.text = display_text
 	message_label.tooltip_text = chat_text
-	message_label.set_meta("chat_messages_empty", chat_display_lines.is_empty())
 	var is_compact_refresh := bool(chat_message_panel.get_meta("compact_chat", false))
 	var vp_refresh := effective_viewport_size()
 	var is_wide_refresh := not is_compact_refresh and vp_refresh.x >= 1600.0 and vp_refresh.y >= 900.0

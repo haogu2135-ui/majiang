@@ -16512,7 +16512,7 @@ func refresh_advisor_detail_text(detail_text: RichTextLabel) -> void:
 			detail_text.add_text(heading)
 			detail_text.pop()
 			detail_text.pop()
-			detail_text.add_text(" " + source_line.substr(separator + 1).strip_edges())
+			detail_text.add_text(source_line.substr(separator + 1))
 		else:
 			detail_text.add_text(source_line)
 	set_ui_full_text(detail_text, source_text, "牌势详解；只读分析")
@@ -44131,7 +44131,7 @@ func _show_online_lobby_impl() -> void:
 	style_guofeng_label(subtitle)
 	subtitle.name = "OnlineLobbySubtitle"
 	apply_rect(subtitle, rect_full(lobby_title_left, 0.0, 0.348, 0.0))
-	subtitle.offset_top = title.offset_bottom + (2.0 if online_lobby_viewport_size.y <= 560.0 else 4.0)
+	subtitle.offset_top = title.offset_bottom + 4.0
 	subtitle.offset_bottom = subtitle.offset_top + subtitle.get_combined_minimum_size().y
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	configure_clipped_label(subtitle)
@@ -49044,7 +49044,15 @@ func _sync_chat_message_bubbles(chat_label: Label, compact: bool, wide: bool) ->
 		host.remove_child(child)
 		child.queue_free()
 	var text_val: String = chat_label.text
-	if text_val.strip_edges().is_empty() or bool(chat_label.get_meta("chat_messages_empty", false)):
+	var chat_frame := chat_label.get_parent().get_parent() as Control if chat_label.get_parent() != null else null
+	if chat_frame != null and chat_frame.name == "ChatPanelMessageFrame":
+		var empty_ph := chat_frame.get_node_or_null("ChatPanelEmptyPlaceholder") as Label
+		if empty_ph != null:
+			var chat_panel_owner := chat_message_panel if (chat_message_panel != null and is_instance_valid(chat_message_panel)) else null
+			var latest_lbl := chat_panel_owner.find_child("ChatPanelLatestPreview", true, false) as Control if chat_panel_owner != null else null
+			var latest_showing := latest_lbl != null and latest_lbl.visible
+			empty_ph.visible = text_val.strip_edges().is_empty() and not latest_showing
+	if text_val.strip_edges().is_empty():
 		return
 	var bubble_tex: Texture2D = guofeng_chat_bubble_texture()
 	if bubble_tex == null:
@@ -49277,6 +49285,15 @@ func layout_chat_reading_lanes(panel: Control, title: Label, message_range: Labe
 		messages.offset_bottom = -inset_bottom
 		messages.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 		messages.clip_contents = true
+		var empty_placeholder := make_label(msg_frame, "暂无房间消息 · 点击下方快捷语或输入发送", 12 if compact else guofeng_modal_font_size(13, chat_vp, 1.18), Color(0.24, 0.34, 0.28), false)
+		empty_placeholder.name = "ChatPanelEmptyPlaceholder"
+		empty_placeholder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		apply_rect(empty_placeholder, rect_full(0.08, 0.12, 0.92, 0.88))
+		empty_placeholder.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		empty_placeholder.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		empty_placeholder.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		style_guofeng_label(empty_placeholder)
+		empty_placeholder.visible = false
 		msg_lane_host = msg_frame
 	var available_body_h: float = maxf(80.0, panel.size.y - (edge_top + effective_header_h + body_top_gap + body_bottom_gap))
 	var natural_noncompact_order: bool = not compact and available_body_h >= 180.0
@@ -49422,6 +49439,9 @@ func layout_chat_reading_lanes(panel: Control, title: Label, message_range: Labe
 	panel.set_meta("composer_initial_visibility", "latest_preview_and_composer_before_history")
 	panel.set_meta("safe_content_contract", "pinned_44px_header_and_reachable_native_scroll_lanes")
 	panel.set_meta("body_scroll_owner", "ChatPanelBodyScroll")
+	var empty_ph_init := msg_lane_host.get_node_or_null("ChatPanelEmptyPlaceholder") as Label
+	if empty_ph_init != null:
+		empty_ph_init.visible = chat_messages.is_empty() and not latest.visible
 
 
 func show_chat_panel() -> void:
@@ -49581,8 +49601,7 @@ func show_chat_panel() -> void:
 	var chat_display_lines: Array[String] = []
 	for message_index in range(chat_messages.size()):
 		chat_display_lines.append(str(chat_messages[message_index]))
-	var chat_is_empty := chat_display_lines.is_empty()
-	var chat_display_text: String = "暂无房间消息 · 点击下方快捷语或输入发送" if chat_is_empty else "\n".join(chat_display_lines)
+	var chat_display_text: String = "\n".join(chat_display_lines)
 	var chat_title_sz: int = 13 if compact_chat else guofeng_modal_font_size(15, chat_vp, 1.24)
 	var chat_range_sz: int = 12 if compact_chat else guofeng_modal_font_size(12, chat_vp, 1.18)
 	var chat_msg_sz: int = 12 if compact_chat else guofeng_modal_font_size(13, chat_vp, 1.22)
@@ -49621,7 +49640,6 @@ func show_chat_panel() -> void:
 	var chat_label = make_label(chat_scroll, chat_display_text, chat_msg_sz, Color(0.11, 0.21, 0.16), false)
 	style_guofeng_label(chat_label)
 	chat_label.name = "ChatPanelMessageText"
-	chat_label.set_meta("chat_messages_empty", chat_is_empty)
 	chat_label.add_theme_font_size_override("font_size", chat_msg_sz)
 	chat_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	chat_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -68371,10 +68389,9 @@ func flush_chat_panel_message_refresh(expected_revision: int) -> void:
 	var chat_display_lines: Array[String] = []
 	for message_index in range(chat_messages.size()):
 		chat_display_lines.append("• %02d  %s" % [message_index + 1, str(chat_messages[message_index])])
-	var display_text: String = "\n".join(chat_display_lines) if not chat_display_lines.is_empty() else "暂无房间消息 · 点击下方快捷语或输入发送"
+	var display_text: String = "\n".join(chat_display_lines)
 	message_label.text = display_text
 	message_label.tooltip_text = chat_text
-	message_label.set_meta("chat_messages_empty", chat_display_lines.is_empty())
 	var is_compact_refresh := bool(chat_message_panel.get_meta("compact_chat", false))
 	var vp_refresh := effective_viewport_size()
 	var is_wide_refresh := not is_compact_refresh and vp_refresh.x >= 1600.0 and vp_refresh.y >= 900.0

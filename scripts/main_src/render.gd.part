@@ -3216,7 +3216,7 @@ func refresh_advisor_detail_text(detail_text: RichTextLabel) -> void:
 			detail_text.add_text(heading)
 			detail_text.pop()
 			detail_text.pop()
-			detail_text.add_text(" " + source_line.substr(separator + 1).strip_edges())
+			detail_text.add_text(source_line.substr(separator + 1))
 		else:
 			detail_text.add_text(source_line)
 	set_ui_full_text(detail_text, source_text, "牌势详解；只读分析")
