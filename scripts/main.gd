@@ -13861,38 +13861,47 @@ func _attach_battle_dark_jade_plaque_overlay(host: Control, node_name: String, m
 	return patch
 
 
+func _attach_muted_celadon_cartouche(host: Control, node_name: String, inset_rect: Rect2, tint: Color = Color(0.76, 0.82, 0.75, 0.96)) -> Control:
+	if host == null or high_contrast_enabled:
+		return null
+	var cartouche_tex := guofeng_top_hud_phase_cartouche_texture()
+	var using_cartouche := cartouche_tex != null
+	if cartouche_tex == null:
+		cartouche_tex = guofeng_overall_inner_card_silk_texture()
+	if cartouche_tex == null:
+		cartouche_tex = optional_gpt_illustration_texture("menu_card_readable_gpt")
+	if cartouche_tex == null:
+		return null
+	var patch := NinePatchRect.new()
+	patch.name = node_name
+	patch.texture = cartouche_tex
+	patch.draw_center = true
+	patch.patch_margin_left = 18 if using_cartouche else 14
+	patch.patch_margin_right = 18 if using_cartouche else 14
+	patch.patch_margin_top = 7
+	patch.patch_margin_bottom = 7
+	patch.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	patch.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	patch.modulate = tint
+	apply_rect(patch, inset_rect)
+	host.add_child(patch)
+	return patch
+
+
 func _skin_top_hud_button_dark_jade(button: Button) -> void:
 	if button == null or high_contrast_enabled:
 		return
-	var jade_tex := optional_gpt_illustration_texture("mini_jade_plaque_btn_gpt")
-	var jade_key := "mini_jade_plaque_btn_gpt"
-	var slice_margin := 34
-	var slice_scale := 0.34
-	if jade_tex == null:
-		jade_tex = optional_gpt_illustration_texture("claim_btn_jade_lacquer_gpt")
-		jade_key = "claim_btn_jade_lacquer_gpt"
-		slice_margin = CLAIM_LACQUER_SLICE_MARGIN
-		slice_scale = 0.22
+	# Hotfix Round 1.2 (B2): keep guofeng_button_face_key == "hud_btn_ivory_rosewood_gpt"
+	# and native dark-ink / focus-marker contracts while gently toning bright ivory glare
+	# into quiet antique celadon-stone so buttons sit harmoniously on the dark-jade fascia.
 	var hud_face := button.get_node_or_null("GptButtonFacePlate") as TextureRect
-	if hud_face != null and jade_tex != null:
-		hud_face.texture = jade_tex
-		hud_face.modulate = Color.WHITE
-		hud_face.self_modulate = Color.WHITE
-		configure_guofeng_button_slice(hud_face, true, slice_margin, slice_scale, jade_tex, false)
-		apply_claim_lacquer_edge_filter(hud_face)
+	if hud_face != null:
+		var muted_stone_tint := Color(0.84, 0.87, 0.81, 1.0)
 		var edges := hud_face.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
 		if edges != null:
-			edges.self_modulate = Color(1.08, 1.12, 1.04, 1.0)
-		button.set_meta("guofeng_button_face_key", jade_key)
-	var char_label := button.find_child("TopHudButtonCharLabel", true, false) as Label
-	if char_label != null:
-		char_label.add_theme_color_override("font_color", Color(0.99, 0.95, 0.84, 1.0))
-		char_label.add_theme_color_override("font_shadow_color", Color(0.01, 0.03, 0.02, 0.90))
-		char_label.add_theme_constant_override("shadow_offset_x", 0)
-		char_label.add_theme_constant_override("shadow_offset_y", 1)
-	var focus_marker := button.find_child("TopHudButtonFocusMarker", true, false) as Label
-	if focus_marker != null:
-		focus_marker.add_theme_color_override("font_color", Color(1.0, 0.88, 0.48, 1.0))
+			edges.self_modulate = muted_stone_tint
+		else:
+			hud_face.self_modulate = muted_stone_tint
 
 
 func claim_lacquer_face_key(role: String) -> String:
@@ -27007,6 +27016,12 @@ func draw_game_top_hud(parent: Control) -> void:
 	hud.set_meta("compact_lane_policy", "mode_title_status_wall_then_actions")
 	hud.set_meta("minimum_lane_clearance_px", 8.0)
 
+	# Hotfix Round 1.2 (B1): Carved dark-jade fascia + quiet antique-celadon silk
+	# reading cartouches behind the text zones, keeping deep emerald-charcoal ink
+	# (r<=0.25, g<=0.35, b<=0.30, outline_size==0) with zero glaring white slab.
+	if using_dark_hud:
+		_attach_muted_celadon_cartouche(hud, "TopHudLeftCeladonCartouche", rect_full(0.012, 0.080, 0.268 if mode == "offline" else 0.284, 0.945), Color(0.76, 0.82, 0.75, 0.96))
+
 	# 模式徽章
 	var mode_text := "单机 · " + rule_variant_short_label()
 	var mode_tooltip := rule_variant_summary()
@@ -27019,12 +27034,9 @@ func draw_game_top_hud(parent: Control) -> void:
 			mode_text = "联机 · 规则同步中"
 			mode_tooltip = "等待服务器下发当前牌局规则"
 	var wide_top_hud := hud_viewport_snapshot.x >= 1600.0 and hud_viewport_snapshot.y >= 900.0
-	var mode_badge = make_label(hud, mode_text, 13 if wide_top_hud else 12, Color(0.96, 0.88, 0.62, 1.0) if using_dark_hud else Color(0.11, 0.23, 0.18), false)
-	style_guofeng_label(mode_badge, using_dark_hud)
-	mode_badge.add_theme_color_override("font_color", Color(0.96, 0.88, 0.62, 1.0) if using_dark_hud else Color(0.14, 0.24, 0.19, 1.0))
-	if using_dark_hud:
-		mode_badge.add_theme_color_override("font_shadow_color", Color(0.01, 0.03, 0.02, 0.88))
-		mode_badge.add_theme_constant_override("shadow_offset_y", 1)
+	var mode_badge = make_label(hud, mode_text, 13 if wide_top_hud else 12, Color(0.08, 0.20, 0.15, 1.0), false)
+	style_guofeng_label(mode_badge, false)
+	mode_badge.add_theme_color_override("font_color", Color(0.08, 0.20, 0.15, 1.0) if using_dark_hud else Color(0.14, 0.24, 0.19, 1.0))
 	apply_rect(mode_badge, TOP_HUD_MODE_BADGE_RECT)
 	mode_badge.name = "TopHudModeBadge"
 	mode_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -27065,7 +27077,7 @@ func draw_game_top_hud(parent: Control) -> void:
 		# glyph size for unusually long codes inside the dedicated header lane.
 		online_title_size = (16 if wide_top_hud else 15) if room_code.length() > 14 else (18 if wide_top_hud else 16)
 	var offline_title_size := 18 if wide_top_hud else 16
-	var title = make_label(hud, title_text, offline_title_size if mode == "offline" else online_title_size, Color(0.99, 0.96, 0.88, 1.0) if using_dark_hud else Color(0.06, 0.14, 0.09), true)
+	var title = make_label(hud, title_text, offline_title_size if mode == "offline" else online_title_size, Color(0.05, 0.13, 0.09, 1.0), true)
 	title.name = "TopHudTitle"
 	title.add_theme_font_override("font", ui_heading_font())
 	apply_rect(title, title_rect)
@@ -27073,11 +27085,9 @@ func draw_game_top_hud(parent: Control) -> void:
 	configure_clipped_label(title)
 	var hud_width := maxf(1.0, safe_content_pixel_size_for_margins(hud_viewport_snapshot, safe_area_margins).x)
 	var title_font_size := accessibility_font_size(offline_title_size if mode == "offline" else online_title_size)
-	style_guofeng_label(title, using_dark_hud)
+	style_guofeng_label(title, false)
 	if using_dark_hud:
-		title.add_theme_color_override("font_color", Color(0.99, 0.96, 0.88, 1.0))
-		title.add_theme_color_override("font_shadow_color", Color(0.01, 0.03, 0.02, 0.90))
-		title.add_theme_constant_override("shadow_offset_y", 1)
+		title.add_theme_color_override("font_color", Color(0.05, 0.13, 0.09, 1.0))
 	title.set_meta("fit_before_clip", true)
 	title.set_meta("compact_lane", "mode_and_round_before_status")
 	set_ui_full_text(title, title_text, "牌桌标题：" + title_text)
@@ -27129,62 +27139,51 @@ func draw_game_top_hud(parent: Control) -> void:
 	var top_status_copy := top_hud_short_status_text(compact_top_hud)
 	if is_online_disconnected and (top_status_copy.contains("可立即重连") or top_status_copy.contains("请点击重连")):
 		top_status_copy = "断线 · 等待重连"
-	var status = make_label(hud, top_status_copy, offline_status_size if mode == "offline" else (15 if compact_disconnect_status else (17 if wide_top_hud else 16)), Color(1.0, 0.93, 0.72, 1.0) if using_dark_hud else Color(0.04, 0.12, 0.08, 1.0), true)
+	var status = make_label(hud, top_status_copy, offline_status_size if mode == "offline" else (15 if compact_disconnect_status else (17 if wide_top_hud else 16)), Color(0.04, 0.12, 0.08, 1.0), true)
 	status.name = "TopHudStatus"
 	status.add_theme_font_override("font", ui_heading_font())
 	apply_rect(status, status_rect)
 	configure_clipped_label(status)
 	var status_font_size := accessibility_font_size(offline_status_size if mode == "offline" else (15 if compact_disconnect_status else (17 if wide_top_hud else 16)))
 	fit_label_font_size(status, maxf(1.0, status.size.x), status_font_size, accessibility_font_size(15 if mode == "offline" else 12))
-	style_guofeng_label(status, using_dark_hud)
-	if using_dark_hud:
-		status.add_theme_color_override("font_color", Color(1.0, 0.80, 0.72, 1.0) if is_online_disconnected else Color(1.0, 0.94, 0.74, 1.0))
-		status.add_theme_color_override("font_shadow_color", Color(0.01, 0.03, 0.02, 0.92))
-		status.add_theme_constant_override("shadow_offset_y", 1)
+	style_guofeng_label(status, false)
+	if is_online_disconnected and not high_contrast_enabled:
+		status.add_theme_color_override("font_color", Color(0.24, 0.08, 0.06, 1.0))
 	else:
-		status.add_theme_color_override("font_color", Color(0.56, 0.14, 0.10, 1.0) if (is_online_disconnected and not high_contrast_enabled) else Color(0.04, 0.12, 0.08, 1.0))
+		status.add_theme_color_override("font_color", Color(0.04, 0.12, 0.08, 1.0))
 	status.set_meta("fit_before_clip", true)
 	var show_phase_ribbon: bool = not high_contrast_enabled and (mode == "offline" or (mode == "online_game" and status_rect.size.x - status_rect.position.x >= 0.10))
 	if show_phase_ribbon:
-		var dark_cartouche_tex := _battle_dark_jade_plaque_texture() if using_dark_hud else null
-		var cartouche_tex := dark_cartouche_tex if dark_cartouche_tex != null else guofeng_top_hud_phase_cartouche_texture()
+		var cartouche_tex := guofeng_top_hud_phase_cartouche_texture()
 		var ribbon_tex := cartouche_tex if cartouche_tex != null else guofeng_top_hud_phase_ribbon_texture()
+		if ribbon_tex == null:
+			ribbon_tex = optional_gpt_illustration_texture("menu_card_readable_gpt")
 		if ribbon_tex != null:
 			var ribbon := NinePatchRect.new()
 			ribbon.name = "TopHudPhaseSilkRibbon"
 			ribbon.texture = ribbon_tex
 			var compact_online_ribbon: bool = mode == "online_game"
-			if dark_cartouche_tex != null:
-				ribbon.patch_margin_left = 24
-				ribbon.patch_margin_right = 24
-				ribbon.patch_margin_top = 12
-				ribbon.patch_margin_bottom = 12
-				ribbon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-				ribbon.modulate = Color(1.0, 0.78, 0.72, 0.96) if is_online_disconnected else Color(1.0, 0.98, 0.90, 0.96)
-				apply_rect(ribbon, rect_full(0.01, -0.06, 0.99, 1.08) if compact_online_ribbon else rect_full(0.08, -0.10, 0.92, 1.12))
-			elif cartouche_tex != null:
+			if cartouche_tex != null:
 				ribbon.patch_margin_left = 18 if compact_online_ribbon else 26
 				ribbon.patch_margin_right = 18 if compact_online_ribbon else 26
 				ribbon.patch_margin_top = 7
 				ribbon.patch_margin_bottom = 7
 				ribbon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-				ribbon.modulate = Color(1.0, 0.90, 0.78, 0.98) if is_online_disconnected else Color(1.0, 1.0, 1.0, 0.98)
+				ribbon.modulate = (Color(0.88, 0.78, 0.74, 0.98) if is_online_disconnected else Color(0.80, 0.85, 0.78, 0.98)) if using_dark_hud else (Color(1.0, 0.90, 0.78, 0.98) if is_online_disconnected else Color(1.0, 1.0, 1.0, 0.98))
 				apply_rect(ribbon, rect_full(0.01, -0.06, 0.99, 1.08) if compact_online_ribbon else rect_full(0.10, -0.10, 0.90, 1.12))
 			else:
 				ribbon.patch_margin_left = 42
 				ribbon.patch_margin_right = 42
 				ribbon.patch_margin_top = 12
 				ribbon.patch_margin_bottom = 12
-				ribbon.modulate = Color(1.0, 1.0, 1.0, 0.90)
+				ribbon.modulate = Color(0.80, 0.85, 0.78, 0.96) if using_dark_hud else Color(1.0, 1.0, 1.0, 0.90)
 				apply_rect(ribbon, rect_full(0.04, -0.06, 0.96, 1.06) if compact_online_ribbon else rect_full(0.14, -0.06, 0.86, 1.06))
 			ribbon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			ribbon.show_behind_parent = true
 			status.add_child(ribbon)
-			# Wave 24: subtle warm rosewood-brown contact drop shadow beneath the phase cartouche
-			# so it floats cleanly above the Xuan-paper top scroll with negligible raster area.
 			var ribbon_shadow := attach_guofeng_elevation_shadow(ribbon, "TopHudPhaseCartoucheShadow", Vector4(6.0, 2.0, 6.0, 9.0), 0.36, null, false, true)
 			if ribbon_shadow != null:
-				ribbon_shadow.modulate = Color(0.24, 0.14, 0.08, 0.36)
+				ribbon_shadow.modulate = Color(0.04, 0.08, 0.06, 0.42) if using_dark_hud else Color(0.24, 0.14, 0.08, 0.36)
 	status.set_meta("compact_lane", "phase_and_connection_before_wall")
 	set_ui_full_text(status, top_hud_status_tooltip_text(), "牌桌状态")
 	status.set_meta("hud_slot_contract", "room_title_phase_status_wall")
@@ -27196,7 +27195,7 @@ func draw_game_top_hud(parent: Control) -> void:
 	if mode == "online_game":
 		var connection_status := online_connection_status_text()
 		var connection_synced := connection_status in ["已连接", "已同步"]
-		var connection_color := Color(0.40, 0.78, 0.60) if connection_synced else Color(0.92, 0.70, 0.34) if connection_status == "断线" or connection_status == "连接异常" else Color(0.52, 0.72, 0.78)
+		var connection_color := Color(0.06, 0.22, 0.14, 1.0) if connection_synced else Color(0.24, 0.09, 0.06, 1.0)
 		var connection_surface := make_layout_host(rect_full(0.106, 0.620, 0.268, 0.960))
 		connection_surface.name = "TopHudOnlineConnectionStatus"
 		connection_surface.set_meta("ui_state_source", "tcp_status")
@@ -27206,17 +27205,16 @@ func draw_game_top_hud(parent: Control) -> void:
 		hud.add_child(connection_surface)
 		var connection_icon_name := "zap" if connection_synced else "x-circle"
 		var conn_icon_px := 14.0 if wide_top_hud else 12.0
-		var connection_icon := add_lucide_icon(connection_surface, connection_icon_name, rect_full(0.0, 0.5, 0.0, 0.5), Color(0.11, 0.32, 0.22) if connection_synced else Color(0.55, 0.17, 0.10))
+		var connection_icon := add_lucide_icon(connection_surface, connection_icon_name, rect_full(0.0, 0.5, 0.0, 0.5), Color(0.08, 0.28, 0.18) if connection_synced else Color(0.45, 0.13, 0.08))
 		if connection_icon != null:
 			connection_icon.name = "TopHudOnlineConnectionIcon"
 			connection_icon.offset_left = 0.0
 			connection_icon.offset_right = conn_icon_px
 			connection_icon.offset_top = -conn_icon_px * 0.5
 			connection_icon.offset_bottom = conn_icon_px * 0.5
-		var connection_label := make_label(connection_surface, connection_status, 12, Color(0.86, 0.97, 0.88, 1.0) if (using_dark_hud and connection_synced) else (Color(1.0, 0.84, 0.70, 1.0) if using_dark_hud else connection_color), true)
-		style_guofeng_label(connection_label, using_dark_hud)
-		if using_dark_hud:
-			connection_label.add_theme_color_override("font_color", Color(0.86, 0.97, 0.88, 1.0) if connection_synced else Color(1.0, 0.84, 0.70, 1.0))
+		var connection_label := make_label(connection_surface, connection_status, 12, connection_color, true)
+		style_guofeng_label(connection_label, false)
+		connection_label.add_theme_color_override("font_color", connection_color)
 		connection_label.name = "TopHudOnlineConnectionLabel"
 		apply_rect(connection_label, rect_full(0.0, 0.10, 0.98, 0.90))
 		connection_label.offset_left = conn_icon_px + 4.0
@@ -27231,7 +27229,7 @@ func draw_game_top_hud(parent: Control) -> void:
 		var vdiv_tex := guofeng_top_hud_vertical_divider_texture()
 		if vdiv_tex != null:
 			# Wave 19 / Wave 31: two slender antique-bronze ruyi vertical dividers centered in the exact
-			# open Xuan-paper gutters separating left match info, center phase cartouche, and right wall block.
+			# open gutters separating left match info, center phase cartouche, and right wall block.
 			var vdiv_specs := [
 				["TopHudVerticalDividerLeft", 0.274 if mode == "offline" else 0.289],
 				["TopHudVerticalDividerRight", 0.590 if mode == "offline" else 0.664],
@@ -27262,13 +27260,15 @@ func draw_game_top_hud(parent: Control) -> void:
 		draw_score_strip(hud, score_strip_rect)
 
 	# 余牌信息
+	if using_dark_hud:
+		_attach_muted_celadon_cartouche(hud, "TopHudWallCeladonCartouche", rect_full(wall_rect.position.x + 0.002, 0.100, wall_rect.size.x - 0.002, 0.920), Color(0.76, 0.82, 0.75, 0.96))
 	var hud_wall_count := get_wall_count()
 	var hud_wall_total := display_wall_total()
 	var hud_wall_state := wall_state_text(hud_wall_count)
 	var hud_last_discard := get_last_discard()
 	var hud_last_discard_text := tile_label(hud_last_discard) if hud_last_discard != "" else "无"
 	var wall_detail := "牌墙剩余 %d/%d 张 · %s · 上张%s" % [hud_wall_count, hud_wall_total, hud_wall_state, hud_last_discard_text]
-	var wall = make_label(hud, "余牌 %d/%d" % [hud_wall_count, hud_wall_total], 16 if wide_top_hud else (12 if compact_top_hud else 14), Color(0.99, 0.95, 0.84, 1.0) if using_dark_hud else Color(0.08, 0.20, 0.14, 1.0), true)
+	var wall = make_label(hud, "余牌 %d/%d" % [hud_wall_count, hud_wall_total], 16 if wide_top_hud else (12 if compact_top_hud else 14), Color(0.06, 0.17, 0.12, 1.0), true)
 	wall.name = "TopHudWallText"
 	wall.add_theme_font_override("font", ui_heading_font())
 	apply_rect(wall, rect_full(wall_rect.position.x + 0.010, wall_rect.position.y + 0.070, wall_rect.size.x - 0.010, wall_rect.position.y + 0.460))
@@ -27281,11 +27281,8 @@ func draw_game_top_hud(parent: Control) -> void:
 	if compact_wall_count:
 		wall.text = "%d/%d" % [hud_wall_count, hud_wall_total]
 	wall.set_meta("compact_wall_count", compact_wall_count)
-	style_guofeng_label(wall, using_dark_hud)
-	if using_dark_hud:
-		wall.add_theme_color_override("font_color", Color(1.0, 0.84, 0.72, 1.0) if wall_is_low(hud_wall_count) else Color(0.99, 0.95, 0.84, 1.0))
-		wall.add_theme_color_override("font_shadow_color", Color(0.01, 0.03, 0.02, 0.90))
-		wall.add_theme_constant_override("shadow_offset_y", 1)
+	style_guofeng_label(wall, false)
+	wall.add_theme_color_override("font_color", Color(0.24, 0.09, 0.06, 1.0) if wall_is_low(hud_wall_count) else Color(0.06, 0.17, 0.12, 1.0))
 	set_ui_full_text(wall, wall_detail, "牌墙剩余：%d/%d" % [hud_wall_count, hud_wall_total])
 	wall.set_meta("wall_count", hud_wall_count)
 	wall.set_meta("wall_total", hud_wall_total)
@@ -27297,17 +27294,12 @@ func draw_game_top_hud(parent: Control) -> void:
 	var wall_state_short := hud_wall_state.replace("牌墙", "")
 	var wall_state_copy := ("%s · 上%s" % [wall_state_short, hud_last_discard_text]) if compact_top_hud else ("状态 · %s · 上张%s" % [wall_state_short, hud_last_discard_text])
 	var wall_state_base_size := 13 if wide_top_hud else 12
-	var wall_state = make_label(hud, wall_state_copy, wall_state_base_size, Color(0.92, 0.90, 0.80, 1.0) if using_dark_hud else Color(0.14, 0.24, 0.17), false)
+	var wall_state = make_label(hud, wall_state_copy, wall_state_base_size, Color(0.09, 0.22, 0.16, 1.0), false)
 	if compact_wall_count:
 		wall_state.text = "余牌 · %s" % wall_state_short
-	style_guofeng_label(wall_state, using_dark_hud)
+	style_guofeng_label(wall_state, false)
 	wall_state.add_theme_font_override("font", ui_heading_font())
-	if using_dark_hud:
-		wall_state.add_theme_color_override("font_color", Color(1.0, 0.82, 0.68, 1.0) if wall_is_low(hud_wall_count) else Color(0.90, 0.91, 0.82, 1.0))
-		wall_state.add_theme_color_override("font_shadow_color", Color(0.01, 0.03, 0.02, 0.84))
-		wall_state.add_theme_constant_override("shadow_offset_y", 1)
-	else:
-		wall_state.add_theme_color_override("font_color", Color(0.55, 0.17, 0.10, 1.0) if wall_is_low(hud_wall_count) else Color(0.20, 0.28, 0.23, 1.0))
+	wall_state.add_theme_color_override("font_color", Color(0.24, 0.08, 0.06, 1.0) if wall_is_low(hud_wall_count) else Color(0.09, 0.22, 0.16, 1.0))
 	wall_state.name = "TopHudWallState"
 	apply_rect(wall_state, rect_full(wall_rect.position.x + 0.010, wall_rect.position.y + 0.500, wall_rect.size.x - 0.010, wall_rect.position.y + 0.880))
 	wall_state.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -31315,7 +31307,7 @@ func draw_round_summary(parent: Control) -> void:
 	panel.set_meta("guofeng_summary_layout", layout)
 	var summary_self_draw := bool(last_win_score.get("self_draw", false))
 	var summary_winner := int(last_win_score.get("winner", -1))
-	var summary_title := "流局荒庄" if round_result_kind == "wall_draw" else ("全场终局" if is_offline_match_finished() else (("自摸大捷" if summary_self_draw else "荣和大捷") if summary_winner == 0 else ("本局荣和" if summary_winner >= 0 else "本局结算")))
+	var summary_title := "荒庄结算" if round_result_kind == "wall_draw" else ("全场结算" if is_offline_match_finished() else (("自摸大捷" if summary_self_draw else "荣和大捷") if summary_winner == 0 else ("本局荣和" if summary_winner >= 0 else "本局结算")))
 	var bespoke_victory_crest_tex: Texture2D = optional_gpt_illustration_texture("settlement_victory_crest_gpt") if not high_contrast_enabled else null
 	var victory_crest_tex: Texture2D = bespoke_victory_crest_tex if bespoke_victory_crest_tex != null else (guofeng_settlement_victory_crest_banner_texture() if not high_contrast_enabled else null)
 	var header_crest_tex: Texture2D = victory_crest_tex if victory_crest_tex != null else (guofeng_settlement_header_scroll_crest_texture() if not high_contrast_enabled else null)
@@ -34824,9 +34816,15 @@ func draw_table_log(parent: Control) -> void:
 	attach_guofeng_elevation_shadow(ledger_panel, "TableLogLedgerDropShadow", Vector4(10.0, 6.0, 12.0, 14.0), 0.48)
 	var using_dark_ledger := not high_contrast_enabled and _battle_dark_jade_plaque_texture() != null
 	if using_dark_ledger:
-		var ledger_dark := _attach_battle_dark_jade_plaque_overlay(ledger_panel, "TableLogWarmSilkInset", 26, rect_full(0.0, 0.0, 1.0, 1.0))
+		# Hotfix Round 1.2 (B3): Carved dark-jade outer bezel + quiet antique-celadon
+		# silk reading insert so ledger labels stay crisp deep ink (luminance < 0.3)
+		# with zero glaring white slab.
+		var ledger_dark := _attach_battle_dark_jade_plaque_overlay(ledger_panel, "TableLogDarkJadeBezel", 22, rect_full(0.0, 0.0, 1.0, 1.0), 12)
 		if ledger_dark != null:
 			ledger_panel.move_child(ledger_dark, 0)
+		var ledger_celadon := _attach_muted_celadon_cartouche(ledger_panel, "TableLogWarmSilkInset", rect_full(0.028, 0.065, 0.708, 0.935), Color(0.76, 0.82, 0.75, 0.96))
+		if ledger_celadon != null:
+			ledger_panel.move_child(ledger_celadon, 1 if ledger_dark != null else 0)
 	elif not high_contrast_enabled:
 		var ledger_silk_tex := guofeng_overall_inner_card_silk_texture()
 		if ledger_silk_tex != null:
@@ -34860,13 +34858,10 @@ func draw_table_log(parent: Control) -> void:
 				ledger_rim.self_modulate = guofeng_high_contrast_card_tint() if high_contrast_enabled else Color(0.99, 0.97, 0.92, 0.96)
 				configure_guofeng_button_slice(ledger_rim, true, 104, 0.15, ledger_frame_tex, false)
 				ledger_panel.move_child(ledger_rim, 0)
-	var ledger_title = make_label(ledger_panel, "牌桌记录", ledger_title_base, Color(0.98, 0.89, 0.58, 1.0) if using_dark_ledger else Color(0.90, 0.78, 0.52), true)
+	var ledger_title = make_label(ledger_panel, "牌桌记录", ledger_title_base, Color(0.06, 0.16, 0.11, 1.0), true)
 	ledger_title.add_theme_font_override("font", ui_heading_font())
-	style_guofeng_label(ledger_title, using_dark_ledger)
-	if using_dark_ledger:
-		ledger_title.add_theme_color_override("font_color", Color(0.98, 0.89, 0.58, 1.0))
-		ledger_title.add_theme_color_override("font_shadow_color", Color(0.01, 0.03, 0.02, 0.88))
-		ledger_title.add_theme_constant_override("shadow_offset_y", 1)
+	style_guofeng_label(ledger_title, false)
+	ledger_title.add_theme_color_override("font_color", Color(0.06, 0.16, 0.11, 1.0))
 	ledger_title.name = "TableLogLedgerTitle"
 	apply_rect(ledger_title, rect_full(0.055, 0.030, 0.365 if compact_log else 0.390, 0.230))
 	ledger_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -34874,9 +34869,9 @@ func draw_table_log(parent: Control) -> void:
 	fit_label_font_size(ledger_title, maxf(1.0, ledger_title.size.x), ledger_title_size, ledger_title_size)
 	set_ui_full_text(ledger_title, "牌桌记录", "当前牌桌最近事件")
 	mark_ui_optimization(ledger_title, "F-517")
-	var ledger_count = make_label(ledger_panel, "%d条" % table_logs.size(), ledger_count_base, Color(0.86, 0.91, 0.82, 1.0) if using_dark_ledger else Color(0.16, 0.26, 0.20, 1.0), false)
-	style_guofeng_label(ledger_count, using_dark_ledger)
-	ledger_count.add_theme_color_override("font_color", Color(0.86, 0.91, 0.82, 1.0) if using_dark_ledger else Color(0.16, 0.26, 0.20, 1.0))
+	var ledger_count = make_label(ledger_panel, "%d条" % table_logs.size(), ledger_count_base, Color(0.13, 0.24, 0.18, 1.0), false)
+	style_guofeng_label(ledger_count, false)
+	ledger_count.add_theme_color_override("font_color", Color(0.13, 0.24, 0.18, 1.0))
 	ledger_count.name = "TableLogLedgerCount"
 	apply_rect(ledger_count, rect_full(0.375 if compact_log else 0.400, 0.040, 0.690, 0.220))
 	ledger_count.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -34932,11 +34927,10 @@ func draw_table_log(parent: Control) -> void:
 	ledger_panel.add_child(archive_button)
 	var log_recent = table_log_tail(1)
 	if log_recent.is_empty():
-		var waiting = make_label(ledger_panel, "等待开局", 12, Color(0.90, 0.86, 0.74, 1.0) if using_dark_ledger else Color(0.74, 0.66, 0.44), true)
-		style_guofeng_label(waiting, using_dark_ledger)
-		if using_dark_ledger:
-			waiting.add_theme_color_override("font_color", Color(0.90, 0.86, 0.74, 1.0))
-		apply_rect(waiting, rect_full(0.080, 0.330, 0.920, 0.710))
+		var waiting = make_label(ledger_panel, "等待开局", 12, Color(0.14, 0.22, 0.17, 1.0), true)
+		style_guofeng_label(waiting, false)
+		waiting.add_theme_color_override("font_color", Color(0.14, 0.22, 0.17, 1.0))
+		apply_rect(waiting, rect_full(0.080, 0.330, 0.680, 0.710))
 		waiting.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		set_ui_full_text(waiting, "等待开局", "牌桌记录为空")
 		mark_ui_optimization(waiting, "F-520")
@@ -34951,21 +34945,15 @@ func draw_table_log(parent: Control) -> void:
 		var row_panel = make_layout_host(rect_full(0.045, row_top, 0.705, row_bottom))
 		row_panel.name = "TableLogLedgerRow_%d" % log_i
 		ledger_panel.add_child(row_panel)
-		var row_mark = make_label(row_panel, row_tag.substr(0, 1), 12, Color(0.98, 0.88, 0.56, 1.0) if using_dark_ledger else Color(0.11, 0.23, 0.18), true)
+		var row_mark = make_label(row_panel, row_tag.substr(0, 1), 12, Color(0.11, 0.23, 0.18, 1.0), true)
 		row_mark.name = "TableLogLedgerTag_%d" % log_i
-		style_guofeng_label(row_mark, using_dark_ledger)
+		style_guofeng_label(row_mark, false)
 		var tag_color := table_log_tag_color(row_tag)
-		if using_dark_ledger:
-			row_mark.add_theme_color_override("font_color", Color(clampf(tag_color.r + 0.30, 0.86, 1.0), clampf(tag_color.g + 0.30, 0.80, 0.96), clampf(tag_color.b + 0.22, 0.56, 0.86), 1.0))
-		else:
-			row_mark.add_theme_color_override("font_color", Color(tag_color.r * 0.62, tag_color.g * 0.45, tag_color.b * 0.45, 1.0))
+		row_mark.add_theme_color_override("font_color", Color(tag_color.r * 0.52, tag_color.g * 0.38, tag_color.b * 0.38, 1.0))
 		apply_rect(row_mark, rect_full(0.005, 0.0, 0.095, 1.0))
-		var row_body = make_label(row_panel, table_log_display_text(log_text), ledger_body_base, Color(0.97, 0.94, 0.86, 1.0) if using_dark_ledger else Color(0.80, 0.76, 0.60), false)
-		style_guofeng_label(row_body, using_dark_ledger)
-		if using_dark_ledger:
-			row_body.add_theme_color_override("font_color", Color(0.97, 0.94, 0.86, 1.0))
-			row_body.add_theme_color_override("font_shadow_color", Color(0.01, 0.03, 0.02, 0.82))
-			row_body.add_theme_constant_override("shadow_offset_y", 1)
+		var row_body = make_label(row_panel, table_log_display_text(log_text), ledger_body_base, Color(0.05, 0.14, 0.10, 1.0), false)
+		style_guofeng_label(row_body, false)
+		row_body.add_theme_color_override("font_color", Color(0.05, 0.14, 0.10, 1.0))
 		row_body.name = "TableLogLedgerBody_%d" % log_i
 		apply_rect(row_body, rect_full(0.115, 0.070, 0.975, 0.900))
 		row_body.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -35542,20 +35530,19 @@ func draw_top_hud_hand_progress(parent: Control) -> Control:
 	var wide_progress := vp.x >= 1600.0 and vp.y >= 900.0
 	progress.set_meta("hand_count", hand_count)
 	progress.set_meta("current_hand", current_hand)
-	var using_dark_hud_progress := not high_contrast_enabled and (optional_gpt_illustration_texture("top_hud_dark_jade_lacquer_gpt") != null or optional_gpt_illustration_texture("table_log_dark_jade_gpt") != null)
-	var label := make_label(progress, "本场 %d/%d局" % [current_hand, hand_count], 14 if wide_progress else 12, Color(0.88, 0.91, 0.82, 1.0) if using_dark_hud_progress else Color(0.20, 0.28, 0.23, 1.0), false)
+	var label := make_label(progress, "本场 %d/%d局" % [current_hand, hand_count], 14 if wide_progress else 12, Color(0.10, 0.21, 0.16, 1.0), false)
 	label.name = "HandProgressLabel"
-	style_guofeng_label(label, using_dark_hud_progress)
-	label.add_theme_color_override("font_color", Color(0.88, 0.91, 0.82, 1.0) if using_dark_hud_progress else Color(0.20, 0.28, 0.23, 1.0))
+	style_guofeng_label(label, false)
+	label.add_theme_color_override("font_color", Color(0.10, 0.21, 0.16, 1.0))
 	apply_rect(label, rect_full(0.0, 0.0, 0.58, 1.0))
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	set_ui_full_text(label, "本场第%d局，共%d局" % [current_hand, hand_count], "牌局进度")
 	var dealer_wind := str(CENTER_WIND_LABELS[clampi(dealer_seat, 0, CENTER_WIND_LABELS.size() - 1)])
 	var dealer_text := "%s庄%s" % [dealer_wind, " · 连庄" if mode == "offline" and offline_dealer_repeat else ""]
-	var dealer_label := make_label(progress, dealer_text, 13 if wide_progress else 12, Color(0.98, 0.88, 0.56, 1.0) if using_dark_hud_progress else Color(0.20, 0.28, 0.23, 1.0), false)
+	var dealer_label := make_label(progress, dealer_text, 13 if wide_progress else 12, Color(0.16, 0.14, 0.07, 1.0), false)
 	dealer_label.name = "HandProgressDealerLabel"
-	style_guofeng_label(dealer_label, using_dark_hud_progress)
-	dealer_label.add_theme_color_override("font_color", Color(0.98, 0.88, 0.56, 1.0) if using_dark_hud_progress else Color(0.20, 0.28, 0.23, 1.0))
+	style_guofeng_label(dealer_label, false)
+	dealer_label.add_theme_color_override("font_color", Color(0.16, 0.14, 0.07, 1.0))
 	apply_rect(dealer_label, rect_full(0.59, 0.0, 1.0, 1.0))
 	dealer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	set_ui_full_text(dealer_label, dealer_text, "本局庄家")
@@ -36484,7 +36471,7 @@ func draw_win_detail_section(parent: Control, score_data: Dictionary, viewport_s
 	badges.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	badges.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	badges.add_theme_constant_override("h_separation", 6 if compact_yaku_list else 8)
-	badges.add_theme_constant_override("v_separation", 2 if compact_yaku_list else 6)
+	badges.add_theme_constant_override("v_separation", 2 if compact_yaku_list else 5)
 	yaku_scroll.add_child(badges)
 	var yaku_cinnabar_tex := optional_gpt_illustration_texture("yaku_chip_cinnabar_gold_gpt") if not high_contrast_enabled else null
 	var yaku_carved_tex := guofeng_yaku_chip_carved_jade_texture() if not high_contrast_enabled else null
@@ -36508,9 +36495,8 @@ func draw_win_detail_section(parent: Control, score_data: Dictionary, viewport_s
 		style_guofeng_label(reason, false)
 		reason.add_theme_constant_override("outline_size", 0)
 		if is_high_fan:
-			# Hotfix Round 1.1: rich dark cinnabar ink (luma ~0.16 <= 0.24, outline_size=0)
-			# contrasting crisply against yaku_chip_cinnabar_gold_gpt's warm gold-silk center.
-			reason.add_theme_font_override("font", ui_heading_font())
+			# Hotfix Round 1.2 (S1): keep ui_cjk_font() metrics matching round_summary_paper_layout
+			# so 2-row snap and scroll-end bounds keep WinDetailYakuBadge_0..3 strictly inside RoundSummaryPanel.
 			reason.add_theme_color_override("font_color", Color(0.48, 0.08, 0.06, 1.0))
 		else:
 			reason.add_theme_color_override("font_color", Color(0.06, 0.16, 0.11, 1.0))
@@ -36551,7 +36537,7 @@ func draw_win_detail_section(parent: Control, score_data: Dictionary, viewport_s
 	if badges.get_child_count() > 0:
 		var sample_badge := badges.get_child(0) as Control
 		var sample_h := ceilf(sample_badge.get_combined_minimum_size().y) if sample_badge != null else 0.0
-		var actual_v_sep := 2.0 if compact_yaku_list else 6.0
+		var actual_v_sep := 2.0 if compact_yaku_list else 5.0
 		if sample_h > 0.0:
 			var fit_rows := maxi(1, int(floorf((snapped_yaku_h + actual_v_sep + 0.5) / (sample_h + actual_v_sep))))
 			snapped_yaku_h = minf(snapped_yaku_h, float(fit_rows) * sample_h + float(fit_rows - 1) * actual_v_sep)
