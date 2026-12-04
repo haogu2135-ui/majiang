@@ -1472,14 +1472,14 @@ func add_line_edit(parent: Control, label_text: String, value: String) -> LineEd
 	caption.text = label_text
 	caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	caption.add_theme_font_override("font", ui_cjk_font())
-	caption.add_theme_font_size_override("font_size", 18)
+	caption.add_theme_font_size_override("font_size", accessibility_font_size(commercial_ui_font_size(18, 2)))
 	caption.add_theme_color_override("font_color", Color(0.92, 0.86, 0.62))
 	parent.add_child(caption)
 	var edit = LineEdit.new()
 	edit.text = value
 	edit.custom_minimum_size = Vector2(360, 46)
 	edit.add_theme_font_override("font", ui_cjk_font())
-	edit.add_theme_font_size_override("font_size", 21)
+	edit.add_theme_font_size_override("font_size", accessibility_font_size(commercial_ui_font_size(21, 2)))
 	var input_styles = input_style_set()
 	edit.add_theme_stylebox_override("normal", input_styles["normal"])
 	edit.add_theme_stylebox_override("focus", input_styles["focus"])
@@ -5681,14 +5681,19 @@ func ensure_update_dialog() -> void:
 	update_art_status_light = null
 	panel.name = "UpdateDialogPanel"
 	update_dialog.add_child(panel)
-	var modal_frame_tex := optional_gpt_illustration_texture("guofeng_card_frame_gpt")
-	if modal_frame_tex != null:
-		var modal_rim := add_optional_gpt_illustration_texture(panel, "guofeng_card_frame_gpt", rect_full(0.0, 0.0, 1.0, 1.0), 1.0, false)
-		if modal_rim != null:
-			modal_rim.name = "UpdateModalRim"
-			modal_rim.self_modulate = Color.WHITE
-			configure_guofeng_button_slice(modal_rim, true, 104, 0.22, modal_frame_tex, false)
-			panel.move_child(modal_rim, 0)
+	attach_guofeng_elevation_shadow(panel, "UpdateDialogElevationShadow", Vector4(22.0, 14.0, 26.0, 30.0), 0.62, update_dialog, true)
+	if not high_contrast_enabled and guofeng_overall_page_frame_texture() != null:
+		attach_guofeng_walnut_frame(panel, "UpdateWalnutGoldFrame", 0.56, 2)
+		attach_guofeng_header_scroll_band(panel, "UpdateHeaderScrollBand", 0.148)
+	else:
+		var modal_frame_tex := optional_gpt_illustration_texture("guofeng_card_frame_gpt")
+		if modal_frame_tex != null:
+			var modal_rim := add_optional_gpt_illustration_texture(panel, "guofeng_card_frame_gpt", rect_full(0.0, 0.0, 1.0, 1.0), 1.0, false)
+			if modal_rim != null:
+				modal_rim.name = "UpdateModalRim"
+				modal_rim.self_modulate = Color.WHITE
+				configure_guofeng_button_slice(modal_rim, true, 104, 0.22, modal_frame_tex, false)
+				panel.move_child(modal_rim, 0)
 	# Entry animation: fade overlay + scale panel
 	if fx_enabled_effective() and DisplayServer.get_name().to_lower() != "headless":
 		update_dialog.modulate.a = 0.0
@@ -9579,11 +9584,16 @@ func _build_fx_turn_pulse() -> void:
 	fx_turn_pulse.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	fx_turn_pulse.visible = false
 	fx_layer.add_child(fx_turn_pulse)
-	fx_turn_glow = Panel.new()
-	fx_turn_glow.name = "TurnGlow"
-	fx_turn_glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	fx_turn_glow.set_anchors_preset(Control.PRESET_FULL_RECT)
-	fx_turn_glow.modulate.a = 0.0
+	var turn_glow := TextureRect.new()
+	turn_glow.name = "TurnGlow"
+	turn_glow.texture = optional_gpt_illustration_texture("ui_soft_flash")
+	turn_glow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	turn_glow.stretch_mode = TextureRect.STRETCH_SCALE
+	turn_glow.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	turn_glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	turn_glow.set_anchors_preset(Control.PRESET_FULL_RECT)
+	turn_glow.modulate.a = 0.0
+	fx_turn_glow = turn_glow
 	fx_turn_pulse.add_child(fx_turn_glow)
 	fx_turn_pulse_tween = create_tween()
 	fx_turn_pulse_tween.set_loops(48)
@@ -9602,9 +9612,16 @@ func _build_fx_burst() -> void:
 	fx_burst_flash.name = "Flash"
 	fx_burst_root.add_child(fx_burst_flash)
 	fx_burst_rings.clear()
+	var burst_ring_tex := optional_gpt_illustration_texture("river_last_discard_ring_gpt")
+	if burst_ring_tex == null:
+		burst_ring_tex = optional_gpt_illustration_texture("ui_soft_flash")
 	for i in range(FX_WIN_RING_COUNT):
-		var ring = Panel.new()
+		var ring := TextureRect.new()
 		ring.name = "Ring%d" % i
+		ring.texture = burst_ring_tex
+		ring.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ring.stretch_mode = TextureRect.STRETCH_SCALE
+		ring.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		ring.set_anchors_preset(Control.PRESET_CENTER)
 		fx_burst_root.add_child(ring)
@@ -9630,9 +9647,16 @@ func _build_fx_ripple() -> void:
 	fx_ripple_root.visible = false
 	fx_layer.add_child(fx_ripple_root)
 	fx_ripple_rings.clear()
+	var ripple_ring_tex := optional_gpt_illustration_texture("river_last_discard_ring_gpt")
+	if ripple_ring_tex == null:
+		ripple_ring_tex = optional_gpt_illustration_texture("ui_soft_flash")
 	for i in range(2):
-		var ring = Panel.new()
+		var ring := TextureRect.new()
 		ring.name = "Ripple%d" % i
+		ring.texture = ripple_ring_tex
+		ring.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ring.stretch_mode = TextureRect.STRETCH_SCALE
+		ring.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		ring.set_anchors_preset(Control.PRESET_CENTER)
 		fx_ripple_root.add_child(ring)
@@ -9702,8 +9726,14 @@ func play_hand_draw_tile_animation(tile_node: Control, source: String = "normal"
 	var peak_scale := 1.01
 	var visual_face := tile_node.find_child("TileFaceTexture", true, false) as Control
 	var accent = Color(0.66, 0.58, 0.92) if source == "gang" else GOLD_PRIMARY
-	var glow = Panel.new()
+	var glow := TextureRect.new()
 	glow.name = "DrawTileGlow"
+	glow.texture = optional_gpt_illustration_texture("tile_select_aura_v2_gpt")
+	if glow.texture == null:
+		glow.texture = optional_gpt_illustration_texture("ui_soft_flash")
+	glow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	glow.stretch_mode = TextureRect.STRETCH_SCALE
+	glow.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	glow.set_anchors_preset(Control.PRESET_FULL_RECT)
 	glow.modulate = Color(accent.r, accent.g, accent.b, 0.0)
@@ -10508,13 +10538,23 @@ func add_rule_section(parent: VBoxContainer, title_text: String, lines: Array, s
 	var use_goal_tile_column := section_index == 0 and section_viewport.x >= 1200.0 and not large_text_enabled
 	var use_special_tile_column := section_index == 4 and section_viewport.x >= 1200.0 and not large_text_enabled
 	var use_fan_card_grid := section_index == 2 and not large_text_enabled
+	var use_group_subcards := section_index in [0, 1, 5] and not large_text_enabled and section_viewport.x >= 1100.0
 	var section_inner_w := maxf(240.0, safe_content_pixel_size().x * 0.96 * 0.852)
 	var text_width := maxf(180.0, section_inner_w * (0.595 if use_goal_tile_column else (0.495 if use_special_tile_column else 0.940)) - 8.0)
 	if use_fan_card_grid:
 		text_width = maxf(160.0, (section_inner_w * 0.952 - 14.0) * 0.5 - 30.0)
+	elif use_group_subcards:
+		text_width = maxf(160.0, text_width - 30.0)
 	var measured_line_heights: Array[float] = []
-	var group_titles := {0: "基本胡牌", 3: "轮次与响应", 7: "限制与例外"} if section_index == 0 else {}
-	var required_text_height := (30.0 if wide_typography else 28.0) + float(group_titles.size()) * (26.0 + line_gap)
+	var group_titles := {}
+	if section_index == 0:
+		group_titles = {0: "基本胡牌", 3: "轮次与响应", 7: "限制与例外"}
+	elif section_index == 1 and use_group_subcards:
+		group_titles = {0: "番分与封顶", 3: "支付与包家", 6: "荒庄查听"}
+	elif section_index == 5 and use_group_subcards:
+		group_titles = {0: "出牌与响应快捷键", 2: "续局与规则档案"}
+	var subcard_extra_h := float(group_titles.size()) * (30.0 if wide_typography else 26.0) if use_group_subcards else 0.0
+	var required_text_height := (30.0 if wide_typography else 28.0) + float(group_titles.size()) * (26.0 + line_gap) + subcard_extra_h
 	var rule_font := ui_cjk_font()
 	var single_line_h := ceilf(rule_font.get_height(line_font_size)) if rule_font != null else float(line_font_size + 6)
 	for line in lines:
@@ -10617,6 +10657,80 @@ func add_rule_section(parent: VBoxContainer, title_text: String, lines: Array, s
 			set_ui_full_text(line_label, str(line), "规则条款：" + str(line))
 			mark_ui_optimization(line_label, "F-473")
 			mark_ui_optimization(line_label, "F-531")
+	elif use_group_subcards:
+		var group_starts: Array[int] = []
+		for key_idx in group_titles.keys():
+			group_starts.append(int(key_idx))
+		group_starts.sort()
+		var subcard_key := "guofeng_card_frame_gpt" if optional_gpt_illustration_texture("guofeng_card_frame_gpt") != null else "button_face_jiangnan_gpt"
+		var subcard_gold_tex := guofeng_overall_section_rule_gold_texture() if not high_contrast_enabled else null
+		for g_idx in range(group_starts.size()):
+			var start_i := group_starts[g_idx]
+			var end_i := group_starts[g_idx + 1] if (g_idx + 1) < group_starts.size() else lines.size()
+			var sub_h := 24.0 + (6.0 if subcard_gold_tex != null else 0.0) + (20.0 if wide_typography else 18.0)
+			for li in range(start_i, end_i):
+				sub_h += measured_line_heights[li] + line_gap
+			var subcard := Control.new()
+			subcard.name = "RuleSectionSubCard_%d_%d" % [section_index, g_idx]
+			subcard.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			subcard.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			subcard.custom_minimum_size = Vector2(0.0, ceilf(sub_h))
+			vbox.add_child(subcard)
+			var sub_plate := add_optional_gpt_illustration_texture(subcard, subcard_key, rect_full(0.0, 0.0, 1.0, 1.0), 0.95, false)
+			if sub_plate != null:
+				sub_plate.name = "RuleSectionSubCardPlate_%d_%d" % [section_index, g_idx]
+				if not high_contrast_enabled and apply_guofeng_silk_card_plate(sub_plate, 0.30, Color(1.0, 0.99, 0.95, 0.96)):
+					pass
+				else:
+					sub_plate.self_modulate = Color(0.99, 0.97, 0.92, 0.98) if not high_contrast_enabled else guofeng_high_contrast_card_tint()
+					configure_guofeng_button_slice(sub_plate, true, 104 if subcard_key == "guofeng_card_frame_gpt" else 96, 0.18 if subcard_key == "guofeng_card_frame_gpt" else 0.125)
+			var sub_margin := MarginContainer.new()
+			sub_margin.name = "RuleSectionSubCardPad_%d_%d" % [section_index, g_idx]
+			sub_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			sub_margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+			sub_margin.add_theme_constant_override("margin_left", 14)
+			sub_margin.add_theme_constant_override("margin_right", 14)
+			sub_margin.add_theme_constant_override("margin_top", 8)
+			sub_margin.add_theme_constant_override("margin_bottom", 8)
+			subcard.add_child(sub_margin)
+			var sub_box := VBoxContainer.new()
+			sub_box.name = "RuleSectionSubCardBox_%d_%d" % [section_index, g_idx]
+			configure_passive_container(sub_box)
+			sub_box.add_theme_constant_override("separation", int(line_gap))
+			sub_margin.add_child(sub_box)
+			var group_title := make_label(sub_box, str(group_titles[start_i]), commercial_ui_font_size(16, 2), Color(0.54, 0.13, 0.10), true)
+			group_title.name = "RuleSectionGroup_%d_%d" % [section_index, start_i]
+			group_title.add_theme_font_override("font", ui_heading_font())
+			group_title.custom_minimum_size = Vector2(0, 22)
+			group_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+			style_guofeng_label(group_title)
+			group_title.add_theme_color_override("font_color", Color(0.54, 0.13, 0.10))
+			if subcard_gold_tex != null:
+				var g_rule := TextureRect.new()
+				g_rule.name = "RuleSectionSubCardRule_%d_%d" % [section_index, g_idx]
+				g_rule.texture = subcard_gold_tex
+				g_rule.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				g_rule.stretch_mode = TextureRect.STRETCH_SCALE
+				g_rule.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+				g_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				g_rule.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				g_rule.custom_minimum_size = Vector2(0.0, 5.0)
+				g_rule.modulate = Color(1.0, 0.96, 0.84, 0.72)
+				sub_box.add_child(g_rule)
+			for line_index in range(start_i, end_i):
+				var line = lines[line_index]
+				var line_label = make_label(sub_box, str(line), body_size, Color(0.11, 0.23, 0.18), false)
+				style_guofeng_label(line_label)
+				line_label.name = "RuleSectionLine_%d_%d" % [section_index, line_index]
+				line_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				line_label.custom_minimum_size = Vector2(0, measured_line_heights[line_index])
+				line_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+				configure_wrapped_label(line_label, text_width, measured_line_heights[line_index], line_gap)
+				line_label.clip_text = false
+				line_label.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+				set_ui_full_text(line_label, str(line), "规则条款：" + str(line))
+				mark_ui_optimization(line_label, "F-473")
+				mark_ui_optimization(line_label, "F-531")
 	else:
 		for line_index in range(lines.size()):
 			var line = lines[line_index]
@@ -10843,25 +10957,34 @@ func add_stat_row(parent: VBoxContainer, label_text: String, value_text: String,
 		metric_fraction = 0.0
 	elif numeric_value < 0.0:
 		metric_fraction = clampf(absf(numeric_value) / 30000.0, 0.08, 1.0)
-	var meter_rail := add_optional_gpt_illustration_texture(row, "battle_ink_plaque_20261112", rect_full(0.295, 0.5, 0.675, 0.5), 1.0, false)
+	var stat_rail_tex := guofeng_meter_rail_texture()
+	var stat_fill_tex := guofeng_meter_fill_jade_texture()
+	var stat_rail_key := "overall_meter_bronze_rail_gpt" if optional_gpt_illustration_texture("overall_meter_bronze_rail_gpt") != null else ("ui_meter_guofeng_rail_gpt" if stat_rail_tex != null else "battle_ink_plaque_20261112")
+	var meter_rail := add_optional_gpt_illustration_texture(row, stat_rail_key, rect_full(0.295, 0.5, 0.675, 0.5), 1.0, false)
 	if meter_rail != null:
 		meter_rail.name = "StatsRowMetricRail_%s" % label_text
 		meter_rail.clip_contents = true
 		meter_rail.modulate = Color.WHITE
-		meter_rail.offset_top = -6.0
-		meter_rail.offset_bottom = 6.0
-		configure_guofeng_button_slice(meter_rail, true, 32, 0.125)
-		var meter_rail_edges := meter_rail.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
-		if meter_rail_edges != null:
-			meter_rail_edges.self_modulate = Color(1.0, 1.0, 1.0, 0.30)
-		else:
-			meter_rail.self_modulate = Color(1.0, 1.0, 1.0, 0.30)
+		meter_rail.offset_top = -7.0
+		meter_rail.offset_bottom = 7.0
+		var meter_fill: TextureRect = null
 		if metric_fraction > 0.001:
-			var fill_key := "menu_card_readable_gpt" if optional_gpt_illustration_texture("menu_card_readable_gpt") != null else "quiet_gold_accent"
+			var fill_key := "overall_meter_jade_fill_gpt" if optional_gpt_illustration_texture("overall_meter_jade_fill_gpt") != null else ("ui_meter_guofeng_fill_jade_gpt" if stat_fill_tex != null else ("menu_card_readable_gpt" if optional_gpt_illustration_texture("menu_card_readable_gpt") != null else "quiet_gold_accent"))
 			var fill_right := clampf(metric_fraction, 0.04, 0.992)
-			var meter_fill := add_optional_gpt_illustration_texture(meter_rail, fill_key, rect_full(0.008, 0.14, fill_right, 0.86), 1.0, false)
+			meter_fill = add_optional_gpt_illustration_texture(meter_rail, fill_key, rect_full(0.008, 0.14, fill_right, 0.86), 1.0, false)
 			if meter_fill != null:
 				meter_fill.name = "StatsRowMetricFill_%s" % label_text
+		if stat_rail_tex != null and not high_contrast_enabled:
+			var fill_tint := Color(1.0, 0.58, 0.52, 1.0) if numeric_value < 0.0 else (Color(1.0, 0.92, 0.58, 1.0) if label_text == "单局最佳" else Color.WHITE)
+			_skin_guofeng_meter_bar(meter_rail, meter_fill, stat_rail_tex, stat_fill_tex, fill_tint)
+		else:
+			configure_guofeng_button_slice(meter_rail, true, 32, 0.125)
+			var meter_rail_edges := meter_rail.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
+			if meter_rail_edges != null:
+				meter_rail_edges.self_modulate = Color(1.0, 1.0, 1.0, 0.30)
+			else:
+				meter_rail.self_modulate = Color(1.0, 1.0, 1.0, 0.30)
+			if meter_fill != null:
 				if numeric_value < 0.0:
 					meter_fill.self_modulate = Color(0.76, 0.22, 0.16, 1.0)
 				elif label_text == "单局最佳":

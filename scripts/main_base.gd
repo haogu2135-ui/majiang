@@ -160,7 +160,7 @@ const GPT_ILLUSTRATION_ASSET_PATHS := {
 	"seal_cinnabar_cap_gpt": "res://assets/illustrations/seal_cinnabar_cap_gpt.png",
 	"seal_cinnabar_done_gpt": "res://assets/illustrations/seal_cinnabar_done_gpt.png",
 	"seal_cinnabar_claimed_gpt": "res://assets/illustrations/seal_cinnabar_claimed_gpt.png",
-	"seal_cinnabar_dealer_gpt": "res://assets/illustrations/seal_cinnabar_dealer_gpt.png",
+	"seal_cinnabar_dealer_gpt": "res://assets/illustrations/dealer_seal_cinnabar_carved_gpt.png",
 	"menu_hero_frame_gold_gpt": "res://assets/illustrations/menu_hero_frame_gold_gpt.png",
 	"empty_parlor_ink_gpt": "res://assets/illustrations/empty_parlor_ink_gpt.png",
 	"empty_scroll_ink_gpt": "res://assets/illustrations/empty_scroll_ink_gpt.png",
@@ -439,6 +439,22 @@ const GPT_ILLUSTRATION_ASSET_PATHS := {
 	"rules_section_meld_panel": "res://assets/illustrations/rules_section_meld_panel.png",
 	"rules_section_special_panel": "res://assets/illustrations/rules_section_special_panel.png",
 	"rules_section_action_panel": "res://assets/illustrations/rules_section_action_panel.png",
+	# Commercial Guofeng Upgrade — Round 1 Track A
+	"avatar_seat_east_gpt": "res://assets/illustrations/avatar_seat_east_gpt.png",
+	"avatar_seat_south_gpt": "res://assets/illustrations/avatar_seat_south_gpt.png",
+	"avatar_seat_west_gpt": "res://assets/illustrations/avatar_seat_west_gpt.png",
+	"avatar_seat_north_gpt": "res://assets/illustrations/avatar_seat_north_gpt.png",
+	"top_hud_dark_jade_lacquer_gpt": "res://assets/illustrations/top_hud_dark_jade_lacquer_gpt.png",
+	"battle_dark_jade_plaque_gpt": "res://assets/illustrations/battle_dark_jade_plaque_gpt.png",
+	"table_lantern_spotlight_gpt": "res://assets/illustrations/table_lantern_spotlight_gpt.png",
+	"settlement_victory_crest_gpt": "res://assets/illustrations/settlement_victory_crest_gpt.png",
+	"settlement_tile_showcase_tray_gpt": "res://assets/illustrations/settlement_tile_showcase_tray_gpt.png",
+	"yaku_chip_cinnabar_gold_gpt": "res://assets/illustrations/yaku_chip_cinnabar_gold_gpt.png",
+	"shop_antique_niche_gpt": "res://assets/illustrations/shop_antique_niche_gpt.png",
+	"toggle_jade_on_gpt": "res://assets/illustrations/toggle_jade_on_gpt.png",
+	"toggle_lacquer_off_gpt": "res://assets/illustrations/toggle_lacquer_off_gpt.png",
+	"brand_chop_seal_gpt": "res://assets/illustrations/brand_chop_seal_gpt.png",
+	"badge_cinnabar_dot_gpt": "res://assets/illustrations/badge_cinnabar_dot_gpt.png",
 }
 # v1.0.159: 默认BGM改为《胡笳十八拍》，支持多个BGM切换
 const BGM_TRACKS := [
@@ -1408,15 +1424,15 @@ var game_table_cached_margins := Vector4(-1.0, -1.0, -1.0, -1.0)
 var game_table_cached_size := Vector2.ZERO
 var fx_layer: Control
 var fx_turn_pulse: Control
-var fx_turn_glow: Panel
+var fx_turn_glow: Control
 var fx_turn_pulse_tween: Tween
 var fx_burst_root: Control
 var fx_burst_label: Label
-var fx_burst_rings: Array[Panel] = []
+var fx_burst_rings: Array[Control] = []
 var fx_burst_flash: Control
 var fx_burst_tween: Tween
 var fx_ripple_root: Control
-var fx_ripple_rings: Array[Panel] = []
+var fx_ripple_rings: Array[Control] = []
 var fx_ripple_tween: Tween
 var transition_overlay: Control
 var transition_tween: Tween
@@ -2883,8 +2899,27 @@ func tint_panel_gpt_plate(panel: Control, color: Color, plate_key: String = "") 
 
 
 func ensure_fx_ring_gpt_plate(ring: Control, color: Color, alpha: float = 0.40) -> void:
-	# FX expanding rings: empty StyleBox host + GPT soft-flash plate (no border paint).
+	# FX expanding rings: authored TextureRect or empty StyleBox host + GPT soft-flash plate (no border paint).
 	if ring == null or not is_instance_valid(ring):
+		return
+	var a = clampf(alpha, 0.05, 1.0)
+	var tinted := Color(
+		clampf(0.45 + color.r * 0.70, 0.18, 1.25),
+		clampf(0.45 + color.g * 0.70, 0.18, 1.25),
+		clampf(0.45 + color.b * 0.70, 0.18, 1.25),
+		a
+	)
+	if ring is TextureRect:
+		var ring_tr := ring as TextureRect
+		if ring_tr.texture == null:
+			var fallback_tex: Texture2D = optional_gpt_illustration_texture("ui_soft_flash")
+			if fallback_tex == null:
+				fallback_tex = optional_gpt_illustration_texture("ui_hand_tray_state_chip")
+			ring_tr.texture = fallback_tex
+		ring_tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ring_tr.stretch_mode = TextureRect.STRETCH_SCALE
+		ring_tr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		ring_tr.self_modulate = tinted
 		return
 	if ring is Panel:
 		(ring as Panel).add_theme_stylebox_override("panel", StyleBoxEmpty.new())
@@ -2904,13 +2939,7 @@ func ensure_fx_ring_gpt_plate(ring: Control, color: Color, alpha: float = 0.40) 
 		tex.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		ring.add_child(tex)
 		ring.move_child(tex, 0)
-	var a = clampf(alpha, 0.05, 1.0)
-	tex.modulate = Color(
-		clampf(0.45 + color.r * 0.70, 0.18, 1.25),
-		clampf(0.45 + color.g * 0.70, 0.18, 1.25),
-		clampf(0.45 + color.b * 0.70, 0.18, 1.25),
-		a
-	)
+	tex.modulate = tinted
 
 
 
