@@ -1000,6 +1000,14 @@ func prepare_normal_action_groups() -> void:
 					face.visible = true
 					face.modulate = Color.WHITE
 					face.self_modulate = Color.WHITE
+					if play_lacquer_key == "claim_btn_cinnabar_lacquer_gpt":
+						# Cinnabar lacquer art extends bright crimson to y=0..258 without
+						# a dark outer wood bevel; 2px top/bottom plate inset aligns its
+						# visual height with sibling jade/ivory buttons while keeping the
+						# native 44px touch target untouched.
+						face.offset_top = 2.0
+						face.offset_bottom = -2.0
+						sync_guofeng_button_slice(face.get_instance_id())
 				else:
 					face.visible = true
 					button.set_meta("guofeng_button_face_key", "button_face_jiangnan_gpt")
@@ -1195,6 +1203,15 @@ func draw_action_dock(parent: Control, disconnected: bool = false, pending_claim
 		retained_dock.queue_free()
 	retained_battle_action_dock_signature = ""
 	var dock_rect := action_dock_rect_for_count(count, layout_viewport_snapshot, layout_content_size_snapshot)
+	if action_bar.has_meta("normal_action_groups") and not ended_action_mode and not pending_claim_mode and not danger_confirm_mode:
+		var normal_group_gap_px: float = float(action_bar.get_meta("normal_action_group_gap_budget", 0.0))
+		if normal_group_gap_px > 0.0 and layout_content_size_snapshot.x > 1.0:
+			# core.gd.part:action_dock_rect_for_count does not count ActionGroupGap_* spacers;
+			# widen the dock left edge so the leftmost action (e.g. 自摸) keeps symmetric
+			# ~16px clearance inside the carved lacquer gold frame and corner flourishes.
+			var extra_left_px: float = maxf(0.0, normal_group_gap_px - 6.0)
+			if extra_left_px > 0.0:
+				dock_rect.position.x = maxf(0.540, dock_rect.position.x - extra_left_px / layout_content_size_snapshot.x)
 	if ended_action_mode:
 		var ended_dock_w := dock_rect.size.x - dock_rect.position.x
 		dock_rect = Rect2(Vector2(0.5 - ended_dock_w * 0.5, dock_rect.position.y), Vector2(0.5 + ended_dock_w * 0.5, dock_rect.size.y))
@@ -1679,11 +1696,16 @@ func draw_actions(parent: Control) -> void:
 			guide_host.size_flags_vertical = Control.SIZE_EXPAND_FILL
 			guide_host.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			pending_claim_tail_bar.add_child(guide_host)
-			var guide_copy := pending_claim_focus_text()
+			var pending_guide_model := pending_claim_display_model()
+			var guide_options: Array = pending_guide_model.get("options", [])
+			var guide_copy := pending_claim_shortcut_text(guide_options)
 			if guide_copy == "":
-				guide_copy = "H胡 · G杠 · P碰 · C吃 · X过"
+				guide_copy = pending_claim_compact_focus_text()
+			if guide_copy == "":
+				guide_copy = "X过"
+			var guide_base_fs := 10 if (large_text_enabled and guide_options.size() >= 3) else (11 if (large_text_enabled and action_viewport_size.x <= 1040.0) else 12)
 			var guide_color := Color(1.0, 0.98, 0.90, 0.98) if high_contrast_enabled else Color(0.92, 0.86, 0.66, 0.90)
-			var claim_hint_label := make_label(guide_host, guide_copy, 12, guide_color, high_contrast_enabled)
+			var claim_hint_label := make_label(guide_host, guide_copy, guide_base_fs, guide_color, high_contrast_enabled)
 			claim_hint_label.name = "PendingClaimDockShortcutGuide"
 			apply_rect(claim_hint_label, rect_full(0.0, 0.0, 1.0, 1.0))
 			claim_hint_label.offset_left = 6.0
@@ -17858,8 +17880,8 @@ func draw_pending_claim_timer_art(parent: Control, root_slot: bool = false) -> C
 			if track != null:
 				track.name = "PendingClaimTimeTrack"
 				track.clip_contents = true
-				track.offset_top = -(gauge_height + 2.0)
-				track.offset_bottom = -2.0
+				track.offset_top = -(gauge_height + gauge_bottom_pad)
+				track.offset_bottom = -gauge_bottom_pad
 				var bar_key := "menu_card_readable_gpt" if optional_gpt_illustration_texture("menu_card_readable_gpt") != null else "quiet_gold_accent"
 				var bar := add_optional_gpt_illustration_texture(track, bar_key, rect_full(0.0, 0.0, ratio_init, 1.0), 1.0, false)
 				if bar != null:
@@ -18123,12 +18145,12 @@ func round_summary_paper_layout(panel_size: Vector2) -> Dictionary:
 	var header_fs := 15 if wide_paper else 12
 	var body_fs := 17 if wide_paper else 14
 	var pad_x := 32.0 if wide_paper else 26.0
-	var pad_top := 20.0 if wide_paper else 14.0
+	var pad_top := 20.0 if wide_paper else (12.0 if large_text_enabled else 14.0)
 	var title_height := ceilf(ui_cjk_font().get_height(accessibility_font_size(title_fs)))
 	var small_height := ceilf(ui_cjk_font().get_height(accessibility_font_size(small_fs)))
 	var row_height := ceilf(ui_cjk_font().get_height(accessibility_font_size(row_fs))) + (16.0 if wide_paper else 12.0)
 	var rank_row_gap := 5.0 if wide_paper else 4.0
-	var content_top := pad_top + title_height + (20.0 if wide_paper else 16.0)
+	var content_top := pad_top + title_height + (20.0 if wide_paper else (12.0 if large_text_enabled else 16.0))
 	var col_gap := 38.0 if wide_paper else 32.0
 	var left_width := floorf((panel_size.x - pad_x * 2.0 - col_gap) * 0.50)
 	var right_left := pad_x + left_width + col_gap
@@ -18146,12 +18168,12 @@ func round_summary_paper_layout(panel_size: Vector2) -> Dictionary:
 	var hand_strip_top := yaku_top + yaku_height + small_height + 8.0
 	var detail_height := (hand_strip_top + hand_strip_height + 2.0) if show_hand_strip else (yaku_top + yaku_height + small_height + 6.0)
 	var body_top := content_top + detail_height + (2.0 if large_text_enabled else 4.0)
-	var status_top := panel_size.y - (22.0 if wide_paper else 20.0) - small_height
+	var status_top := panel_size.y - (22.0 if wide_paper else (18.0 if large_text_enabled else 20.0)) - small_height
 	var header_height := ceilf(ui_cjk_font().get_height(accessibility_font_size(header_fs))) + 8.0
 	var rank_top := content_top + header_height + 8.0
 	var body_line_step := ceilf(ui_cjk_font().get_height(accessibility_font_size(body_fs))) + 4.0
 	var body_min_lane := body_line_step * 2.0
-	var raw_body_h := maxf(body_min_lane, status_top - body_top - (6.0 if large_text_enabled else 10.0))
+	var raw_body_h := maxf(body_min_lane, status_top - body_top - (5.0 if large_text_enabled else 10.0))
 	var snapped_body_h := maxf(body_min_lane, floorf(raw_body_h / maxf(1.0, body_line_step)) * body_line_step)
 	return {
 		"wide_paper": wide_paper,
@@ -18240,7 +18262,7 @@ func draw_round_summary(parent: Control) -> void:
 	if is_wall_draw_summary:
 		var draw_body_top: float = float(minimum_layout["content_top"]) + ceilf(ui_cjk_font().get_height(accessibility_font_size(20))) + 18.0
 		minimum_height = maxf((minimum_layout["next"] as Rect2).end.y + 18.0, draw_body_top + body_min_height + float(minimum_layout["small_height"]) + 42.0)
-	var preferred_height := ((400.0 if wide_summary else (348.0 if content_size.y >= 640.0 else 312.0)) if is_wall_draw_summary else (468.0 if wide_summary else (408.0 if content_size.y >= 640.0 else 352.0))) if round_summary.length() < 180 and not large_text_enabled else content_size.y * 0.62
+	var preferred_height := ((400.0 if wide_summary else (348.0 if content_size.y >= 640.0 else 312.0)) if is_wall_draw_summary else (468.0 if wide_summary else (408.0 if content_size.y >= 640.0 else 352.0))) if round_summary.length() < 180 and not large_text_enabled else (content_size.y * 0.76 if large_text_enabled and content_size.y < 640.0 else content_size.y * 0.62)
 	var top_clear_px := 10.0
 	if content_size.y >= 640.0:
 		top_clear_px = maxf(top_clear_px, battle_top_hud_layout_rect().size.y * content_size.y + 8.0)
