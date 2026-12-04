@@ -10539,12 +10539,15 @@ func add_rule_section(parent: VBoxContainer, title_text: String, lines: Array, s
 	var use_special_tile_column := section_index == 4 and section_viewport.x >= 1200.0 and not large_text_enabled
 	var use_fan_card_grid := section_index == 2 and not large_text_enabled
 	var use_group_subcards := section_index in [0, 1, 5] and not large_text_enabled and section_viewport.x >= 1100.0
-	var section_inner_w := maxf(240.0, safe_content_pixel_size().x * 0.96 * 0.852)
-	var text_width := maxf(180.0, section_inner_w * (0.595 if use_goal_tile_column else (0.495 if use_special_tile_column else 0.940)) - 8.0)
+	var content_px_w := safe_content_pixel_size().x
+	var rules_panel_w := minf(content_px_w * 0.88, 1440.0 if section_viewport.x >= 1600.0 else 1120.0) if use_jiangnan_secondary_composition(section_viewport) else content_px_w * 0.96
+	var section_inner_w := maxf(240.0, rules_panel_w * 0.884)
+	var col_width_frac := 0.601 if use_goal_tile_column else (0.501 if use_special_tile_column else 0.952)
+	var text_width := maxf(160.0, section_inner_w * col_width_frac - 8.0)
 	if use_fan_card_grid:
-		text_width = maxf(160.0, (section_inner_w * 0.952 - 14.0) * 0.5 - 30.0)
+		text_width = maxf(160.0, (section_inner_w * 0.952 - 14.0) * 0.5 - 32.0)
 	elif use_group_subcards:
-		text_width = maxf(160.0, text_width - 30.0)
+		text_width = maxf(160.0, text_width - 34.0)
 	var measured_line_heights: Array[float] = []
 	var group_titles := {}
 	if section_index == 0:
@@ -10586,7 +10589,8 @@ func add_rule_section(parent: VBoxContainer, title_text: String, lines: Array, s
 	vbox.anchor_top = 0.045
 	vbox.anchor_right = 0.625 if use_goal_tile_column else (0.525 if use_special_tile_column else 0.976)
 	vbox.anchor_bottom = 0.965
-	vbox.add_theme_constant_override("separation", 6 if wide_typography else 4)
+	var vbox_sep := 8 if use_group_subcards else (6 if wide_typography else 4)
+	vbox.add_theme_constant_override("separation", vbox_sep)
 	section.add_child(vbox)
 
 	var title_label = make_heading(vbox, title_text, commercial_ui_font_size(23, 3), Color(0.11, 0.23, 0.18))
@@ -10664,17 +10668,16 @@ func add_rule_section(parent: VBoxContainer, title_text: String, lines: Array, s
 		group_starts.sort()
 		var subcard_key := "guofeng_card_frame_gpt" if optional_gpt_illustration_texture("guofeng_card_frame_gpt") != null else "button_face_jiangnan_gpt"
 		var subcard_gold_tex := guofeng_overall_section_rule_gold_texture() if not high_contrast_enabled else null
+		var total_subcards_h := 0.0
+		var sub_v_pad := 10
+		var sub_box_sep := int(line_gap)
 		for g_idx in range(group_starts.size()):
 			var start_i := group_starts[g_idx]
 			var end_i := group_starts[g_idx + 1] if (g_idx + 1) < group_starts.size() else lines.size()
-			var sub_h := 24.0 + (6.0 if subcard_gold_tex != null else 0.0) + (20.0 if wide_typography else 18.0)
-			for li in range(start_i, end_i):
-				sub_h += measured_line_heights[li] + line_gap
 			var subcard := Control.new()
 			subcard.name = "RuleSectionSubCard_%d_%d" % [section_index, g_idx]
 			subcard.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			subcard.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			subcard.custom_minimum_size = Vector2(0.0, ceilf(sub_h))
 			vbox.add_child(subcard)
 			var sub_plate := add_optional_gpt_illustration_texture(subcard, subcard_key, rect_full(0.0, 0.0, 1.0, 1.0), 0.95, false)
 			if sub_plate != null:
@@ -10690,21 +10693,22 @@ func add_rule_section(parent: VBoxContainer, title_text: String, lines: Array, s
 			sub_margin.set_anchors_preset(Control.PRESET_FULL_RECT)
 			sub_margin.add_theme_constant_override("margin_left", 14)
 			sub_margin.add_theme_constant_override("margin_right", 14)
-			sub_margin.add_theme_constant_override("margin_top", 8)
-			sub_margin.add_theme_constant_override("margin_bottom", 8)
+			sub_margin.add_theme_constant_override("margin_top", sub_v_pad)
+			sub_margin.add_theme_constant_override("margin_bottom", sub_v_pad)
 			subcard.add_child(sub_margin)
 			var sub_box := VBoxContainer.new()
 			sub_box.name = "RuleSectionSubCardBox_%d_%d" % [section_index, g_idx]
 			configure_passive_container(sub_box)
-			sub_box.add_theme_constant_override("separation", int(line_gap))
+			sub_box.add_theme_constant_override("separation", sub_box_sep)
 			sub_margin.add_child(sub_box)
 			var group_title := make_label(sub_box, str(group_titles[start_i]), commercial_ui_font_size(16, 2), Color(0.54, 0.13, 0.10), true)
 			group_title.name = "RuleSectionGroup_%d_%d" % [section_index, start_i]
 			group_title.add_theme_font_override("font", ui_heading_font())
-			group_title.custom_minimum_size = Vector2(0, 22)
+			group_title.custom_minimum_size = Vector2(0, 24)
 			group_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 			style_guofeng_label(group_title)
 			group_title.add_theme_color_override("font_color", Color(0.54, 0.13, 0.10))
+			var computed_inner_h := ceilf(maxf(24.0, group_title.get_combined_minimum_size().y))
 			if subcard_gold_tex != null:
 				var g_rule := TextureRect.new()
 				g_rule.name = "RuleSectionSubCardRule_%d_%d" % [section_index, g_idx]
@@ -10717,6 +10721,7 @@ func add_rule_section(parent: VBoxContainer, title_text: String, lines: Array, s
 				g_rule.custom_minimum_size = Vector2(0.0, 5.0)
 				g_rule.modulate = Color(1.0, 0.96, 0.84, 0.72)
 				sub_box.add_child(g_rule)
+				computed_inner_h += float(sub_box_sep) + 5.0
 			for line_index in range(start_i, end_i):
 				var line = lines[line_index]
 				var line_label = make_label(sub_box, str(line), body_size, Color(0.11, 0.23, 0.18), false)
@@ -10731,6 +10736,14 @@ func add_rule_section(parent: VBoxContainer, title_text: String, lines: Array, s
 				set_ui_full_text(line_label, str(line), "规则条款：" + str(line))
 				mark_ui_optimization(line_label, "F-473")
 				mark_ui_optimization(line_label, "F-531")
+				computed_inner_h += float(sub_box_sep) + ceilf(maxf(measured_line_heights[line_index], line_label.get_combined_minimum_size().y))
+			var measured_card_h := maxf(computed_inner_h + float(sub_v_pad * 2) + 4.0, ceilf(sub_margin.get_combined_minimum_size().y) + 4.0)
+			subcard.custom_minimum_size = Vector2(0.0, ceilf(measured_card_h))
+			total_subcards_h += ceilf(measured_card_h)
+		var heading_h := ceilf(maxf(30.0 if wide_typography else 28.0, title_label.get_combined_minimum_size().y))
+		var chapter_rule_reserve := 18.0 if not high_contrast_enabled else 0.0
+		var total_vbox_h := heading_h + chapter_rule_reserve + total_subcards_h + float(group_starts.size() + 1) * float(vbox_sep)
+		section.custom_minimum_size.y = maxf(section.custom_minimum_size.y, ceilf((total_vbox_h + 24.0) / 0.92))
 	else:
 		for line_index in range(lines.size()):
 			var line = lines[line_index]

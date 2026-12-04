@@ -2492,14 +2492,27 @@ func refresh_advisor_panel_cards(panel: Control) -> void:
 	if context != null:
 		if str(panel.get_meta("advisor_layout_mode", "")) in ["compact_summary", "detail_only"]:
 			context.text = advisor_compact_context_text()
-			if context.text.contains("风险低"):
-				context.add_theme_color_override("font_color", Color(0.03, 0.31, 0.16, 1.0))
-				context.set_meta("preserve_semantic_color", true)
-			elif context.text.contains("风险高") or context.text.contains("风险危"):
-				context.add_theme_color_override("font_color", Color(0.54, 0.13, 0.10, 1.0))
-				context.set_meta("preserve_semantic_color", true)
+			var dark_advisor_panel := bool(panel.get_meta("using_dark_advisor", false))
+			if dark_advisor_panel:
+				if context.text.contains("风险低"):
+					context.add_theme_color_override("font_color", Color(0.86, 0.98, 0.88, 1.0))
+					context.set_meta("preserve_semantic_color", true)
+				elif context.text.contains("风险高") or context.text.contains("风险危"):
+					context.add_theme_color_override("font_color", Color(1.0, 0.82, 0.74, 1.0))
+					context.set_meta("preserve_semantic_color", true)
+				else:
+					context.add_theme_color_override("font_color", Color(0.95, 0.94, 0.86, 1.0))
+				context.add_theme_color_override("font_shadow_color", Color(0.01, 0.03, 0.02, 0.86))
+				context.add_theme_constant_override("shadow_offset_y", 1)
 			else:
-				context.add_theme_color_override("font_color", Color(0.11, 0.23, 0.18, 1.0))
+				if context.text.contains("风险低"):
+					context.add_theme_color_override("font_color", Color(0.03, 0.31, 0.16, 1.0))
+					context.set_meta("preserve_semantic_color", true)
+				elif context.text.contains("风险高") or context.text.contains("风险危"):
+					context.add_theme_color_override("font_color", Color(0.54, 0.13, 0.10, 1.0))
+					context.set_meta("preserve_semantic_color", true)
+				else:
+					context.add_theme_color_override("font_color", Color(0.11, 0.23, 0.18, 1.0))
 			set_ui_full_text(context, advisor_detail_text(), "牌势与防守完整依据；打开详解阅读")
 			var conclusion := panel.find_child("AdvisorPanelTitle", true, false) as Label
 			if conclusion != null:
@@ -2576,8 +2589,11 @@ func draw_advisor_panel(parent: Control, force_visible: bool = false) -> void:
 	paper.self_modulate = Color.WHITE
 	panel.add_child(paper)
 	var using_dark_advisor := not high_contrast_enabled and _battle_dark_jade_plaque_texture() != null
+	panel.set_meta("using_dark_advisor", using_dark_advisor)
 	if using_dark_advisor:
-		_attach_battle_dark_jade_plaque_overlay(panel, "AdvisorWarmSilkInset", 26, rect_full(0.0, 0.0, 1.0, 1.0))
+		# Round 2 (R2-B1): tight rectangular full-bleed dark-jade plaque over legacy cream paper
+		# (keeping AdvisorPanelPaper.self_modulate == Color.WHITE for advisor smoke contract).
+		_attach_battle_dark_jade_plaque_overlay(panel, "AdvisorWarmSilkInset", 14, rect_full(0.0, 0.0, 1.0, 1.0), 10)
 	elif not high_contrast_enabled:
 		var adv_silk_tex := guofeng_overall_inner_card_silk_texture()
 		if adv_silk_tex != null:
@@ -2615,11 +2631,11 @@ func draw_advisor_panel(parent: Control, force_visible: bool = false) -> void:
 				mini_icon.focus_mode = Control.FOCUS_NONE
 				panel.add_child(mini_icon)
 				mini_icon.set_anchors_preset(Control.PRESET_CENTER_LEFT)
-				mini_icon.offset_left = 8.0
-				mini_icon.offset_right = 36.0
+				mini_icon.offset_left = 10.0
+				mini_icon.offset_right = 38.0
 				mini_icon.offset_top = -20.0
 				mini_icon.offset_bottom = 20.0
-				advisor_tile_left_offset = 42.0
+				advisor_tile_left_offset = 44.0
 	var title := make_label(panel, advisor_narrow_conclusion_text() if detail_only else advisor_compact_conclusion_text(), 16, Color(0.99, 0.95, 0.82, 1.0) if using_dark_advisor else Color.WHITE, true)
 	title.name = "AdvisorPanelTitle"
 	style_guofeng_label(title, using_dark_advisor)
@@ -2627,26 +2643,27 @@ func draw_advisor_panel(parent: Control, force_visible: bool = false) -> void:
 		title.add_theme_color_override("font_color", Color(0.99, 0.94, 0.78, 1.0))
 		title.add_theme_color_override("font_shadow_color", Color(0.01, 0.03, 0.02, 0.88))
 		title.add_theme_constant_override("shadow_offset_y", 1)
-	apply_rect(title, rect_full(0.0 if advisor_tile_left_offset > 0.0 else 0.04, 0.08, 1.0, 0.49))
+	var tall_dark_advisor := using_dark_advisor and panel_size.y >= 62.0
+	apply_rect(title, rect_full(0.0 if advisor_tile_left_offset > 0.0 else 0.055, 0.11 if tall_dark_advisor else 0.08, 1.0, 0.51 if tall_dark_advisor else 0.49))
 	if advisor_tile_left_offset > 0.0:
 		title.offset_left = advisor_tile_left_offset
 	title.offset_right = -82.0
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	configure_clipped_label(title)
 	set_ui_full_text(title, advisor_compact_conclusion_text(), "牌势主结论")
-	var context := make_label(panel, advisor_compact_context_text(), 13, Color(0.92, 0.92, 0.84, 1.0) if using_dark_advisor else Color.WHITE, false)
+	var context := make_label(panel, advisor_compact_context_text(), 13, Color(0.95, 0.94, 0.86, 1.0) if using_dark_advisor else Color.WHITE, false)
 	context.name = "AdvisorPanelContext"
 	style_guofeng_label(context, using_dark_advisor)
 	if using_dark_advisor:
 		if context.text.contains("风险低"):
-			context.add_theme_color_override("font_color", Color(0.84, 0.97, 0.88, 1.0))
+			context.add_theme_color_override("font_color", Color(0.86, 0.98, 0.88, 1.0))
 			context.set_meta("preserve_semantic_color", true)
 		elif context.text.contains("风险高") or context.text.contains("风险危"):
 			context.add_theme_color_override("font_color", Color(1.0, 0.82, 0.74, 1.0))
 			context.set_meta("preserve_semantic_color", true)
 		else:
-			context.add_theme_color_override("font_color", Color(0.92, 0.92, 0.84, 1.0))
-		context.add_theme_color_override("font_shadow_color", Color(0.01, 0.03, 0.02, 0.84))
+			context.add_theme_color_override("font_color", Color(0.95, 0.94, 0.86, 1.0))
+		context.add_theme_color_override("font_shadow_color", Color(0.01, 0.03, 0.02, 0.86))
 		context.add_theme_constant_override("shadow_offset_y", 1)
 	elif context.text.contains("风险低"):
 		context.add_theme_color_override("font_color", Color(0.03, 0.31, 0.16, 1.0))
@@ -2654,7 +2671,7 @@ func draw_advisor_panel(parent: Control, force_visible: bool = false) -> void:
 	elif context.text.contains("风险高") or context.text.contains("风险危"):
 		context.add_theme_color_override("font_color", Color(0.54, 0.13, 0.10, 1.0))
 		context.set_meta("preserve_semantic_color", true)
-	apply_rect(context, rect_full(0.0 if advisor_tile_left_offset > 0.0 else 0.04, 0.52, 1.0, 0.93))
+	apply_rect(context, rect_full(0.0 if advisor_tile_left_offset > 0.0 else 0.055, 0.53 if tall_dark_advisor else 0.52, 1.0, 0.91 if tall_dark_advisor else 0.93))
 	if advisor_tile_left_offset > 0.0:
 		context.offset_left = advisor_tile_left_offset
 	context.offset_right = -82.0
@@ -13658,10 +13675,10 @@ func draw_game_top_hud(parent: Control) -> void:
 			hud_scroll.name = "TopHudScrollBackdrop"
 			hud_scroll.texture = hud_scroll_tex
 			hud_scroll.draw_center = true
-			hud_scroll.patch_margin_left = 44
-			hud_scroll.patch_margin_right = 44
-			hud_scroll.patch_margin_top = 14
-			hud_scroll.patch_margin_bottom = 14
+			hud_scroll.patch_margin_left = 28
+			hud_scroll.patch_margin_right = 28
+			hud_scroll.patch_margin_top = 10
+			hud_scroll.patch_margin_bottom = 10
 			hud_scroll.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 			hud_scroll.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			apply_rect(hud_scroll, rect_full(0.0, 0.0, 1.0, 1.0))
@@ -13965,7 +13982,7 @@ func draw_game_top_hud(parent: Control) -> void:
 
 	# 余牌信息
 	if using_dark_hud:
-		_attach_muted_celadon_cartouche(hud, "TopHudWallCeladonCartouche", rect_full(wall_rect.position.x + 0.002, 0.100, wall_rect.size.x - 0.002, 0.920), Color(0.76, 0.82, 0.75, 0.96))
+		_attach_muted_celadon_cartouche(hud, "TopHudWallCeladonCartouche", rect_full(wall_rect.position.x + 0.002, 0.085, wall_rect.size.x - 0.002, 0.935), Color(0.76, 0.82, 0.75, 0.96))
 	var hud_wall_count := get_wall_count()
 	var hud_wall_total := display_wall_total()
 	var hud_wall_state := wall_state_text(hud_wall_count)
@@ -13976,6 +13993,9 @@ func draw_game_top_hud(parent: Control) -> void:
 	wall.name = "TopHudWallText"
 	wall.add_theme_font_override("font", ui_heading_font())
 	apply_rect(wall, rect_full(wall_rect.position.x + 0.010, wall_rect.position.y + 0.070, wall_rect.size.x - 0.010, wall_rect.position.y + 0.460))
+	if using_dark_hud:
+		wall.offset_top = -3.0
+		wall.offset_bottom = -3.0
 	configure_clipped_label(wall)
 	var hud_pixel_width := safe_content_pixel_size_for_margins(hud_viewport_snapshot, safe_area_margins).x * (hud_rect.size.x - hud_rect.position.x)
 	var wall_slot_width := maxf(1.0, hud_pixel_width * (wall_rect.size.x - wall_rect.position.x - 0.020))
@@ -14006,6 +14026,9 @@ func draw_game_top_hud(parent: Control) -> void:
 	wall_state.add_theme_color_override("font_color", Color(0.24, 0.08, 0.06, 1.0) if wall_is_low(hud_wall_count) else Color(0.09, 0.22, 0.16, 1.0))
 	wall_state.name = "TopHudWallState"
 	apply_rect(wall_state, rect_full(wall_rect.position.x + 0.010, wall_rect.position.y + 0.500, wall_rect.size.x - 0.010, wall_rect.position.y + 0.880))
+	if using_dark_hud:
+		wall_state.offset_top = -4.0
+		wall_state.offset_bottom = -4.0
 	wall_state.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	configure_clipped_label(wall_state)
 	var wall_state_font_size := accessibility_font_size(wall_state_base_size)
@@ -17173,7 +17196,10 @@ func draw_pending_claim_illustration(parent: Control) -> void:
 		claim_shadow.z_index = 20
 	var using_dark_claim := not high_contrast_enabled and _battle_dark_jade_plaque_texture() != null
 	if using_dark_claim:
-		_attach_battle_dark_jade_plaque_overlay(panel, "PendingClaimSilkMat", 18, rect_full(0.0, 0.0, 1.0, 1.0), 12)
+		# Round 2 (R2-B1): zero legacy cream parent alpha (preserving texture & guofeng_surface_key)
+		# and mount tight rectangular full-bleed dark-jade plaque so zero white corners bleed.
+		panel.self_modulate = Color(1.0, 1.0, 1.0, 0.0)
+		_attach_battle_dark_jade_plaque_overlay(panel, "PendingClaimSilkMat", 14, rect_full(0.0, 0.0, 1.0, 1.0), 10)
 	elif not high_contrast_enabled:
 		var claim_silk_tex := guofeng_overall_inner_card_silk_texture()
 		if claim_silk_tex != null:
@@ -17254,10 +17280,12 @@ func draw_pending_claim_illustration(parent: Control) -> void:
 	apply_centered_rect(tile_preview, Vector2(0.50, tile_center_y), preview_tile_size)
 	var text_left := 0.175 if (narrow_context and compact_large_context) else (0.195 if narrow_context else 0.240)
 	var panel_px_width := maxf(180.0, safe_content_pixel_size().x * maxf(0.10, context_rect.size.x - context_rect.position.x))
-	var top_lane_top := 0.000 if compact_large_context else 0.020
-	var top_lane_bottom := 0.510 if compact_large_context else 0.520
-	var bottom_lane_top := 0.535 if compact_large_context else 0.540
-	var bottom_lane_bottom := 1.000 if compact_large_context else 0.980
+	var tall_dark_claim := using_dark_claim and not compact_large_context and panel_px_height >= 56.0
+	var top_lane_top := 0.000 if compact_large_context else (0.085 if tall_dark_claim else 0.020)
+	var top_lane_bottom := 0.510 if compact_large_context else (0.500 if tall_dark_claim else 0.520)
+	var bottom_lane_top := 0.535 if compact_large_context else (0.530 if tall_dark_claim else 0.540)
+	var bottom_lane_bottom := 1.000 if compact_large_context else (0.920 if tall_dark_claim else 0.980)
+	var claim_right_edge := 0.955 if tall_dark_claim else 0.970
 	if not high_contrast_enabled and not compact_large_context:
 		var claim_lane_rule_tex := guofeng_overall_section_rule_gold_texture()
 		if claim_lane_rule_tex != null:
@@ -17269,7 +17297,7 @@ func draw_pending_claim_illustration(parent: Control) -> void:
 			lane_div.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 			lane_div.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			lane_div.modulate = Color(0.96, 0.88, 0.68, 0.56)
-			apply_rect(lane_div, rect_full(text_left, 0.528, 0.970, 0.528))
+			apply_rect(lane_div, rect_full(text_left, 0.520, claim_right_edge, 0.520))
 			lane_div.offset_top = -1.5
 			lane_div.offset_bottom = 2.0
 			panel.add_child(lane_div)
@@ -17289,7 +17317,7 @@ func draw_pending_claim_illustration(parent: Control) -> void:
 	var tile_name := make_label(panel, tile_label(tile), 14, Color(1.0, 0.88, 0.48, 1.0) if using_dark_claim else Color.WHITE, true)
 	tile_name.name = "PendingClaimTileName"
 	tile_name.add_theme_font_override("font", ui_heading_font())
-	apply_rect(tile_name, rect_full(0.735, top_lane_top, 0.970, top_lane_bottom))
+	apply_rect(tile_name, rect_full(0.735, top_lane_top, claim_right_edge, top_lane_bottom))
 	tile_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	style_guofeng_label(tile_name, using_dark_claim)
 	tile_name.add_theme_color_override("font_color", Color(1.0, 0.88, 0.48, 1.0) if using_dark_claim else Color(0.58, 0.16, 0.12, 1.0))
@@ -17297,7 +17325,7 @@ func draw_pending_claim_illustration(parent: Control) -> void:
 		tile_name.add_theme_color_override("font_shadow_color", Color(0.01, 0.03, 0.02, 0.90))
 		tile_name.add_theme_constant_override("shadow_offset_y", 1)
 	configure_clipped_label(tile_name)
-	fit_label_font_size(tile_name, panel_px_width * 0.235, accessibility_font_size(14), 13)
+	fit_label_font_size(tile_name, panel_px_width * (claim_right_edge - 0.735), accessibility_font_size(14), 13)
 	var urgency_text := pending_claim_urgency_text()
 	var urgency_seal_offset: float = 0.0
 	if urgency_text.contains("高") and not high_contrast_enabled and not compact_large_context:
@@ -17341,13 +17369,13 @@ func draw_pending_claim_illustration(parent: Control) -> void:
 			break
 	var focus := make_label(panel, focus_text, 12, Color(0.92, 0.90, 0.80, 1.0) if using_dark_claim else Color.WHITE, false)
 	focus.name = "PendingClaimFocusText"
-	apply_rect(focus, rect_full(0.525, bottom_lane_top, 0.970, bottom_lane_bottom))
+	apply_rect(focus, rect_full(0.525, bottom_lane_top, claim_right_edge, bottom_lane_bottom))
 	focus.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	style_guofeng_label(focus, using_dark_claim)
 	if using_dark_claim:
 		focus.add_theme_color_override("font_color", Color(0.92, 0.90, 0.80, 1.0))
 	configure_clipped_label(focus)
-	fit_label_font_size(focus, panel_px_width * 0.445, accessibility_font_size(12), 10)
+	fit_label_font_size(focus, panel_px_width * (claim_right_edge - 0.525), accessibility_font_size(12), 10)
 	set_ui_full_text(focus, pending_claim_focus_text(), "响应选项提示")
 	if context_frame_node != null:
 		panel.move_child(context_frame_node, panel.get_child_count() - 1)
@@ -17383,7 +17411,8 @@ func draw_pending_claim_timer_art(parent: Control, root_slot: bool = false) -> C
 	attach_guofeng_elevation_shadow(timer, "PendingClaimTimerShadow", Vector4(10.0, 6.0, 12.0, 14.0), 0.48, null, false, true)
 	var using_dark_timer := not high_contrast_enabled and _battle_dark_jade_plaque_texture() != null
 	if using_dark_timer:
-		_attach_battle_dark_jade_plaque_overlay(timer, "PendingClaimTimerSilkMat", 18, rect_full(0.0, 0.0, 1.0, 1.0), 12)
+		timer.self_modulate = Color(1.0, 1.0, 1.0, 0.0)
+		_attach_battle_dark_jade_plaque_overlay(timer, "PendingClaimTimerSilkMat", 14, rect_full(0.0, 0.0, 1.0, 1.0), 10)
 	elif not high_contrast_enabled:
 		var timer_silk_tex := guofeng_overall_inner_card_silk_texture()
 		if timer_silk_tex != null:
@@ -17423,8 +17452,9 @@ func draw_pending_claim_timer_art(parent: Control, root_slot: bool = false) -> C
 	if using_dark_timer:
 		timer_label.add_theme_color_override("font_shadow_color", Color(0.01, 0.03, 0.02, 0.90))
 		timer_label.add_theme_constant_override("shadow_offset_y", 1)
-	apply_rect(timer_label, rect_full(0.035, 0.0, 0.450, 1.0))
+	apply_rect(timer_label, rect_full(0.050 if using_dark_timer else 0.035, 0.12 if using_dark_timer else 0.0, 0.455 if using_dark_timer else 0.450, 0.88 if using_dark_timer else 1.0))
 	timer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	timer_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	timer_label.set_meta("status_hierarchy", "primary_pending_window")
 	timer_label.set_meta("timeout_result", "响应超时后自动过")
 	set_ui_full_text(timer_label, pending_claim_timer_text(), "吃碰杠胡响应倒计时；到0秒将自动过")
@@ -17435,8 +17465,9 @@ func draw_pending_claim_timer_art(parent: Control, root_slot: bool = false) -> C
 	style_guofeng_label(warning, using_dark_timer)
 	if using_dark_timer:
 		warning.add_theme_color_override("font_color", Color(0.90, 0.90, 0.80, 1.0))
-	apply_rect(warning, rect_full(0.480, 0.0, 0.965, 1.0))
+	apply_rect(warning, rect_full(0.460 if using_dark_timer else 0.480, 0.12 if using_dark_timer else 0.0, 0.955 if using_dark_timer else 0.965, 0.88 if using_dark_timer else 1.0))
 	warning.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	warning.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	warning.set_meta("timeout_result", "到0秒自动过")
 	warning.set_meta("live_state_owner", "pending_claim_auto_pass_warning")
 	warning.set_meta("omit_duplicate_seconds", root_slot)
@@ -17910,24 +17941,27 @@ func draw_round_summary(parent: Control) -> void:
 	modal_input_shield.add_child(modal_backdrop_scrim)
 	var is_win_settlement := round_result_kind != "wall_draw" and not last_win_score.is_empty() and int(last_win_score.get("fan", 0)) > 0
 	if is_win_settlement and not high_contrast_enabled:
-		var burst_tex := optional_gpt_illustration_texture("win_celebration_gpt_burst")
-		if burst_tex != null:
-			# Round 1 Commercial Upgrade: radiant golden celebration aura behind winning settlement modal.
+		# Round 2 (R2-S4): smooth full-bleed radial lantern spotlight behind winning
+		# settlement modal (replacing hard-cropped square burst).
+		var glow_tex := optional_gpt_illustration_texture("table_lantern_spotlight_gpt")
+		if glow_tex == null:
+			glow_tex = optional_gpt_illustration_texture("win_celebration_gpt_burst")
+		if glow_tex != null:
 			var win_burst := TextureRect.new()
 			win_burst.name = "RoundSummaryWinCelebrationBurst"
-			win_burst.texture = burst_tex
+			win_burst.texture = glow_tex
 			win_burst.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			win_burst.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			win_burst.stretch_mode = TextureRect.STRETCH_SCALE
 			win_burst.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 			win_burst.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			win_burst.modulate = Color(1.0, 0.94, 0.74, 0.42)
-			apply_rect(win_burst, rect_full(maxf(0.0, panel_left - 0.14), maxf(0.0, panel_top - 0.18), minf(1.0, panel_right + 0.14), minf(1.0, panel_bottom + 0.16)))
+			win_burst.self_modulate = Color(1.0, 0.88, 0.55, 0.72)
+			apply_rect(win_burst, rect_full(0.0, 0.0, 1.0, 1.0))
 			modal_input_shield.add_child(win_burst)
 			if fx_enabled_effective() and ui_motion_enabled() and DisplayServer.get_name().to_lower() != "headless":
 				var burst_tw := create_screen_tween_for_owner(modal_input_shield)
 				burst_tw.set_loops(16)
-				burst_tw.tween_property(win_burst, "modulate:a", 0.56, 1.6).from(0.36).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-				burst_tw.tween_property(win_burst, "modulate:a", 0.36, 1.6).from(0.56).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+				burst_tw.tween_property(win_burst, "self_modulate:a", 0.84, 1.8).from(0.64).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+				burst_tw.tween_property(win_burst, "self_modulate:a", 0.64, 1.8).from(0.84).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	var summary_elev_tex := guofeng_soft_elevation_shadow_texture()
 	if summary_elev_tex != null:
 		var summary_shadow := NinePatchRect.new()
@@ -18018,24 +18052,46 @@ func draw_round_summary(parent: Control) -> void:
 	if header_crest_tex != null:
 		var title_rect: Rect2 = layout["title"]
 		var use_victory_crest: bool = victory_crest_tex != null
-		var crest_pad_y: float = 7.0 if bespoke_victory_crest_tex != null else (5.0 if use_victory_crest else 4.0)
-		var crest_rect := Rect2(title_rect.position.x + 2.0, title_rect.position.y - crest_pad_y, title_rect.size.x - 4.0, title_rect.size.y + crest_pad_y * 2.0)
+		var crest_rect: Rect2
+		if bespoke_victory_crest_tex != null:
+			# Round 2 (R2-S1): wide horizontal imperial scroll banner (~420-480x58-64px)
+			# centered on RoundSummaryTitle so deep cinnabar title sits cleanly on the
+			# bright silk center band.
+			var crest_w := clampf(476.0 if wide_summary else 432.0, 320.0, title_rect.size.x)
+			var crest_h := 62.0 if wide_summary else 58.0
+			var title_center := title_rect.get_center()
+			var crest_x := clampf(title_center.x - crest_w * 0.5, title_rect.position.x, title_rect.end.x - crest_w)
+			var crest_y := maxf(4.0, title_center.y - crest_h * 0.5)
+			crest_rect = Rect2(crest_x, crest_y, crest_w, crest_h)
+		else:
+			var crest_pad_y: float = 5.0 if use_victory_crest else 4.0
+			crest_rect = Rect2(title_rect.position.x + 2.0, title_rect.position.y - crest_pad_y, title_rect.size.x - 4.0, title_rect.size.y + crest_pad_y * 2.0)
 		var header_crest := Control.new()
 		header_crest.name = "RoundSummaryHeaderCrest"
 		header_crest.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		panel.add_child(header_crest)
 		place_round_summary_control(header_crest, crest_rect)
 		if bespoke_victory_crest_tex != null:
-			var crest_art := TextureRect.new()
-			crest_art.name = "HeaderCrestNinePatch"
-			crest_art.texture = bespoke_victory_crest_tex
-			crest_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			crest_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			crest_art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-			crest_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			crest_art.modulate = Color(1.0, 1.0, 1.0, 0.98)
-			apply_rect(crest_art, rect_full(0.0, 0.0, 1.0, 1.0))
-			header_crest.add_child(crest_art)
+			var bespoke_sz := bespoke_victory_crest_tex.get_size()
+			var bespoke_native_h := maxf(64.0, bespoke_sz.y)
+			var bespoke_scale := maxf(0.14, crest_rect.size.y / bespoke_native_h)
+			var crest_patch := NinePatchRect.new()
+			crest_patch.name = "HeaderCrestNinePatch"
+			crest_patch.texture = bespoke_victory_crest_tex
+			crest_patch.draw_center = true
+			var side_margin := int(clampf(roundf(bespoke_sz.x * 0.16), 96.0, 260.0))
+			var v_margin := int(clampf(roundf(bespoke_native_h * 0.14), 20.0, 56.0))
+			crest_patch.patch_margin_left = side_margin
+			crest_patch.patch_margin_right = side_margin
+			crest_patch.patch_margin_top = v_margin
+			crest_patch.patch_margin_bottom = v_margin
+			crest_patch.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+			crest_patch.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			crest_patch.position = Vector2.ZERO
+			crest_patch.size = Vector2(crest_rect.size.x / bespoke_scale, bespoke_native_h)
+			crest_patch.scale = Vector2(bespoke_scale, bespoke_scale)
+			crest_patch.modulate = Color(1.0, 1.0, 1.0, 0.99)
+			header_crest.add_child(crest_patch)
 		else:
 			var crest_native_h: float = 160.0 if use_victory_crest else 112.0
 			var crest_scale := maxf(0.18, crest_rect.size.y / crest_native_h)
@@ -19322,10 +19378,11 @@ func draw_seat(parent: Control, seat: int, rect: Rect2, side: String, seat_threa
 		if dealer != null:
 			apply_rect(dealer, rect_full(0.780, 0.085, 0.925, 0.295))
 		apply_rect(score, rect_full(0.445, 0.305, 0.925, 0.555))
-		apply_rect(meta, rect_full(0.085, 0.575, 0.925, 0.750))
-		apply_rect(status, rect_full(0.085, 0.760, 0.545, 0.925))
+		# Round 2 (R2-B1): +4px left padding so 手/行 clear the left vertical border accent cleanly.
+		apply_rect(meta, rect_full(0.115, 0.575, 0.925, 0.750))
+		apply_rect(status, rect_full(0.115, 0.760, 0.560, 0.925))
 		if threat != null:
-			apply_rect(threat, rect_full(0.560, 0.760, 0.925, 0.925))
+			apply_rect(threat, rect_full(0.570, 0.760, 0.925, 0.925))
 		if not high_contrast_enabled:
 			var side_rule_tex := guofeng_overall_section_rule_gold_texture()
 			if side_rule_tex != null:
@@ -19337,7 +19394,7 @@ func draw_seat(parent: Control, seat: int, rect: Rect2, side: String, seat_threa
 				side_div.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 				side_div.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				side_div.modulate = Color(1.0, 0.94, 0.76, 0.45)
-				apply_rect(side_div, rect_full(0.085, 0.565, 0.915, 0.565))
+				apply_rect(side_div, rect_full(0.110, 0.565, 0.915, 0.565))
 				side_div.offset_top = -1.5
 				side_div.offset_bottom = 2.0
 				panel.add_child(side_div)
@@ -20594,22 +20651,28 @@ func draw_shop_item_row_art(row: Control, _item_color: Color, count: int, item_i
 	var pedestal_tex := niche_tex if niche_tex != null else (optional_gpt_illustration_texture("battle_dark_jade_plaque_gpt") if not high_contrast_enabled else optional_gpt_illustration_texture("guofeng_card_frame_gpt"))
 	if pedestal_tex == null:
 		pedestal_tex = optional_gpt_illustration_texture("guofeng_card_frame_gpt")
-	if pedestal_tex != null and (display_card or wide_shop_row):
+	if pedestal_tex != null:
+		# Round 2 (R2-B2): mount dark-emerald antique niche on ALL viewports (incl. 1280x720)
+		# directly ABOVE ShopItemRowGptPlate and directly BEHIND each charm sprite at full opacity.
 		var niche_key := "shop_antique_niche_gpt" if niche_tex != null else ("battle_dark_jade_plaque_gpt" if (not high_contrast_enabled and optional_gpt_illustration_texture("battle_dark_jade_plaque_gpt") != null) else "guofeng_card_frame_gpt")
-		var pedestal := add_optional_gpt_illustration_texture(row, niche_key, charm_rect, 0.98 if niche_tex != null else 0.94, false)
+		var pedestal := add_optional_gpt_illustration_texture(row, niche_key, charm_rect, 1.0 if niche_tex != null else 0.94, false)
 		if pedestal != null:
 			pedestal.name = "ShopItemCharmBox_%s" % item_id
 			pedestal.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 			if niche_tex != null:
 				pedestal.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+				pedestal.modulate = Color.WHITE
 				pedestal.self_modulate = Color.WHITE
 			elif niche_key == "battle_dark_jade_plaque_gpt":
+				pedestal.modulate = Color.WHITE
 				pedestal.self_modulate = Color.WHITE
-				configure_guofeng_button_slice(pedestal, true, 24, 0.22, pedestal_tex, false)
+				configure_guofeng_button_slice(pedestal, true, 16, 0.22, pedestal_tex, false)
 			else:
 				pedestal.self_modulate = Color(0.95, 0.91, 0.82)
 				configure_guofeng_button_slice(pedestal, true, 104, 0.14, pedestal_tex, false)
-	var charm_inset := rect_full(charm_rect.position.x + 0.020, charm_rect.position.y + 0.075, charm_rect.size.x - 0.020, charm_rect.size.y - 0.075) if (display_card or wide_shop_row) else charm_rect
+	var charm_pad_x := 0.020 if (display_card or wide_shop_row) else 0.015
+	var charm_pad_y := 0.080 if (display_card or wide_shop_row) else 0.105
+	var charm_inset := rect_full(charm_rect.position.x + charm_pad_x, charm_rect.position.y + charm_pad_y, charm_rect.size.x - charm_pad_x, charm_rect.size.y - charm_pad_y) if pedestal_tex != null else charm_rect
 	var charm := add_optional_gpt_illustration_texture(row, charm_key, charm_inset, 1.0, true)
 	if charm != null:
 		charm.name = "ShopItemCharmTexture_%s" % item_id
@@ -21520,13 +21583,12 @@ func draw_table_log(parent: Control) -> void:
 	attach_guofeng_elevation_shadow(ledger_panel, "TableLogLedgerDropShadow", Vector4(10.0, 6.0, 12.0, 14.0), 0.48)
 	var using_dark_ledger := not high_contrast_enabled and _battle_dark_jade_plaque_texture() != null
 	if using_dark_ledger:
-		# Hotfix Round 1.2 (B3): Carved dark-jade outer bezel + quiet antique-celadon
-		# silk reading insert so ledger labels stay crisp deep ink (luminance < 0.3)
-		# with zero glaring white slab.
-		var ledger_dark := _attach_battle_dark_jade_plaque_overlay(ledger_panel, "TableLogDarkJadeBezel", 22, rect_full(0.0, 0.0, 1.0, 1.0), 12)
+		# Round 2 (R2-B1): tight rectangular dark-jade outer bezel (14/10) + quiet antique-celadon
+		# silk reading insert with +8px left text inset so labels never touch the left rim.
+		var ledger_dark := _attach_battle_dark_jade_plaque_overlay(ledger_panel, "TableLogDarkJadeBezel", 14, rect_full(0.0, 0.0, 1.0, 1.0), 10)
 		if ledger_dark != null:
 			ledger_panel.move_child(ledger_dark, 0)
-		var ledger_celadon := _attach_muted_celadon_cartouche(ledger_panel, "TableLogWarmSilkInset", rect_full(0.028, 0.065, 0.708, 0.935), Color(0.76, 0.82, 0.75, 0.96))
+		var ledger_celadon := _attach_muted_celadon_cartouche(ledger_panel, "TableLogWarmSilkInset", rect_full(0.032, 0.075, 0.708, 0.925), Color(0.76, 0.82, 0.75, 0.96))
 		if ledger_celadon != null:
 			ledger_panel.move_child(ledger_celadon, 1 if ledger_dark != null else 0)
 	elif not high_contrast_enabled:
@@ -21567,7 +21629,8 @@ func draw_table_log(parent: Control) -> void:
 	style_guofeng_label(ledger_title, false)
 	ledger_title.add_theme_color_override("font_color", Color(0.06, 0.16, 0.11, 1.0))
 	ledger_title.name = "TableLogLedgerTitle"
-	apply_rect(ledger_title, rect_full(0.055, 0.030, 0.365 if compact_log else 0.390, 0.230))
+	var ledger_left_x := 0.078 if using_dark_ledger else 0.055
+	apply_rect(ledger_title, rect_full(ledger_left_x, 0.030, (0.390 if compact_log else 0.415) if using_dark_ledger else (0.365 if compact_log else 0.390), 0.230))
 	ledger_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	var ledger_title_size := accessibility_font_size(ledger_title_base)
 	fit_label_font_size(ledger_title, maxf(1.0, ledger_title.size.x), ledger_title_size, ledger_title_size)
@@ -21577,18 +21640,18 @@ func draw_table_log(parent: Control) -> void:
 	style_guofeng_label(ledger_count, false)
 	ledger_count.add_theme_color_override("font_color", Color(0.13, 0.24, 0.18, 1.0))
 	ledger_count.name = "TableLogLedgerCount"
-	apply_rect(ledger_count, rect_full(0.375 if compact_log else 0.400, 0.040, 0.690, 0.220))
+	apply_rect(ledger_count, rect_full((0.400 if compact_log else 0.425) if using_dark_ledger else (0.375 if compact_log else 0.400), 0.040, 0.695, 0.220))
 	ledger_count.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	var ledger_count_size := accessibility_font_size(ledger_count_base)
 	fit_label_font_size(ledger_count, maxf(1.0, ledger_count.size.x), ledger_count_size, ledger_count_size)
 	for header_label in [ledger_title, ledger_count]:
 		header_label.anchor_top = 0.0
 		header_label.anchor_bottom = 0.0
-		header_label.offset_top = 4.0
-		header_label.offset_bottom = 4.0 + header_label.get_minimum_size().y
+		header_label.offset_top = 6.0 if using_dark_ledger else 4.0
+		header_label.offset_bottom = header_label.offset_top + header_label.get_minimum_size().y
 	var ledger_body_top := maxf(ledger_title.offset_bottom, ledger_count.offset_bottom) + 4.0
 	if not high_contrast_enabled:
-		var ledger_divider := add_optional_gpt_illustration_texture(ledger_panel, "quiet_gold_accent", rect_full(0.052, 0.0, 0.688, 0.0), 0.48, false)
+		var ledger_divider := add_optional_gpt_illustration_texture(ledger_panel, "quiet_gold_accent", rect_full(0.075 if using_dark_ledger else 0.052, 0.0, 0.688, 0.0), 0.48, false)
 		if ledger_divider != null:
 			ledger_divider.name = "TableLogHeaderDivider"
 			ledger_divider.offset_top = ledger_body_top - 2.0
@@ -21646,7 +21709,7 @@ func draw_table_log(parent: Control) -> void:
 		var log_text = str(log_recent.back()) if compact_log else str(log_recent[log_i])
 		var row_tag = table_log_tag(log_text)
 		var row_bottom = 0.950 if compact_log else row_top + 0.205
-		var row_panel = make_layout_host(rect_full(0.045, row_top, 0.705, row_bottom))
+		var row_panel = make_layout_host(rect_full(0.072 if using_dark_ledger else 0.045, row_top, 0.702 if using_dark_ledger else 0.705, row_bottom))
 		row_panel.name = "TableLogLedgerRow_%d" % log_i
 		ledger_panel.add_child(row_panel)
 		var row_mark = make_label(row_panel, row_tag.substr(0, 1), 12, Color(0.11, 0.23, 0.18, 1.0), true)
@@ -23174,7 +23237,7 @@ func draw_win_detail_section(parent: Control, score_data: Dictionary, viewport_s
 	badges.name = "WinDetailYakuBadges"
 	badges.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	badges.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	badges.add_theme_constant_override("h_separation", 6 if compact_yaku_list else 8)
+	badges.add_theme_constant_override("h_separation", 6)
 	badges.add_theme_constant_override("v_separation", 2 if compact_yaku_list else 5)
 	yaku_scroll.add_child(badges)
 	var yaku_cinnabar_tex := optional_gpt_illustration_texture("yaku_chip_cinnabar_gold_gpt") if not high_contrast_enabled else null
@@ -23206,32 +23269,48 @@ func draw_win_detail_section(parent: Control, score_data: Dictionary, viewport_s
 			reason.add_theme_color_override("font_color", Color(0.06, 0.16, 0.11, 1.0))
 		if not compact_yaku_list:
 			var chip_pad := StyleBoxEmpty.new()
-			chip_pad.content_margin_left = 10.0 if wide_paper else 8.0
-			chip_pad.content_margin_right = 10.0 if wide_paper else 8.0
+			var horiz_pad := 12.0 if use_cinnabar_chip else (10.0 if wide_paper else 8.0)
+			chip_pad.content_margin_left = horiz_pad
+			chip_pad.content_margin_right = horiz_pad
 			chip_pad.content_margin_top = 3.0
 			chip_pad.content_margin_bottom = 3.0
 			reason.add_theme_stylebox_override("normal", chip_pad)
-		var yaku_v2_ready: bool = yaku_carved_tex != null and optional_gpt_illustration_texture("yaku_chip_carved_jade_v2_gpt") != null
-		var chip_key: String = "yaku_chip_cinnabar_gold_gpt" if use_cinnabar_chip else ((("yaku_chip_carved_jade_v2_gpt" if yaku_v2_ready else "yaku_chip_carved_jade_gpt") if yaku_carved_tex != null else "yaku_chip_plaque_gpt") if yaku_plaque_tex != null else "quiet_gold_accent")
-		var chip_alpha := 0.99 if (use_cinnabar_chip or yaku_carved_tex != null) else (0.98 if yaku_plaque_tex != null else (0.30 if is_high_fan else 0.20))
-		var chip_bg := add_optional_gpt_illustration_texture(reason, chip_key, rect_full(0.0, 0.0, 1.0, 1.0), chip_alpha, false)
-		if chip_bg != null:
-			chip_bg.name = "WinDetailYakuChipBg_%d" % i
-			chip_bg.show_behind_parent = true
-			if use_cinnabar_chip:
-				configure_guofeng_button_slice(chip_bg, true, 30, 0.22, yaku_cinnabar_tex, false)
-				apply_claim_lacquer_edge_filter(chip_bg)
-			elif yaku_carved_tex != null:
-				configure_guofeng_button_slice(chip_bg, true, 42 if yaku_v2_ready else 36, 0.22, yaku_carved_tex, false)
-				apply_claim_lacquer_edge_filter(chip_bg)
-				var chip_edges := chip_bg.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
-				if chip_edges != null:
-					chip_edges.self_modulate = Color(1.06, 0.94, 0.78, 1.0) if is_high_fan else Color.WHITE
-				else:
-					chip_bg.self_modulate = Color(1.06, 0.94, 0.78, 1.0) if is_high_fan else Color.WHITE
-			elif yaku_plaque_tex != null:
-				configure_guofeng_button_slice(chip_bg, true, 28, 0.20, yaku_plaque_tex, false)
-				chip_bg.self_modulate = Color(1.0, 0.94, 0.84, 0.98) if is_high_fan else Color.WHITE
+		if use_cinnabar_chip:
+			# Round 2 (R2-S2): tight NinePatch (14/8) matching clean 512x128 cinnabar-gold plaque
+			# with >=12px horizontal text padding so high-fan copy never touches rim borders.
+			var chip_patch := NinePatchRect.new()
+			chip_patch.name = "WinDetailYakuChipBg_%d" % i
+			chip_patch.texture = yaku_cinnabar_tex
+			chip_patch.draw_center = true
+			chip_patch.patch_margin_left = 14
+			chip_patch.patch_margin_right = 14
+			chip_patch.patch_margin_top = 8
+			chip_patch.patch_margin_bottom = 8
+			chip_patch.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+			chip_patch.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			chip_patch.show_behind_parent = true
+			chip_patch.modulate = Color(1.0, 1.0, 1.0, 0.99)
+			apply_rect(chip_patch, rect_full(0.0, 0.0, 1.0, 1.0))
+			reason.add_child(chip_patch)
+		else:
+			var yaku_v2_ready: bool = yaku_carved_tex != null and optional_gpt_illustration_texture("yaku_chip_carved_jade_v2_gpt") != null
+			var chip_key: String = ((("yaku_chip_carved_jade_v2_gpt" if yaku_v2_ready else "yaku_chip_carved_jade_gpt") if yaku_carved_tex != null else "yaku_chip_plaque_gpt") if yaku_plaque_tex != null else "quiet_gold_accent")
+			var chip_alpha := 0.99 if yaku_carved_tex != null else (0.98 if yaku_plaque_tex != null else (0.30 if is_high_fan else 0.20))
+			var chip_bg := add_optional_gpt_illustration_texture(reason, chip_key, rect_full(0.0, 0.0, 1.0, 1.0), chip_alpha, false)
+			if chip_bg != null:
+				chip_bg.name = "WinDetailYakuChipBg_%d" % i
+				chip_bg.show_behind_parent = true
+				if yaku_carved_tex != null:
+					configure_guofeng_button_slice(chip_bg, true, 42 if yaku_v2_ready else 36, 0.22, yaku_carved_tex, false)
+					apply_claim_lacquer_edge_filter(chip_bg)
+					var chip_edges := chip_bg.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
+					if chip_edges != null:
+						chip_edges.self_modulate = Color(1.06, 0.94, 0.78, 1.0) if is_high_fan else Color.WHITE
+					else:
+						chip_bg.self_modulate = Color(1.06, 0.94, 0.78, 1.0) if is_high_fan else Color.WHITE
+				elif yaku_plaque_tex != null:
+					configure_guofeng_button_slice(chip_bg, true, 28, 0.20, yaku_plaque_tex, false)
+					chip_bg.self_modulate = Color(1.0, 0.94, 0.84, 0.98) if is_high_fan else Color.WHITE
 		reason.clip_text = false
 		reason.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
 		reason.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -23306,29 +23385,31 @@ func draw_win_detail_section(parent: Control, score_data: Dictionary, viewport_s
 				meld_groups.append(meld)
 				total_tile_count += (meld as Array).size()
 		if total_tile_count > 0:
-			var avail_w := maxf(120.0, detail_rect.size.x - 12.0)
+			var tray_pad_x := 10.0
+			var avail_w := maxf(120.0, detail_rect.size.x - tray_pad_x * 2.0)
 			var tray_top := float(layout.get("hand_strip_top", 136.0))
 			var tray_tex: Texture2D = null
 			if not high_contrast_enabled:
 				tray_tex = optional_gpt_illustration_texture("settlement_tile_showcase_tray_gpt")
 				if tray_tex == null:
 					tray_tex = _battle_dark_jade_plaque_texture()
+			var velvet_tray: NinePatchRect = null
 			if tray_tex != null:
-				# Round 1 Commercial Upgrade: recessed dark emerald-jade velvet tile display tray
-				# so the ivory winning hand & melds pop with jewelry-case contrast.
-				var velvet_tray := NinePatchRect.new()
+				# Round 2 (R2-S3): rectangular carved walnut & emerald velvet tray sized from
+				# the exact bounding box of rendered hand + meld tile rows (+10px padding,
+				# tight width, zero empty right trench, cradling row 2 cleanly).
+				velvet_tray = NinePatchRect.new()
 				velvet_tray.name = "WinDetailTileShowcaseTray"
 				velvet_tray.texture = tray_tex
 				velvet_tray.draw_center = true
-				velvet_tray.patch_margin_left = 34
-				velvet_tray.patch_margin_right = 34
-				velvet_tray.patch_margin_top = 20
-				velvet_tray.patch_margin_bottom = 20
+				velvet_tray.patch_margin_left = 22
+				velvet_tray.patch_margin_right = 22
+				velvet_tray.patch_margin_top = 18
+				velvet_tray.patch_margin_bottom = 18
 				velvet_tray.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 				velvet_tray.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				velvet_tray.modulate = Color(1.0, 1.0, 1.0, 0.98)
+				velvet_tray.modulate = Color(1.0, 1.0, 1.0, 0.99)
 				detail_panel.add_child(velvet_tray)
-				place_round_summary_control(velvet_tray, Rect2(0.0, tray_top - 3.0, detail_rect.size.x, hand_strip_h + 6.0))
 			var use_two_rows := total_tile_count > 16 and not meld_groups.is_empty() and not concealed.is_empty()
 			var tile_idx := 0
 			var prev_felt_shadow := tile_view_felt_cast_shadow
@@ -23342,21 +23423,31 @@ func draw_win_detail_section(parent: Control, score_data: Dictionary, viewport_s
 				hand_stack.alignment = BoxContainer.ALIGNMENT_CENTER
 				hand_stack.add_theme_constant_override("separation", 6)
 				detail_panel.add_child(hand_stack)
-				place_round_summary_control(hand_stack, Rect2(6.0, tray_top, avail_w, hand_strip_h))
 				var row1_tiles := concealed.size() + (1 if win_tile != "" else 0)
 				var row1_gaps := 1 if win_tile != "" else 0
 				var row2_tiles := total_tile_count - row1_tiles
 				var row2_gaps := maxi(0, meld_groups.size() - 1)
 				var row_sep := 4 if avail_w >= 540.0 else (3 if avail_w >= 380.0 else 2)
 				var row_gap_w := 11.0 if avail_w >= 540.0 else (7.0 if avail_w >= 380.0 else 5.0)
-				# Wave 27: leave ~5px bottom headroom per row so each Xuan-paper display tile shows
-				# its full calibrated ivory-over-jade bottom lip + warm sandalwood contact shadow.
-				var max_row_h := floorf((hand_strip_h - 10.0) * 0.5)
+				# Leave top/bottom rim headroom inside the tray so both rows + bottom jade lips
+				# sit completely inside the velvet recess without pushing past detail_rect.
+				var max_row_h := maxf(18.0, floorf((hand_strip_h - 16.0) * 0.5))
 				var max_w1 := floorf((avail_w - float(maxi(0, row1_tiles + row1_gaps - 1)) * float(row_sep) - float(row1_gaps) * row_gap_w) / float(maxi(1, row1_tiles)))
 				var max_w2 := floorf((avail_w - float(maxi(0, row2_tiles + row2_gaps - 1)) * float(row_sep) - float(row2_gaps) * row_gap_w) / float(maxi(1, row2_tiles)))
 				var tile_w := clampf(minf(minf(max_w1, max_w2), floorf(max_row_h / 1.4)), 10.0, 38.0 if avail_w >= 540.0 else 32.0)
 				var tile_h := minf(max_row_h, floorf(tile_w * 1.4))
 				tile_w = floorf(tile_h / 1.4)
+				var row1_w := float(row1_tiles) * tile_w + float(maxi(0, row1_tiles + row1_gaps - 1)) * float(row_sep) + float(row1_gaps) * row_gap_w
+				var row2_w := float(row2_tiles) * tile_w + float(maxi(0, row2_tiles + row2_gaps - 1)) * float(row_sep) + float(row2_gaps) * row_gap_w
+				var content_w := minf(avail_w, maxf(row1_w, row2_w))
+				var content_h := tile_h * 2.0 + 6.0
+				var tray_h := minf(hand_strip_h + 6.0, content_h + 18.0)
+				var tray_w := minf(detail_rect.size.x, content_w + tray_pad_x * 2.0)
+				var tray_y := tray_top - 2.0
+				if velvet_tray != null:
+					place_round_summary_control(velvet_tray, Rect2(0.0, tray_y, tray_w, tray_h))
+				var stack_y := tray_y + maxf(6.0, floorf((tray_h - content_h - 3.0) * 0.5))
+				place_round_summary_control(hand_stack, Rect2(tray_pad_x, stack_y, content_w, content_h))
 				var concealed_row := HBoxContainer.new()
 				concealed_row.name = "WinDetailConcealedRow"
 				configure_passive_container(concealed_row)
@@ -23407,12 +23498,19 @@ func draw_win_detail_section(parent: Control, score_data: Dictionary, viewport_s
 				hand_row.alignment = BoxContainer.ALIGNMENT_CENTER
 				hand_row.add_theme_constant_override("separation", sep)
 				detail_panel.add_child(hand_row)
-				place_round_summary_control(hand_row, Rect2(6.0, tray_top, avail_w, hand_strip_h))
 				var num_gaps := meld_groups.size() + (1 if win_tile != "" and not concealed.is_empty() else 0)
 				var child_count := total_tile_count + num_gaps
 				var tile_w := clampf(floorf((avail_w - float(maxi(0, child_count - 1)) * float(sep) - float(num_gaps) * gap_w) / float(total_tile_count)), 10.0, 44.0 if avail_w >= 540.0 else 36.0)
-				var tile_h := minf(maxf(20.0, hand_strip_h - 8.0), floorf(tile_w * 1.4))
+				var tile_h := minf(maxf(20.0, hand_strip_h - 16.0), floorf(tile_w * 1.4))
 				tile_w = floorf(tile_h / 1.4)
+				var content_w := minf(avail_w, float(total_tile_count) * tile_w + float(maxi(0, child_count - 1)) * float(sep) + float(num_gaps) * gap_w)
+				var tray_h := minf(hand_strip_h + 4.0, tile_h + 20.0)
+				var tray_w := minf(detail_rect.size.x, content_w + tray_pad_x * 2.0)
+				var tray_y := tray_top + maxf(0.0, floorf((hand_strip_h - tray_h) * 0.5))
+				if velvet_tray != null:
+					place_round_summary_control(velvet_tray, Rect2(0.0, tray_y, tray_w, tray_h))
+				var row_y := tray_y + maxf(6.0, floorf((tray_h - tile_h - 3.0) * 0.5))
+				place_round_summary_control(hand_row, Rect2(tray_pad_x, row_y, content_w, tile_h))
 				for code in concealed:
 					var tv := make_tile_view(code, Vector2(tile_w, tile_h), false, Callable(), false)
 					tv.name = "WinDetailHandTile_%d" % tile_idx
