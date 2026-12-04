@@ -16834,18 +16834,18 @@ func draw_center(parent: Control) -> void:
 	fit_label_font_size(wall_label, maxf(68.0, center_shell_w_px * 0.64), wall_label.get_theme_font_size("font_size"), 10)
 	var wide_center_empty_last := wide_center and get_last_discard() == ""
 	var std_wall_top: float = 0.242 if large_text_enabled else 0.256
-	var compact_wall_top: float = 0.258 if large_text_enabled else 0.264
+	var compact_wall_top: float = 0.236 if large_text_enabled else 0.242
 	apply_rect(wall_label, rect_full(0.20, compact_wall_top, 0.80, compact_wall_top + 0.095) if compact_center else (rect_full(0.22, 0.378 if wide_center_empty_last else 0.278, 0.78, 0.455 if wide_center_empty_last else 0.362) if wide_center else rect_full(0.18, std_wall_top, 0.82, std_wall_top + 0.100)))
 	wall_label.anchor_bottom = wall_label.anchor_top
 	wall_label.offset_bottom = wall_label.get_combined_minimum_size().y
-	var wall_count_font_size := 31 if wide_center else (17 if (compact_center and large_text_enabled) else (18 if compact_center else (21 if large_text_enabled else 25)))
+	var wall_count_font_size := 31 if wide_center else (15 if (compact_center and large_text_enabled) else (16 if compact_center else (21 if large_text_enabled else 25)))
 	var wall_text = make_label(center, "%d" % center_wall_count, wall_count_font_size, Color(1.0, 0.94, 0.68), true)
 	style_guofeng_label(wall_text, true)
 	wall_text.add_theme_font_override("font", ui_heading_font())
 	if compact_center:
 		# This small instrument has a fixed pixel budget even in large text mode.
 		# Keep its number readable and reserve actual glyph height below the caption.
-		wall_text.add_theme_font_size_override("font_size", 17 if large_text_enabled else 18)
+		wall_text.add_theme_font_size_override("font_size", 15 if large_text_enabled else 16)
 	var wall_num_color := Color(1.0, 0.52, 0.38) if center_wall_low else Color(1.0, 0.94, 0.68)
 	wall_text.add_theme_color_override("font_color", wall_num_color)
 	wall_text.add_theme_color_override("font_shadow_color", Color(0.01, 0.03, 0.02, 0.92))
@@ -16958,7 +16958,7 @@ func draw_center(parent: Control) -> void:
 			tile.visible = false
 			var compact_discard_label := "上·%s" % str(last_discard_model.get("tile_label", ""))
 			last_label.text = compact_discard_label
-			var compact_label_font_size := clampi(roundi(center_size_px.x * 0.068), 11, 13)
+			var compact_label_font_size := 11 if compact_center else clampi(roundi(center_size_px.x * 0.068), 11, 13)
 			last_label.add_theme_font_size_override("font_size", compact_label_font_size)
 			set_ui_full_text(last_label, compact_discard_label, str(last_discard_model.get("accessible_text", compact_discard_label)) + "；牌面请看牌河")
 			center.set_meta("center_last_discard_fallback", "tile_identity_in_latest_discard_label")
@@ -17046,9 +17046,13 @@ func draw_center(parent: Control) -> void:
 					wind.add_child(wind_ring)
 		if compact_center and CENTER_WIND_RECTS[i].position.y <= 0.05:
 			wind.offset_top = 3.0
-		elif i == 0 and not compact_center:
+		elif compact_center and i == 2:
 			wind.offset_top = -3.0
 			wind.offset_bottom = -3.0
+		elif i == 0:
+			var east_lift: float = -4.0 if compact_center else -3.0
+			wind.offset_top = east_lift
+			wind.offset_bottom = east_lift
 		if CENTER_WIND_RECTS[i].size.y >= 0.95:
 			# The bottom slot is shorter than the authored CJK glyph minimum on
 			# compact viewports. Keep the anchor contract, but spend the overflow
@@ -31229,12 +31233,12 @@ func round_summary_paper_layout(panel_size: Vector2) -> Dictionary:
 	var header_fs := 15 if wide_paper else 12
 	var body_fs := 17 if wide_paper else 14
 	var pad_x := 32.0 if wide_paper else 26.0
-	var pad_top := 22.0 if wide_paper else 18.0
+	var pad_top := 20.0 if wide_paper else 14.0
 	var title_height := ceilf(ui_cjk_font().get_height(accessibility_font_size(title_fs)))
 	var small_height := ceilf(ui_cjk_font().get_height(accessibility_font_size(small_fs)))
 	var row_height := ceilf(ui_cjk_font().get_height(accessibility_font_size(row_fs))) + (16.0 if wide_paper else 12.0)
 	var rank_row_gap := 5.0 if wide_paper else 4.0
-	var content_top := pad_top + title_height + (22.0 if wide_paper else 18.0)
+	var content_top := pad_top + title_height + (20.0 if wide_paper else 16.0)
 	var col_gap := 38.0 if wide_paper else 32.0
 	var left_width := floorf((panel_size.x - pad_x * 2.0 - col_gap) * 0.50)
 	var right_left := pad_x + left_width + col_gap
@@ -31248,16 +31252,16 @@ func round_summary_paper_layout(panel_size: Vector2) -> Dictionary:
 	var yaku_v_sep := 3.0 if large_text_enabled else 5.0
 	var yaku_height := yaku_row_h * 2.0 + yaku_v_sep + 2.0
 	var show_hand_strip := not large_text_enabled and panel_size.x >= 720.0 and panel_size.y >= 300.0
-	var hand_strip_height := (114.0 if wide_paper else (94.0 if panel_size.y >= 500.0 else (80.0 if panel_size.y >= 415.0 else (72.0 if panel_size.y >= 340.0 else 66.0)))) if show_hand_strip else 0.0
-	var hand_strip_top := yaku_top + yaku_height + small_height + 10.0
-	var detail_height := (hand_strip_top + hand_strip_height + 4.0) if show_hand_strip else (yaku_top + yaku_height + small_height + 10.0)
-	var body_top := content_top + detail_height + 5.0
-	var status_top := panel_size.y - (22.0 if wide_paper else 22.0) - small_height
+	var hand_strip_height := (114.0 if wide_paper else (94.0 if panel_size.y >= 500.0 else (80.0 if panel_size.y >= 415.0 else (66.0 if panel_size.y >= 340.0 else 62.0)))) if show_hand_strip else 0.0
+	var hand_strip_top := yaku_top + yaku_height + small_height + 8.0
+	var detail_height := (hand_strip_top + hand_strip_height + 2.0) if show_hand_strip else (yaku_top + yaku_height + small_height + 8.0)
+	var body_top := content_top + detail_height + 4.0
+	var status_top := panel_size.y - (22.0 if wide_paper else 20.0) - small_height
 	var header_height := ceilf(ui_cjk_font().get_height(accessibility_font_size(header_fs))) + 8.0
 	var rank_top := content_top + header_height + 8.0
 	var body_line_step := ceilf(ui_cjk_font().get_height(accessibility_font_size(body_fs))) + 4.0
 	var body_min_lane := body_line_step * 2.0
-	var raw_body_h := maxf(body_min_lane, status_top - body_top - 14.0)
+	var raw_body_h := maxf(body_min_lane, status_top - body_top - 12.0)
 	var snapped_body_h := maxf(body_min_lane, floorf(raw_body_h / maxf(1.0, body_line_step)) * body_line_step)
 	return {
 		"wide_paper": wide_paper,
@@ -31276,7 +31280,7 @@ func round_summary_paper_layout(panel_size: Vector2) -> Dictionary:
 		"rank_row_gap": rank_row_gap,
 		"divider_x": pad_x + left_width + col_gap * 0.5 - 1.0,
 		"content_top": content_top,
-		"next": Rect2(right_left, rank_top + 4.0 * row_height + 3.0 * rank_row_gap + 14.0, right_width, (ceilf(ui_cjk_font().get_height(accessibility_font_size(small_fs))) * 2.0 + 8.0) if is_offline_match_finished() else (ceilf(ui_cjk_font().get_height(accessibility_font_size(small_fs))) + 10.0)),
+		"next": Rect2(right_left, rank_top + 4.0 * row_height + 3.0 * rank_row_gap + 12.0, right_width, (ceilf(ui_cjk_font().get_height(accessibility_font_size(small_fs))) * 2.0 + 6.0) if is_offline_match_finished() else (ceilf(ui_cjk_font().get_height(accessibility_font_size(small_fs))) + 8.0)),
 		"winner_height": winner_height, "score_height": score_height,
 		"yaku_top": yaku_top, "yaku_height": yaku_height, "small_height": small_height,
 		"hand_strip_top": hand_strip_top, "hand_strip_height": hand_strip_height,
@@ -31706,14 +31710,22 @@ func draw_round_summary(parent: Control) -> void:
 			next_text = single_line_champion
 		else:
 			next_text = "全场结束 · 第一名 %s\n%d 分" % [str(players[champion]["name"]), int(players[champion].get("score", 0))]
+	var next_line_h: float = ceilf(ui_cjk_font().get_height(accessibility_font_size(next_small_fs)))
+	var next_is_multiline: bool = next_text.contains("\n")
+	var next_wanted_h: float = (next_line_h * 2.0 + 6.0) if next_is_multiline else (next_line_h + 8.0)
+	var rank_end_y_bound: float = float(layout["rank_top"]) + 4.0 * float(layout["rank_row_height"]) + 3.0 * float(layout.get("rank_row_gap", 4.0))
+	var next_draw_h: float = minf(next_layout_rect.size.y, next_wanted_h) if not next_is_multiline else maxf(next_layout_rect.size.y, next_wanted_h)
+	var next_draw_y: float = minf(next_layout_rect.position.y, maxf(rank_end_y_bound + 4.0, panel_height_px - next_draw_h - 10.0))
+	next_draw_h = minf(next_draw_h, maxf(next_line_h * (2.0 if next_is_multiline else 1.0) + 2.0, panel_height_px - next_draw_y - 6.0))
+	if next_draw_y + next_draw_h > panel_height_px - 4.0:
+		next_draw_y = maxf(rank_end_y_bound + 2.0, panel_height_px - next_draw_h - 4.0)
 	if not high_contrast_enabled:
-		var next_rect: Rect2 = layout["next"]
 		var rank_hdr_rect: Rect2 = layout["rank_header"]
 		var next_silk_tex := guofeng_overall_inner_card_silk_texture()
 		if next_silk_tex != null:
 			# Wave 31: subtle warm silk footer plaque anchoring next-dealer status in the lower-right ledger column.
-			var next_card_h: float = minf(next_rect.size.y + 4.0, maxf(24.0, panel_height_px - next_rect.position.y - 10.0))
-			var next_card_rect := Rect2(rank_hdr_rect.position.x - 6.0, next_rect.position.y - 2.0, rank_hdr_rect.size.x + 12.0, next_card_h)
+			var next_card_h: float = minf(next_draw_h + 4.0, maxf(24.0, panel_height_px - next_draw_y - 6.0))
+			var next_card_rect := Rect2(rank_hdr_rect.position.x - 6.0, next_draw_y - 2.0, rank_hdr_rect.size.x + 12.0, next_card_h)
 			var next_card := TextureRect.new()
 			next_card.name = "RoundSummaryNextCard"
 			next_card.texture = next_silk_tex
@@ -31743,7 +31755,7 @@ func draw_round_summary(parent: Control) -> void:
 	next.name = "RoundSummaryNextDealer"
 	style_guofeng_label(next)
 	var next_box_w := maxf(40.0, next_layout_rect.size.x - 20.0)
-	place_round_summary_control(next, Rect2(next_layout_rect.position.x + 10.0, next_layout_rect.position.y, next_box_w, next_layout_rect.size.y))
+	place_round_summary_control(next, Rect2(next_layout_rect.position.x + 10.0, next_draw_y, next_box_w, next_draw_h))
 	next.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if (is_offline_match_finished() and not next_text.contains("\n")) else HORIZONTAL_ALIGNMENT_LEFT
 	next.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	if not next_text.contains("\n"):
@@ -35098,7 +35110,7 @@ func draw_table_log(parent: Control) -> void:
 			var ledger_end := parent.get_global_transform().affine_inverse() * (face_global - Vector2(8.0, 0.0))
 			ledger_right = minf(ledger_right, ledger_end.x / maxf(parent.size.x, 1.0))
 	var ledger_content_size := safe_content_pixel_size()
-	var ledger_top := maxf(0.118 if compact_log else 0.128, battle_top_hud_layout_rect().size.y + 6.0 / maxf(1.0, ledger_content_size.y))
+	var ledger_top := maxf(0.118 if compact_log else (0.122 if large_text_enabled else 0.128), battle_top_hud_layout_rect().size.y + (4.0 if large_text_enabled else 6.0) / maxf(1.0, ledger_content_size.y))
 	var ledger_bottom := 0.235
 	# The compact and wide tables also bring the first left-wall tile close to
 	# the ledger's lower edge. Keep that face clear without moving the wall.
@@ -35108,7 +35120,7 @@ func draw_table_log(parent: Control) -> void:
 		var face_size: Vector2 = left_wall.get("tile_size")
 		var face_top := left_wall.size.y * 0.5 / float(capacity) - face_size.y * 0.5
 		var face_global := left_wall.get_global_transform() * Vector2(0.0, face_top)
-		var ledger_end := parent.get_global_transform().affine_inverse() * (face_global - Vector2(0.0, 4.0))
+		var ledger_end := parent.get_global_transform().affine_inverse() * (face_global - Vector2(0.0, 6.0))
 		ledger_bottom = minf(ledger_bottom, ledger_end.y / maxf(parent.size.y, 1.0))
 	var left_hand_layout := battle_opponent_hand_layout(3, table_log_viewport_size, ledger_content_size)
 	if not left_hand_layout.is_empty():
@@ -35117,9 +35129,7 @@ func draw_table_log(parent: Control) -> void:
 			ledger_bottom = minf(ledger_bottom, maxf(ledger_top + 48.0 / maxf(1.0, ledger_content_size.y), left_hand_rect.position.y - 8.0 / maxf(1.0, ledger_content_size.y)))
 	var ledger_title_h := ceilf(ui_heading_font().get_height(accessibility_font_size(ledger_title_base if wide_log else 12)))
 	var ledger_body_h := ceilf(ui_cjk_font().get_height(accessibility_font_size(ledger_body_base)))
-	var ledger_height := maxf(76.0 if wide_log else (70.0 if large_text_enabled else 64.0), ledger_title_h + ledger_body_h + (32.0 if large_text_enabled else 26.0))
-	if large_text_enabled:
-		ledger_bottom = maxf(ledger_bottom, minf(0.255, ledger_top + ledger_height / maxf(1.0, ledger_content_size.y)))
+	var ledger_height := maxf(76.0 if wide_log else 64.0, ledger_title_h + ledger_body_h + (24.0 if large_text_enabled else (22.0 if compact_log else 24.0)))
 	ledger_bottom = minf(ledger_bottom, ledger_top + ledger_height / maxf(1.0, ledger_content_size.y))
 	# A centered compact opponent identity shares this vertical band. Reserve
 	# its real bounds rather than letting the latest-record card run behind it.
@@ -35212,9 +35222,9 @@ func draw_table_log(parent: Control) -> void:
 	for header_label in [ledger_title, ledger_count]:
 		header_label.anchor_top = 0.0
 		header_label.anchor_bottom = 0.0
-		header_label.offset_top = (8.5 if wide_log else 7.5) if using_dark_ledger else 6.5
+		header_label.offset_top = 4.5 if (large_text_enabled or compact_log) else ((8.5 if wide_log else 7.5) if using_dark_ledger else 6.5)
 		header_label.offset_bottom = header_label.offset_top + header_label.get_minimum_size().y
-	var ledger_body_top := maxf(ledger_title.offset_bottom, ledger_count.offset_bottom) + (4.0 if wide_log else 3.0)
+	var ledger_body_top := maxf(ledger_title.offset_bottom, ledger_count.offset_bottom) + (4.0 if wide_log else 2.5)
 	if not high_contrast_enabled:
 		var ledger_divider := add_optional_gpt_illustration_texture(ledger_panel, "quiet_gold_accent", rect_full(0.095 if using_dark_ledger else 0.068, 0.0, ledger_right_inset, 0.0), 0.48, false)
 		if ledger_divider != null:
@@ -35334,7 +35344,7 @@ func draw_table_log_archive_panel(parent: Control) -> void:
 	var archive_bottom := minf(archive_dock_top - 0.018, 0.440 if (archive_compact and has_pending_claim_window()) else (0.600 if archive_compact else 0.585))
 	var archive_scrim := make_fullrect_overlay(Color(0.01, 0.025, 0.022, 0.54), "ui_dark_scrim")
 	archive_scrim.name = "TableLogArchiveModalScrim"
-	archive_scrim.z_index = 42
+	archive_scrim.z_index = 64
 	archive_scrim.mouse_filter = Control.MOUSE_FILTER_STOP
 	archive_scrim.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	archive_scrim.gui_input.connect(func(event: InputEvent) -> void:
@@ -35354,7 +35364,7 @@ func draw_table_log_archive_panel(parent: Control) -> void:
 	panel.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	panel.set_meta("table_log_viewport_snapshot", archive_viewport_size)
 	panel.set_meta("table_log_viewport_snapshot_policy", "one_viewport_snapshot_per_draw")
-	panel.z_index = 43
+	panel.z_index = 65
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	panel.clip_contents = true
 	panel.set_meta("layout_role", "table_log_archive")
@@ -43558,9 +43568,10 @@ func refresh_online_lobby_action_states() -> void:
 		if error_feedback and feedback_text.length() > 16:
 			form_feedback.add_theme_font_size_override("font_size", feedback_font_size)
 			configure_wrapped_label(form_feedback, feedback_avail_w, 0.0, 2.0)
+			form_feedback.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 			form_feedback.max_lines_visible = 3
-			form_feedback.clip_text = false
-			form_feedback.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+			form_feedback.clip_text = true
+			form_feedback.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		else:
 			form_feedback.autowrap_mode = TextServer.AUTOWRAP_OFF
 			form_feedback.max_lines_visible = -1
@@ -43720,6 +43731,10 @@ func normalize_online_lobby_form_lanes(form_panel: Control, form: Control, feedb
 	form.offset_bottom = form_top + form_height
 	if feedback.autowrap_mode != TextServer.AUTOWRAP_OFF and form_panel.size.x > 100.0:
 		configure_wrapped_label(feedback, maxf(180.0, form_panel.size.x * 0.88), 0.0, 2.0)
+		feedback.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
+		feedback.max_lines_visible = 3
+		feedback.clip_text = true
+		feedback.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	var feedback_top := ceilf(form_top + form_height) + lane_gap
 	var feedback_height := maxf(feedback.get_minimum_size().y, feedback.custom_minimum_size.y)
 	var first_top := feedback_top + feedback_height + lane_gap
@@ -48424,11 +48439,19 @@ func refresh_update_dialog_art() -> void:
 		progress_face.set_meta("progress_source", "update_progress")
 		apply_rect(progress_face, rect_full(progress_left, progress_top, lerpf(progress_left, progress_right, progress), 0.354))
 		progress_face.set_meta("canonical_progress_owner", true)
-		var pf_tint: Color = Color(0.92, 0.44, 0.26, 1.0) if update_state == "error" else Color(0.72, 0.84, 0.74, 1.0)
+		var is_update_error: bool = update_state == "error"
+		var pf_tint: Color = Color(0.86, 0.32, 0.18, 1.0) if is_update_error else Color(0.72, 0.84, 0.74, 1.0)
+		var pf_tex: Texture2D = optional_gpt_illustration_texture("quiet_gold_accent") if is_update_error else guofeng_meter_fill_jade_texture()
+		if is_update_error and pf_tex == null:
+			pf_tex = optional_gpt_illustration_texture("menu_card_readable_gpt")
 		var pf_edges := progress_face.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
 		if pf_edges != null:
+			if pf_tex != null:
+				pf_edges.texture = pf_tex
 			pf_edges.self_modulate = pf_tint
 		else:
+			if pf_tex != null and progress_face is TextureRect:
+				(progress_face as TextureRect).texture = pf_tex
 			progress_face.self_modulate = pf_tint
 	else:
 		if update_art_fill != null and is_instance_valid(update_art_fill):
@@ -48521,7 +48544,7 @@ func refresh_update_dialog_stage_map() -> void:
 				check_icon.visible = show_check_only
 				if show_check_only:
 					apply_rect(check_icon, rect_full(float(i) * 0.25 + 0.074, 0.09, float(i) * 0.25 + 0.106, 0.33))
-			label.text = ("▸ " if is_active else "") + full_label
+			label.text = ("▸  " if is_active else "") + full_label
 			label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			if show_check_only and check_icon != null:
 				label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -48533,7 +48556,7 @@ func refresh_update_dialog_stage_map() -> void:
 			label.set_meta("update_stage_completed", is_completed)
 			label.set_meta("preserve_semantic_color", true)
 			if is_active:
-				label.add_theme_color_override("font_color", Color(0.06, 0.14, 0.10))
+				label.add_theme_color_override("font_color", Color(0.58, 0.14, 0.10) if update_state == "error" else Color(0.06, 0.14, 0.10))
 				label.modulate = Color.WHITE
 			elif is_completed:
 				label.add_theme_color_override("font_color", Color(0.09, 0.36, 0.20))
@@ -53591,9 +53614,15 @@ func open_toast_detail(detail_text: String = "", detail_title: String = "通知�
 	var td_content := safe_content_pixel_size()
 	var td_scale := guofeng_1080p_modal_scale(td_vp)
 	var resolved_detail_text := detail_text if detail_text != "" else str(toast_current.get_meta("toast_text", ""))
-	var td_w := minf(td_content.x * 0.88, roundf(680.0 * td_scale))
-	var est_body_h := estimate_wrapped_text_height(resolved_detail_text, maxf(240.0, td_w - 64.0), accessibility_font_size(16), 4.0)
-	var td_h := clampf(est_body_h + 124.0, roundf(250.0 * td_scale), minf(td_content.y * 0.78, roundf(420.0 * td_scale)))
+	var td_w := minf(td_content.x * 0.88, roundf(640.0 * td_scale))
+	var td_font_sz := accessibility_font_size(16)
+	var td_body_w := maxf(240.0, td_w - 52.0)
+	var td_font := ui_cjk_font()
+	var est_body_h := estimate_wrapped_text_height(resolved_detail_text, td_body_w, td_font_sz, 3.0)
+	if td_font != null:
+		var measured_sz := td_font.get_multiline_string_size(resolved_detail_text, HORIZONTAL_ALIGNMENT_LEFT, td_body_w, td_font_sz, -1, TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_GRAPHEME_BOUND)
+		est_body_h = ceilf(measured_sz.y) + 12.0
+	var td_h := clampf(est_body_h + 98.0, roundf(184.0 * td_scale), minf(td_content.y * 0.78, roundf(410.0 * td_scale)))
 	var td_rect := rect_full(0.5 - td_w / maxf(1.0, td_content.x) * 0.5, 0.5 - td_h / maxf(1.0, td_content.y) * 0.5, 0.5 + td_w / maxf(1.0, td_content.x) * 0.5, 0.5 + td_h / maxf(1.0, td_content.y) * 0.5)
 	var panel := make_gpt_center_crop_plate_rect(td_rect, Color.WHITE, "settings_readable_gpt", 1.0)
 	panel.name = "ToastDetailPanel"

@@ -2086,9 +2086,10 @@ func refresh_online_lobby_action_states() -> void:
 		if error_feedback and feedback_text.length() > 16:
 			form_feedback.add_theme_font_size_override("font_size", feedback_font_size)
 			configure_wrapped_label(form_feedback, feedback_avail_w, 0.0, 2.0)
+			form_feedback.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
 			form_feedback.max_lines_visible = 3
-			form_feedback.clip_text = false
-			form_feedback.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+			form_feedback.clip_text = true
+			form_feedback.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		else:
 			form_feedback.autowrap_mode = TextServer.AUTOWRAP_OFF
 			form_feedback.max_lines_visible = -1
@@ -2248,6 +2249,10 @@ func normalize_online_lobby_form_lanes(form_panel: Control, form: Control, feedb
 	form.offset_bottom = form_top + form_height
 	if feedback.autowrap_mode != TextServer.AUTOWRAP_OFF and form_panel.size.x > 100.0:
 		configure_wrapped_label(feedback, maxf(180.0, form_panel.size.x * 0.88), 0.0, 2.0)
+		feedback.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
+		feedback.max_lines_visible = 3
+		feedback.clip_text = true
+		feedback.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	var feedback_top := ceilf(form_top + form_height) + lane_gap
 	var feedback_height := maxf(feedback.get_minimum_size().y, feedback.custom_minimum_size.y)
 	var first_top := feedback_top + feedback_height + lane_gap
@@ -6952,11 +6957,19 @@ func refresh_update_dialog_art() -> void:
 		progress_face.set_meta("progress_source", "update_progress")
 		apply_rect(progress_face, rect_full(progress_left, progress_top, lerpf(progress_left, progress_right, progress), 0.354))
 		progress_face.set_meta("canonical_progress_owner", true)
-		var pf_tint: Color = Color(0.92, 0.44, 0.26, 1.0) if update_state == "error" else Color(0.72, 0.84, 0.74, 1.0)
+		var is_update_error: bool = update_state == "error"
+		var pf_tint: Color = Color(0.86, 0.32, 0.18, 1.0) if is_update_error else Color(0.72, 0.84, 0.74, 1.0)
+		var pf_tex: Texture2D = optional_gpt_illustration_texture("quiet_gold_accent") if is_update_error else guofeng_meter_fill_jade_texture()
+		if is_update_error and pf_tex == null:
+			pf_tex = optional_gpt_illustration_texture("menu_card_readable_gpt")
 		var pf_edges := progress_face.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
 		if pf_edges != null:
+			if pf_tex != null:
+				pf_edges.texture = pf_tex
 			pf_edges.self_modulate = pf_tint
 		else:
+			if pf_tex != null and progress_face is TextureRect:
+				(progress_face as TextureRect).texture = pf_tex
 			progress_face.self_modulate = pf_tint
 	else:
 		if update_art_fill != null and is_instance_valid(update_art_fill):
@@ -7049,7 +7062,7 @@ func refresh_update_dialog_stage_map() -> void:
 				check_icon.visible = show_check_only
 				if show_check_only:
 					apply_rect(check_icon, rect_full(float(i) * 0.25 + 0.074, 0.09, float(i) * 0.25 + 0.106, 0.33))
-			label.text = ("▸ " if is_active else "") + full_label
+			label.text = ("▸  " if is_active else "") + full_label
 			label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			if show_check_only and check_icon != null:
 				label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -7061,7 +7074,7 @@ func refresh_update_dialog_stage_map() -> void:
 			label.set_meta("update_stage_completed", is_completed)
 			label.set_meta("preserve_semantic_color", true)
 			if is_active:
-				label.add_theme_color_override("font_color", Color(0.06, 0.14, 0.10))
+				label.add_theme_color_override("font_color", Color(0.58, 0.14, 0.10) if update_state == "error" else Color(0.06, 0.14, 0.10))
 				label.modulate = Color.WHITE
 			elif is_completed:
 				label.add_theme_color_override("font_color", Color(0.09, 0.36, 0.20))
@@ -12119,9 +12132,15 @@ func open_toast_detail(detail_text: String = "", detail_title: String = "通知�
 	var td_content := safe_content_pixel_size()
 	var td_scale := guofeng_1080p_modal_scale(td_vp)
 	var resolved_detail_text := detail_text if detail_text != "" else str(toast_current.get_meta("toast_text", ""))
-	var td_w := minf(td_content.x * 0.88, roundf(680.0 * td_scale))
-	var est_body_h := estimate_wrapped_text_height(resolved_detail_text, maxf(240.0, td_w - 64.0), accessibility_font_size(16), 4.0)
-	var td_h := clampf(est_body_h + 124.0, roundf(250.0 * td_scale), minf(td_content.y * 0.78, roundf(420.0 * td_scale)))
+	var td_w := minf(td_content.x * 0.88, roundf(640.0 * td_scale))
+	var td_font_sz := accessibility_font_size(16)
+	var td_body_w := maxf(240.0, td_w - 52.0)
+	var td_font := ui_cjk_font()
+	var est_body_h := estimate_wrapped_text_height(resolved_detail_text, td_body_w, td_font_sz, 3.0)
+	if td_font != null:
+		var measured_sz := td_font.get_multiline_string_size(resolved_detail_text, HORIZONTAL_ALIGNMENT_LEFT, td_body_w, td_font_sz, -1, TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_GRAPHEME_BOUND)
+		est_body_h = ceilf(measured_sz.y) + 12.0
+	var td_h := clampf(est_body_h + 98.0, roundf(184.0 * td_scale), minf(td_content.y * 0.78, roundf(410.0 * td_scale)))
 	var td_rect := rect_full(0.5 - td_w / maxf(1.0, td_content.x) * 0.5, 0.5 - td_h / maxf(1.0, td_content.y) * 0.5, 0.5 + td_w / maxf(1.0, td_content.x) * 0.5, 0.5 + td_h / maxf(1.0, td_content.y) * 0.5)
 	var panel := make_gpt_center_crop_plate_rect(td_rect, Color.WHITE, "settings_readable_gpt", 1.0)
 	panel.name = "ToastDetailPanel"
