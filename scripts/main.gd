@@ -49396,7 +49396,7 @@ func layout_chat_reading_lanes(panel: Control, title: Label, message_range: Labe
 	content.name = "ChatPanelBodyContent"
 	configure_passive_container(content)
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var lane_sep: int = (1 if compact_tight else 3) if compact else (8 if wide_chat else (4 if compact_noncompact else 6))
+	var lane_sep: int = (2 if compact_tight else 3) if compact else (8 if wide_chat else (4 if compact_noncompact else 6))
 	content.add_theme_constant_override("separation", lane_sep)
 	body.add_child(content)
 	for control in [custom_title, messages, quick_title, quick_actions]:
@@ -68731,7 +68731,8 @@ func refresh_chat_message_range_status() -> void:
 	var at_latest := max_scroll <= 0.5 or float(scroll.scroll_vertical) >= max_scroll - 1.0
 	var compact_range_slot: bool = chat_message_panel != null and is_instance_valid(chat_message_panel) and bool(chat_message_panel.get_meta("compact_chat", false)) and chat_message_panel.size.x > 1.0 and chat_message_panel.size.x < 220.0
 	if compact_range_slot:
-		status.text = "最新" if at_latest else "历史"
+		status.text = "%d条·%s" % [total, "最新" if at_latest else "历史"]
+		fit_label_font_size(status, maxf(54.0, status.size.x), 11, 9)
 	else:
 		status.text = "实时同步 · 最新" if max_scroll <= 0.5 else ("共%d条 · %s" % [total, "最新" if at_latest else "历史"])
 	status.tooltip_text = "共%d条消息%s" % [total, "；已到最新" if at_latest else "；可向下滚动到最新"]

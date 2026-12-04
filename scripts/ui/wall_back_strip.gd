@@ -98,10 +98,9 @@ func set_high_contrast(enabled: bool) -> void:
 static func face_center_for_layout(index: int, capacity: int, is_horizontal: bool, available_size: Vector2, face_size: Vector2, visible_count: int = -1) -> Vector2:
 	var slots := float(maxi(1, capacity))
 	var active_slots := float(maxi(1, visible_count if visible_count > 0 else capacity))
-	# Center horizontal wall tracks around the table compass with crisp physical tile seams.
-	# For vertical side walls, center gently around the side river/compass band (0.35 bias)
-	# while staying strictly inside [0, capacity - 1] so compressed/pending walls never cross lower drawers.
-	var center_shift := maxf(0.0, (slots - active_slots) * (0.5 if is_horizontal else 0.35))
+	# Center horizontal wall tracks around the table compass with crisp physical tile seams;
+	# keep vertical side tracks top-anchored so partial walls always clear lower-side drawers (y>=0.40).
+	var center_shift := maxf(0.0, (slots - active_slots) * 0.5) if is_horizontal else 0.0
 	if is_horizontal:
 		var pitch := minf(available_size.x / slots, face_size.x + 2.0)
 		var start := (available_size.x - pitch * slots) * 0.5

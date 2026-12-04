@@ -7543,7 +7543,7 @@ func layout_chat_reading_lanes(panel: Control, title: Label, message_range: Labe
 	content.name = "ChatPanelBodyContent"
 	configure_passive_container(content)
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var lane_sep: int = (1 if compact_tight else 3) if compact else (8 if wide_chat else (4 if compact_noncompact else 6))
+	var lane_sep: int = (2 if compact_tight else 3) if compact else (8 if wide_chat else (4 if compact_noncompact else 6))
 	content.add_theme_constant_override("separation", lane_sep)
 	body.add_child(content)
 	for control in [custom_title, messages, quick_title, quick_actions]:
