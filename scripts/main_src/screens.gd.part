@@ -6835,7 +6835,7 @@ func refresh_update_dialog_install_route(progress: float) -> void:
 func refresh_update_dialog_stage_map() -> void:
 	if update_dialog == null or not is_instance_valid(update_dialog):
 		return
-	var active_index = update_stage_index()
+	var active_index: int = update_stage_index()
 	var stages := ["checking", "downloading", "ready", "install"]
 	var progress = clamp(float(active_index) / float(stages.size() - 1), 0.0, 1.0)
 	if not high_contrast_enabled:
@@ -6885,7 +6885,7 @@ func refresh_update_dialog_stage_map() -> void:
 		var check_icon := update_dialog.find_child("UpdateStageCheck_%s" % stages[i], true, false) as Control
 		if label != null:
 			var full_label := str(label.get_meta("update_stage_full_label", ""))
-			var is_active := i == active_index
+			var is_active: bool = i == active_index
 			var is_completed: bool = i < active_index or update_state == "current" or (update_state == "ready" and i <= 2)
 			var show_check_only: bool = is_completed and not is_active
 			if check_icon != null:
