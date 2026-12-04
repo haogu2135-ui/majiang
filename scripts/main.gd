@@ -15224,6 +15224,10 @@ func draw_actions(parent: Control) -> void:
 						d_face.self_modulate = Color.WHITE
 						var d_scale: float = 0.20 if d_key == "hud_btn_ivory_rosewood_gpt" else CLAIM_LACQUER_SLICE_SCALE
 						configure_guofeng_button_slice(d_face, true, CLAIM_LACQUER_SLICE_MARGIN, d_scale, d_tex, false)
+						var d_clear_atlas := AtlasTexture.new()
+						d_clear_atlas.atlas = d_tex
+						d_clear_atlas.region = Rect2(0, 0, 1, 1)
+						d_face.texture = d_clear_atlas
 						apply_claim_lacquer_edge_filter(d_face)
 						var d_edges := d_face.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
 						if d_edges != null:
@@ -28837,7 +28841,7 @@ func meld_lane_pager_rect(seat: int, meld_rect: Rect2, content_size: Vector2 = V
 		var seat_top_anchor := battle_seat_layout_rect(seat, SEAT_LAYOUTS[2][1] if seat == 1 else SEAT_LAYOUTS[1][1], effective_viewport_size()).position.y
 		var bottom := seat_top_anchor - seat_gap_px / measured_content_size.y
 		return rect_full(center_x - half_width, bottom - min_height_ratio, center_x + half_width, bottom)
-	var pager_width := maxf(0.060 if measured_content_size.x <= 1000.0 else 0.070, min_width_ratio)
+	var pager_width := maxf(0.060 if measured_content_size.x < 1600.0 else 0.068, min_width_ratio)
 	var top_pager_y := maxf(0.115, lane_top - 4.0 / measured_content_size.y) if measured_content_size.x <= 1000.0 else lane_top
 	return rect_full(lane_right - pager_width, top_pager_y, lane_right - 0.005, maxf(lane_bottom, top_pager_y + min_height_ratio))
 
@@ -29168,18 +29172,19 @@ func draw_melds(parent: Control, render_context: Dictionary = {}) -> void:
 				proxy_order += meld_tiles.size() + 1
 		if page_count > 1:
 			var page_index := ceili(float(window_start) / float(maxi(1, lane_capacity))) + 1
+			var single_line_horiz_pager: bool = not seat_meld_is_vertical(seat) and not compact_melds and not large_text_enabled and meld_content_size.x >= 1600.0
 			var page_state := {
 				"index": page_index,
 				"count": page_count,
 				"start": window_start + 1,
 				"end": window_start + visible_melds.size(),
-				"copy": ("副露%d/%d" % [page_index, page_count]) if compact_melds else ("副露 %d/%d" % [page_index, page_count]),
+				"copy": ("副露%d/%d" % [page_index, page_count]) if seat_meld_is_vertical(seat) else (("副露 %d/%d" % [page_index, page_count]) if single_line_horiz_pager else ("副露\n%d/%d" % [page_index, page_count])),
 				"range": "第%d/%d页 · 组%d-%d" % [page_index, page_count, window_start + 1, window_start + visible_melds.size()],
 			}
 			var page_copy := str(page_state.get("copy", ""))
 			var page_button := make_action_button(page_copy, Color(0.54, 0.58, 0.42), Callable(self, "cycle_meld_window").bind(seat, lane_capacity))
 			page_button.name = "MeldLaneArchiveButton_%d" % seat
-			page_button.custom_minimum_size = Vector2(54 if compact_melds else 66, UI_MIN_TOUCH_TARGET)
+			page_button.custom_minimum_size = Vector2((54 if compact_melds else 62) if seat_meld_is_vertical(seat) else (66 if single_line_horiz_pager else 52), UI_MIN_TOUCH_TARGET)
 			var compact_pager_style := StyleBoxEmpty.new()
 			compact_pager_style.set_content_margin(SIDE_LEFT, 4)
 			compact_pager_style.set_content_margin(SIDE_RIGHT, 4)
@@ -31167,7 +31172,7 @@ func round_summary_paper_layout(panel_size: Vector2) -> Dictionary:
 	var small_height := ceilf(ui_cjk_font().get_height(accessibility_font_size(small_fs)))
 	var row_height := ceilf(ui_cjk_font().get_height(accessibility_font_size(row_fs))) + (16.0 if wide_paper else 12.0)
 	var rank_row_gap := 5.0 if wide_paper else 4.0
-	var content_top := pad_top + title_height + (17.0 if wide_paper else 13.0)
+	var content_top := pad_top + title_height + (16.0 if wide_paper else 8.0)
 	var col_gap := 38.0 if wide_paper else 32.0
 	var left_width := floorf((panel_size.x - pad_x * 2.0 - col_gap) * 0.50)
 	var right_left := pad_x + left_width + col_gap
@@ -31176,8 +31181,8 @@ func round_summary_paper_layout(panel_size: Vector2) -> Dictionary:
 	var score_height := ceilf(maxf(ui_cjk_font().get_height(accessibility_font_size(score_fs)), ui_heading_font().get_height(accessibility_font_size(score_fs))))
 	var showcase_w := 54.0 if wide_paper else 42.0
 	var showcase_h := 76.0 if wide_paper else 58.0
-	var yaku_top := maxf(showcase_h + 12.0, winner_height + score_height + 18.0)
-	var yaku_row_h := ceilf(ui_cjk_font().get_height(accessibility_font_size(yaku_fs))) + (2.0 if large_text_enabled else 8.0)
+	var yaku_top := maxf(showcase_h + (12.0 if wide_paper else 8.0), winner_height + score_height + (18.0 if wide_paper else 12.0))
+	var yaku_row_h := ceilf(ui_cjk_font().get_height(accessibility_font_size(yaku_fs))) + (2.0 if large_text_enabled else (8.0 if wide_paper else 6.0))
 	var yaku_v_sep := 2.0 if large_text_enabled else 5.0
 	var yaku_height := yaku_row_h * 2.0 + yaku_v_sep + 2.0
 	var show_hand_strip := not large_text_enabled and panel_size.x >= 720.0 and panel_size.y >= 300.0
@@ -31540,9 +31545,10 @@ func draw_round_summary(parent: Control) -> void:
 	# Native wrapping provides its own minimum height at the container's width.
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.add_theme_constant_override("line_spacing", 4)
-	var body_pad := StyleBoxEmpty.new()
-	body_pad.content_margin_right = 10.0
-	body.add_theme_stylebox_override("normal", body_pad)
+	if bool(layout.get("wide_paper", false)):
+		var body_pad := StyleBoxEmpty.new()
+		body_pad.content_margin_right = 8.0
+		body.add_theme_stylebox_override("normal", body_pad)
 	var body_status := make_label(panel, "结算说明 · 可滚动", 11, Color.WHITE, false)
 	body_status.name = "RoundSummaryBodyStatus"
 	style_guofeng_label(body_status)
@@ -32270,8 +32276,8 @@ func draw_score_strip(parent: Control, rect: Rect2) -> void:
 			chip = make_gpt_center_crop_plate_rect(SCORE_STRIP_CHIP_RECTS[seat], chip_fill, score_strip_tex_key, 0.55)
 		chip.name = "ScoreStripChip_%d" % seat
 		chip.set_meta("active_snapshot", active)
-		chip.offset_left = 2.0
-		chip.offset_right = -2.0
+		chip.offset_left = 1.0
+		chip.offset_right = -1.0
 		strip.add_child(chip)
 		if score_mini_jade_tex == null:
 			var milestone_chip_tex := guofeng_daily_milestone_frame_texture()
@@ -32294,7 +32300,7 @@ func draw_score_strip(parent: Control, rect: Rect2) -> void:
 		var stacked_score_strip := narrow_score_strip and large_text_enabled
 		var delta_text := score_delta_text(seat)
 		var has_live_delta := delta_text != ""
-		var score_right_anchor: float = 0.88
+		var score_right_anchor: float = 0.93
 		var full_name_text := ""
 		if mode == "offline":
 			full_name_text = "我" if seat == 0 else ai_profile_short_label(seat)
@@ -32314,7 +32320,7 @@ func draw_score_strip(parent: Control, rect: Rect2) -> void:
 		var empty_name := StyleBoxEmpty.new()
 		empty_name.set_content_margin_all(0 if narrow_score_strip else 4)
 		name.add_theme_stylebox_override("normal", empty_name)
-		var name_rect := rect_full(0.04, 0.00, 0.96, 0.50) if stacked_score_strip else (rect_full(0.08, 0.12, 0.33, 0.60) if has_live_delta else rect_full(0.08, 0.16, 0.33, 0.84))
+		var name_rect := rect_full(0.04, 0.00, 0.96, 0.50) if stacked_score_strip else (rect_full(0.07, 0.12, 0.31, 0.60) if has_live_delta else rect_full(0.07, 0.16, 0.31, 0.84))
 		apply_rect(name, name_rect)
 		if stacked_score_strip:
 			name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -32323,7 +32329,7 @@ func draw_score_strip(parent: Control, rect: Rect2) -> void:
 		var score = make_label(chip, compact_score_text(int(player.get("score", 0))), 14 if wide_score_strip else (9 if compact_score_strip else 12), score_ink, true)
 		score.name = "ScoreStripScore_%d" % seat
 		score.z_index = 2
-		var score_rect := rect_full(0.04, 0.50, 0.96, 1.00) if stacked_score_strip else (rect_full(0.34, 0.10, score_right_anchor, 0.62) if has_live_delta else rect_full(0.34, 0.14, score_right_anchor, 0.86))
+		var score_rect := rect_full(0.04, 0.50, 0.96, 1.00) if stacked_score_strip else (rect_full(0.32, 0.10, score_right_anchor, 0.62) if has_live_delta else rect_full(0.32, 0.14, score_right_anchor, 0.86))
 		apply_rect(score, score_rect)
 		score.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if stacked_score_strip else HORIZONTAL_ALIGNMENT_RIGHT
 		configure_clipped_label(score)
@@ -36685,10 +36691,11 @@ func draw_win_detail_section(parent: Control, score_data: Dictionary, viewport_s
 		if not compact_yaku_list:
 			var chip_pad := StyleBoxEmpty.new()
 			var horiz_pad := 12.0 if use_cinnabar_chip else (10.0 if wide_paper else 8.0)
+			var vert_pad := 4.0 if wide_paper else 3.0
 			chip_pad.content_margin_left = horiz_pad
 			chip_pad.content_margin_right = horiz_pad
-			chip_pad.content_margin_top = 4.0
-			chip_pad.content_margin_bottom = 4.0
+			chip_pad.content_margin_top = vert_pad
+			chip_pad.content_margin_bottom = vert_pad
 			reason.add_theme_stylebox_override("normal", chip_pad)
 		if use_cinnabar_chip:
 			# Scaled 9-slice matching carved jade chips so 512x128 red-gold rims stay crisp (~4px)
@@ -37274,6 +37281,10 @@ func make_action_button(text: String, color: Color, callback: Callable, claim_ch
 				action_face.texture = face_source
 				var lacquer_scale: float = 0.20 if lacquer_key == "hud_btn_ivory_rosewood_gpt" else CLAIM_LACQUER_SLICE_SCALE
 				configure_guofeng_button_slice(action_face, true, CLAIM_LACQUER_SLICE_MARGIN, lacquer_scale, face_source, false)
+				var clear_lacquer_atlas := AtlasTexture.new()
+				clear_lacquer_atlas.atlas = face_source
+				clear_lacquer_atlas.region = Rect2(0, 0, 1, 1)
+				action_face.texture = clear_lacquer_atlas
 				apply_claim_lacquer_edge_filter(action_face)
 				var lacquer_edges := action_face.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
 				if role == "chi" and lacquer_key == "claim_btn_celadon_lacquer_gpt":
@@ -38294,7 +38305,7 @@ func make_setting_row(parent: Control, title: String, status: String, button: Bu
 	button.name = "SettingRowButton_%s" % title
 	button.clip_text = true
 	button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	button.add_theme_font_size_override("font_size", accessibility_font_size(17 if wide_settings else 15))
+	button.add_theme_font_size_override("font_size", accessibility_font_size(15))
 	button.set_meta("ui_full_text", status)
 	button.set_meta("accessible_name", title + "：" + status)
 	var button_full_text := button.tooltip_text if title == "本地进度" else title + "：" + status
@@ -41431,7 +41442,7 @@ func _show_achievements_screen_impl() -> void:
 
 	var ach_dash := draw_achievements_dashboard_art(panel)
 	if ach_dash != null:
-		apply_rect(ach_dash, rect_full(0.055, 0.118 if compact_ach else 0.118, 0.945, 0.204 if compact_ach else 0.202))
+		apply_rect(ach_dash, rect_full(0.055, 0.112 if compact_ach else 0.116, 0.945, 0.198))
 		# Give summary label and progress track crisp breathing room inside the silk banner so "已解锁" never kisses the top rim.
 		var ach_prog_lbl := ach_dash.get_node_or_null("AchievementsProgressLabel") as Label
 		if ach_prog_lbl != null:
@@ -41549,7 +41560,9 @@ func _show_achievements_screen_impl() -> void:
 	var achievement_status_text := "暂无成就记录" if achievements_empty else "浏览 1-%d / %d · 继续下滑" % [achievement_initial_last, achievement_total_count]
 	var achievements_browse_status = make_label(panel, achievement_status_text, commercial_ui_font_size(12, 3), Color(0.14, 0.23, 0.18), true)
 	achievements_browse_status.name = "AchievementsBrowseStatusLabel"
-	apply_rect(achievements_browse_status, rect_full(0.500, 0.218 if compact_ach else 0.208, 0.935, 0.264 if compact_ach else 0.242))
+	var ach_status_top: float = 0.218 if compact_ach else 0.204
+	var ach_status_bottom: float = achievement_scroll_top - 0.004
+	apply_rect(achievements_browse_status, rect_full(0.500, ach_status_top, 0.935, ach_status_bottom))
 	achievements_browse_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	achievements_browse_status.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	style_guofeng_label(achievements_browse_status)
@@ -41557,7 +41570,7 @@ func _show_achievements_screen_impl() -> void:
 	achievements_browse_status.add_theme_color_override("font_color", Color(0.14, 0.23, 0.18))
 	achievements_browse_status.set_meta("preserve_semantic_color", true)
 	configure_clipped_label(achievements_browse_status)
-	achievements_browse_status.custom_minimum_size = Vector2(0, 26)
+	achievements_browse_status.custom_minimum_size = Vector2.ZERO
 	set_ui_full_text(achievements_browse_status, "暂无可浏览的成就记录" if achievements_empty else "当前成就列表浏览位置", "成就浏览位置")
 	achievements_browse_status.set_meta("empty_state", achievements_empty)
 	achievements_browse_status.set_meta("range_contract", "current_visible_count_and_remaining")

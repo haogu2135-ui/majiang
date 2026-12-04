@@ -257,7 +257,7 @@ func _show_achievements_screen_impl() -> void:
 
 	var ach_dash := draw_achievements_dashboard_art(panel)
 	if ach_dash != null:
-		apply_rect(ach_dash, rect_full(0.055, 0.118 if compact_ach else 0.118, 0.945, 0.204 if compact_ach else 0.202))
+		apply_rect(ach_dash, rect_full(0.055, 0.112 if compact_ach else 0.116, 0.945, 0.198))
 		# Give summary label and progress track crisp breathing room inside the silk banner so "已解锁" never kisses the top rim.
 		var ach_prog_lbl := ach_dash.get_node_or_null("AchievementsProgressLabel") as Label
 		if ach_prog_lbl != null:
@@ -375,7 +375,9 @@ func _show_achievements_screen_impl() -> void:
 	var achievement_status_text := "暂无成就记录" if achievements_empty else "浏览 1-%d / %d · 继续下滑" % [achievement_initial_last, achievement_total_count]
 	var achievements_browse_status = make_label(panel, achievement_status_text, commercial_ui_font_size(12, 3), Color(0.14, 0.23, 0.18), true)
 	achievements_browse_status.name = "AchievementsBrowseStatusLabel"
-	apply_rect(achievements_browse_status, rect_full(0.500, 0.218 if compact_ach else 0.208, 0.935, 0.264 if compact_ach else 0.242))
+	var ach_status_top: float = 0.218 if compact_ach else 0.204
+	var ach_status_bottom: float = achievement_scroll_top - 0.004
+	apply_rect(achievements_browse_status, rect_full(0.500, ach_status_top, 0.935, ach_status_bottom))
 	achievements_browse_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	achievements_browse_status.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	style_guofeng_label(achievements_browse_status)
@@ -383,7 +385,7 @@ func _show_achievements_screen_impl() -> void:
 	achievements_browse_status.add_theme_color_override("font_color", Color(0.14, 0.23, 0.18))
 	achievements_browse_status.set_meta("preserve_semantic_color", true)
 	configure_clipped_label(achievements_browse_status)
-	achievements_browse_status.custom_minimum_size = Vector2(0, 26)
+	achievements_browse_status.custom_minimum_size = Vector2.ZERO
 	set_ui_full_text(achievements_browse_status, "暂无可浏览的成就记录" if achievements_empty else "当前成就列表浏览位置", "成就浏览位置")
 	achievements_browse_status.set_meta("empty_state", achievements_empty)
 	achievements_browse_status.set_meta("range_contract", "current_visible_count_and_remaining")
