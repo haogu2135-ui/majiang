@@ -44421,7 +44421,7 @@ func _tint_online_lobby_roster_row_wave5(roster_row: Node, entry: Dictionary) ->
 			pill_tex = guofeng_chat_bubble_texture()
 		var existing_pill := state_lbl.get_node_or_null("LobbyRosterStatePill") as TextureRect
 		if active and pill_tex != null:
-			apply_rect(state_lbl, rect_full(0.680, 0.10, 0.958, 0.90))
+			apply_rect(state_lbl, rect_full(0.625, 0.08, 0.962, 0.92))
 			state_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			state_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			var pill_tint: Color = Color(0.90, 1.0, 0.92, 0.98) if is_ready else Color(1.0, 0.97, 0.89, 0.94)
@@ -44827,13 +44827,11 @@ func refresh_online_room_content(viewport_snapshot: Vector2 = Vector2.ZERO) -> v
 		if name_label != null:
 			name_label.text = online_lobby_slot_name(entry)
 			set_ui_full_text(name_label, name_label.text, "第%d席完整昵称" % (slot + 1))
-			var est_name_w: float = name_label.size.x if name_label.size.x > 20.0 else maxf(120.0, viewport_size.x * 0.16)
-			fit_label_font_size(name_label, est_name_w, accessibility_font_size(16), accessibility_font_size(13))
+			name_label.add_theme_font_size_override("font_size", accessibility_font_size(16))
 			if slot_state_label != null:
 				var slot_state := online_lobby_slot_state(entry, slot)
 				set_dynamic_label_text(slot_state_label, slot_state, "第%d席状态：%s" % [slot + 1, slot_state])
-				var est_state_w: float = slot_state_label.size.x if slot_state_label.size.x > 20.0 else maxf(76.0, viewport_size.x * 0.085)
-				fit_label_font_size(slot_state_label, est_state_w, accessibility_font_size(15), accessibility_font_size(13))
+				slot_state_label.add_theme_font_size_override("font_size", accessibility_font_size(16))
 			var slot_state_icon := find_control.call("OnlineLobbyRosterStateIcon_%d" % slot) as TextureRect
 			if slot_state_icon != null:
 				slot_state_icon.texture = lucide_icon_texture(online_lobby_slot_state_icon(entry, slot))
@@ -46623,7 +46621,7 @@ func _show_shop_screen_impl() -> void:
 						charm_box.add_child(charm_nest)
 				attach_guofeng_elevation_shadow(charm_box, "ShopCharmBoxDepth_%s" % item_id, Vector4(5.0, 3.0, 6.0, 8.0), 0.28 if has_antique_niche else 0.22, null, false, true)
 			if shop_wide_layout:
-				var card_rule_rect := rect_full(0.365, 0.406, 0.955, 0.432)
+				var card_rule_rect := rect_full(0.365, 0.410, 0.955, 0.434)
 				add_guofeng_section_rule(row, "ShopItemCardRule_%s" % item_id, card_rule_rect, 0.78)
 		if not shop_wide_layout:
 			var compact_charm := row.get_node_or_null("ShopItemCharmTexture_%s" % item_id) as Control
@@ -46696,7 +46694,7 @@ func _show_shop_screen_impl() -> void:
 		# 拥有数量 - 带徽章样式
 		var count_left := 0.650 if shop_wide_layout else 0.620
 		var count_right := 0.960 if shop_wide_layout else 0.736
-		var count_badge := make_layout_host(rect_full(count_left, 0.244 if shop_wide_layout else 0.22, count_right, 0.388 if shop_wide_layout else 0.78))
+		var count_badge := make_layout_host(rect_full(count_left, 0.258 if shop_wide_layout else 0.22, count_right, 0.394 if shop_wide_layout else 0.78))
 		count_badge.name = "ShopItemCountBadge_%s" % item_id
 		count_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		count_badge.set_meta("inventory_count", count)
@@ -47648,7 +47646,7 @@ func _show_stats_screen_impl() -> void:
 				hide_rail.visible = false
 			var chip_val := stats_dash.find_child("StatsSummaryValue_%s" % unbounded_chip_id, true, false) as Label
 			if chip_val != null:
-				apply_rect(chip_val, rect_full(0.065, 0.295, 0.935, 0.695) if stats_compact_dash else rect_full(0.065, 0.285, 0.935, 0.690))
+				apply_rect(chip_val, rect_full(0.065, 0.285, 0.935, 0.680))
 				chip_val.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		if wide_stats_layout:
 			for chip_id in ["winrate", "games", "best"]:
@@ -47663,11 +47661,11 @@ func _show_stats_screen_impl() -> void:
 					val_lbl.add_theme_font_size_override("font_size", accessibility_font_size(34))
 		var wr_val := stats_dash.find_child("StatsSummaryValue_winrate", true, false) as Control
 		if wr_val != null:
-			apply_rect(wr_val, rect_full(0.065, 0.295, 0.935, 0.695) if stats_compact_dash else rect_full(0.065, 0.285, 0.935, 0.690))
+			apply_rect(wr_val, rect_full(0.065, 0.285, 0.935, 0.680))
 		var wr_rail := stats_dash.find_child("StatsSummaryMeterRail_winrate", true, false) as Control
 		var wr_fill := stats_dash.find_child("StatsSummaryMeterFill_winrate", true, false) as Control
 		if wr_rail != null:
-			apply_rect(wr_rail, rect_full(0.10, 0.785, 0.90, 0.915))
+			apply_rect(wr_rail, rect_full(0.10, 0.805, 0.90, 0.930))
 			_apply_wave5_guofeng_meter_skin(wr_rail, wr_fill, false, false)
 			if not high_contrast_enabled and stats_win_rate_display <= 0.001:
 				wr_rail.modulate.a = 0.42
@@ -51675,7 +51673,10 @@ func _show_replay_import_screen_impl() -> void:
 		rebuild_replay_archive_height_index(archive_list)
 		sync_replay_archive_range_status(archive_scroll)
 	)
-	archive_scroll.resized.connect(func() -> void: fit_replay_scroll_content(archive_scroll, archive_list))
+	archive_scroll.resized.connect(func() -> void:
+		fit_replay_scroll_content(archive_scroll, archive_list)
+		sync_replay_archive_range_status(archive_scroll)
+	)
 	archive_pane.resized.connect(func() -> void: fit_compact_replay_archive_viewport(archive_scroll, archive_list))
 	call_deferred("fit_replay_scroll_content", archive_scroll, archive_list)
 	call_deferred("fit_compact_replay_archive_viewport", archive_scroll, archive_list)
@@ -51808,7 +51809,7 @@ func fit_compact_replay_archive_viewport(scroll: ScrollContainer, list: VBoxCont
 	var pane := scroll.get_parent() as Control
 	if ui_layout_density(get_viewport_rect().size) != "compact":
 		scroll.offset_bottom = 0.0
-		if pane != null and pane.size.y > 1.0 and effective_viewport_size().x >= 1600.0 and not large_text_enabled:
+		if pane != null and pane.size.y > 1.0 and effective_viewport_size().x >= 1100.0 and not large_text_enabled:
 			var max_wide_bottom := 0.955
 			var avail_wide_h := pane.size.y * (max_wide_bottom - scroll.anchor_top)
 			var wide_sep := float(list.get_theme_constant("separation"))
@@ -52227,11 +52228,11 @@ func sync_replay_archive_range_status(archive_scroll: ScrollContainer) -> void:
 	if starts.size() != total or ends.size() != total:
 		return
 	var scrollbar := archive_scroll.get_v_scroll_bar()
-	var viewport_height := maxf(archive_scroll.size.y, scrollbar.page if scrollbar != null else archive_scroll.size.y)
+	var viewport_height := archive_scroll.size.y if archive_scroll.size.y > 1.0 else (scrollbar.page if scrollbar != null else archive_scroll.size.y)
 	var viewport_top := float(archive_scroll.scroll_vertical)
 	var viewport_bottom := viewport_top + viewport_height
-	var first_index := archive_upper_bound(ends, viewport_top)
-	var last_index := archive_lower_bound(starts, maxf(viewport_top + 1.0, viewport_bottom - 24.0)) - 1
+	var first_index := archive_upper_bound(ends, viewport_top + 0.01)
+	var last_index := archive_lower_bound(starts, maxf(viewport_top + 0.02, viewport_bottom - 0.01)) - 1
 	if first_index >= total or first_index > last_index:
 		first_index = clampi(archive_upper_bound(starts, viewport_top) - 1, 0, total - 1)
 		last_index = first_index
