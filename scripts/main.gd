@@ -26354,9 +26354,9 @@ func draw_discard_river_art(parent: Control, seat: int, zone_rect: Rect2, discar
 		apply_rect(river_mat, rect_full(0.0, 0.0, 1.0, 1.0))
 		# Pass 3/4.1: keep top/side river inlay frames cleanly separated from 西·座攻, compass bezel, and pagers.
 		var compact_river_mat := (viewport_snapshot if viewport_snapshot.y > 1.0 else effective_viewport_size()).y <= 560.0
-		river_mat.offset_left = -2.0 if (seat == 1 or seat == 3) else -4.0
-		river_mat.offset_top = -3.0 if seat == 2 else (-6.0 if seat == 0 else -7.0)
-		river_mat.offset_right = 2.0 if (seat == 1 or seat == 3) else 4.0
+		river_mat.offset_left = -6.0 if (seat == 1 or seat == 3) else -4.0
+		river_mat.offset_top = -3.0 if seat == 2 else (-6.0 if seat == 0 else (-3.0 if compact_river_mat else -8.0))
+		river_mat.offset_right = 6.0 if (seat == 1 or seat == 3) else 4.0
 		river_mat.offset_bottom = (-4.0 if compact_river_mat else -2.0) if seat == 2 else (0.0 if seat == 0 else 2.0)
 		art.add_child(river_mat)
 	else:
@@ -26391,9 +26391,9 @@ func sync_discard_river_inlay_pager_clearance(river_art: Control, owner_overlay:
 		maxf(1.0, (zone_rect.size.x - zone_rect.position.x) * size_basis.x),
 		maxf(1.0, (zone_rect.size.y - zone_rect.position.y) * size_basis.y)
 	)
-	var mat_left: float = -2.0 if (seat == 1 or seat == 3) else -4.0
-	var mat_top: float = -3.0 if seat == 2 else (-6.0 if seat == 0 else -7.0)
-	var mat_right: float = zone_px.x + (2.0 if (seat == 1 or seat == 3) else 4.0)
+	var mat_left: float = -6.0 if (seat == 1 or seat == 3) else -4.0
+	var mat_top: float = -3.0 if seat == 2 else (-6.0 if seat == 0 else (-3.0 if compact_river_mat else -8.0))
+	var mat_right: float = zone_px.x + (6.0 if (seat == 1 or seat == 3) else 4.0)
 	var mat_bottom: float = zone_px.y + ((-4.0 if compact_river_mat else -2.0) if seat == 2 else (0.0 if seat == 0 else 2.0))
 	var warm_wash := river_art.get_node_or_null("DiscardRiverWarmWash_%d" % seat) as Control
 	if warm_wash != null:
@@ -26737,11 +26737,19 @@ func draw_discards(parent: Control, render_context: Dictionary = {}) -> void:
 		var archive_reserved_start := int(archive_geometry.get("start", visible_capacity)) if discards.size() > raw_visible_capacity and not side_gutter else -1
 		var grid_inset_px: float = discard_grid_horizontal_inset_px(seat, zone_rect, columns, tile_size, visible_count, archive_reserved_start, size_basis)
 		var top_compact_lift_px: float = 3.0 if (seat == 2 and river_compact_readable) else 0.0
+		var side_top_inset_px: float = 0.0
+		if seat == 1 or seat == 3:
+			var side_zone_h_px: float = maxf(1.0, (zone_rect.size.y - zone_rect.position.y) * size_basis.y)
+			var side_grid_h_px: float = float(visible_rows) * tile_size.y + float(maxi(0, visible_rows - 1) * DISCARD_GRID_SEPARATION)
+			var side_pager_reserve_px: float = 48.0 if (side_gutter and discards.size() > raw_visible_capacity) else 0.0
+			var side_top_slack_px: float = maxf(0.0, side_zone_h_px - side_grid_h_px - side_pager_reserve_px)
+			side_top_inset_px = minf(7.0, floorf(side_top_slack_px * 0.5))
+		var grid_top_shift_px: float = side_top_inset_px - top_compact_lift_px
 		var grid_rect := Rect2(
-			Vector2(zone_rect.position.x + grid_inset_px / maxf(1.0, size_basis.x), zone_rect.position.y - top_compact_lift_px / maxf(1.0, size_basis.y)),
+			Vector2(zone_rect.position.x + grid_inset_px / maxf(1.0, size_basis.x), zone_rect.position.y + grid_top_shift_px / maxf(1.0, size_basis.y)),
 			Vector2(zone_rect.size.x, zone_rect.size.y - top_compact_lift_px / maxf(1.0, size_basis.y))
 		)
-		var grid_signature := discard_grid_render_signature(seat, discards, visible_start, visible_count, visible_capacity, tile_size, int(visible_rows), columns, latest_discard_seat, disconnected, latest_page_state, size_basis) + "|%d|%d" % [int(roundf(grid_inset_px)), int(roundf(top_compact_lift_px))]
+		var grid_signature := discard_grid_render_signature(seat, discards, visible_start, visible_count, visible_capacity, tile_size, int(visible_rows), columns, latest_discard_seat, disconnected, latest_page_state, size_basis) + "|%d|%d|%d" % [int(roundf(grid_inset_px)), int(roundf(top_compact_lift_px)), int(roundf(side_top_inset_px))]
 		var retained_grid := retained_battle_discard_grids.get(seat, null) as GridContainer
 		var reuse_grid := retained_grid != null and is_instance_valid(retained_grid) and not retained_grid.is_queued_for_deletion() and str(retained_grid.get_meta("discard_grid_render_signature", "")) == grid_signature
 		var grid: GridContainer
@@ -49284,12 +49292,13 @@ func layout_chat_reading_lanes(panel: Control, title: Label, message_range: Labe
 	var range_height: float = message_range.get_minimum_size().y
 	var title_gap: float = (2.0 if compact_tight else 3.0) if compact else (5.0 if wide_chat else (3.0 if compact_noncompact else 4.0))
 	var header_height: float = maxf(target, title_height + title_gap + range_height)
-	var title_left: float = edge_x + (2.0 if compact_tight else 0.0)
+	var title_left: float = edge_x + (7.0 if compact_tight else 0.0)
+	var title_top: float = edge_top + (1.0 if compact_tight else 0.0)
 	apply_rect(title, rect_full(0.0, 0.0, 0.0, 0.0))
-	title.position = Vector2(title_left, edge_top)
+	title.position = Vector2(title_left, title_top)
 	title.size = Vector2(maxf(1.0, history_left - title_left - 4.0), title_height)
 	apply_rect(message_range, rect_full(0.0, 0.0, 0.0, 0.0))
-	message_range.position = Vector2(title_left, edge_top + title_height + title_gap)
+	message_range.position = Vector2(title_left, title_top + title_height + title_gap)
 	message_range.size = Vector2(maxf(1.0, history_left - title_left - 4.0), range_height)
 	var decorative_header := panel.find_child("ChatPanelHeader", true, false) as Control
 	var count_badge := panel.find_child("ChatPanelCountBadge", true, false) as Control
@@ -49297,12 +49306,12 @@ func layout_chat_reading_lanes(panel: Control, title: Label, message_range: Labe
 		var title_width: float = title.get_theme_font("font").get_string_size(title.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, title.get_theme_font_size("font_size")).x
 		count_badge.reparent(panel, false)
 		apply_rect(count_badge, rect_full(0.0, 0.0, 0.0, 0.0))
-		var badge_gap: float = (4.0 if compact_tight else 6.0) if compact else (10.0 if wide_chat else 8.0)
+		var badge_gap: float = (3.0 if compact_tight else 6.0) if compact else (10.0 if wide_chat else 8.0)
 		var badge_x: float = title_left + title_width + badge_gap
-		var max_badge_w: float = maxf(28.0, history_left - badge_x - 4.0)
+		var max_badge_w: float = maxf(28.0, history_left - badge_x - 3.0)
 		var badge_w: float = minf(clampf(float(str(chat_messages.size()).length() * 9 + 24), 36.0, 56.0 if wide_chat else 48.0), max_badge_w)
 		var badge_h: float = maxf(20.0, minf(title_height + 2.0, 26.0 if wide_chat else 22.0))
-		count_badge.position = Vector2(badge_x, edge_top + maxf(0.0, (title_height - badge_h) * 0.5))
+		count_badge.position = Vector2(badge_x, title_top + maxf(0.0, (title_height - badge_h) * 0.5))
 		count_badge.size = Vector2(badge_w, badge_h)
 		title.size.x = title_width
 		var badge_plate := count_badge.get_node_or_null("GptPanelPlate") as TextureRect
@@ -49382,7 +49391,7 @@ func layout_chat_reading_lanes(panel: Control, title: Label, message_range: Labe
 	body.follow_focus = true
 	apply_rect(body, rect_full(0.0, 0.0, 1.0, 1.0))
 	var body_top_gap: float = (1.0 if compact_tight else 4.0) if compact else ((2.0 if compact_noncompact else 4.0) + header_divider_gap)
-	var body_bottom_gap: float = (2.0 if compact_tight else 12.0) if compact else (22.0 if wide_chat else (10.0 if compact_noncompact else 18.0))
+	var body_bottom_gap: float = (4.0 if compact_tight else 12.0) if compact else (22.0 if wide_chat else (10.0 if compact_noncompact else 18.0))
 	body.offset_left = edge_x
 	body.offset_right = -edge_x
 	body.offset_top = edge_top + effective_header_h + body_top_gap
@@ -49508,6 +49517,14 @@ func layout_chat_reading_lanes(panel: Control, title: Label, message_range: Labe
 	meta_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	meta_row.add_theme_constant_override("separation", 4 if compact else 8)
 	content.add_child(meta_row)
+	if compact_tight:
+		var meta_left_inset := Control.new()
+		meta_left_inset.name = "ChatComposerMetaLeftInset"
+		meta_left_inset.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		meta_left_inset.custom_minimum_size = Vector2(2.0, 0.0)
+		meta_row.add_child(meta_left_inset)
+		if not large_text_enabled:
+			custom_title.add_theme_font_size_override("font_size", 11)
 	custom_title.reparent(meta_row, false)
 	custom_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cooldown.reparent(meta_row, false)
@@ -49560,8 +49577,9 @@ func layout_chat_reading_lanes(panel: Control, title: Label, message_range: Labe
 			quick_rule.modulate = Color(1.0, 1.0, 1.0, 0.84)
 			content.add_child(quick_rule)
 			quick_rule_h = 6.0 + float(lane_sep)
-		var natural_min_msg_h: float = 84.0 if mode == "online_lobby" else 56.0
-		msg_lane_host.custom_minimum_size.y = clampf(maxf(natural_min_msg_h, available_body_h - reserved_below_msgs), natural_min_msg_h, 224.0 if wide_chat else 176.0)
+		var natural_min_msg_h: float = 68.0 if (mode == "online_lobby" and compact_noncompact) else (84.0 if mode == "online_lobby" else 56.0)
+		var natural_avail_msg_h: float = maxf(natural_min_msg_h, available_body_h - reserved_below_msgs)
+		msg_lane_host.custom_minimum_size.y = clampf(natural_avail_msg_h, natural_min_msg_h, 224.0 if wide_chat else 176.0)
 		fold_gap.visible = false
 		var ordered_nodes: Array[Control] = [latest, msg_lane_host]
 		if quick_rule != null:
@@ -49865,9 +49883,13 @@ func show_chat_panel() -> void:
 	if not high_contrast_enabled and not compact_chat:
 		attach_guofeng_elevation_shadow(close_button, "ChatCloseDepth", Vector4(4.0, 2.0, 5.0, 6.0), 0.28, null, false, true)
 
+	var quick_h_sep: int = 8 if wide_chat_ui else (4 if compact_chat else (4 if chat_vp.y <= 580.0 else 6))
+	var quick_count: int = maxi(1, CHAT_QUICK_MESSAGES.size())
+	var quick_lane_w: float = maxf(210.0, chat_drawer_width_px - ((26.0 if wide_chat_ui else (18.0 if chat_vp.y <= 580.0 else 22.0)) * 2.0))
+	var narrow_noncompact_quick: bool = not compact_chat and quick_lane_w < 300.0
 	var quick_row := HFlowContainer.new()
 	quick_row.name = "ChatPanelQuickMessages"
-	quick_row.add_theme_constant_override("h_separation", 8 if wide_chat_ui else (4 if compact_chat else 6))
+	quick_row.add_theme_constant_override("h_separation", quick_h_sep)
 	quick_row.add_theme_constant_override("v_separation", 6 if wide_chat_ui else 4)
 	configure_passive_container(quick_row)
 	quick_row.set_meta("layout_role", "flow_quick_messages")
@@ -49890,11 +49912,7 @@ func show_chat_panel() -> void:
 		quick_row.custom_minimum_size = Vector2(0.0, 44.0)
 		quick_row.set_meta("compact_row_policy", "single_bounded_row_before_input")
 	chat_panel.add_child(quick_row)
-	var quick_h_sep: int = 8 if wide_chat_ui else (4 if compact_chat else (4 if chat_vp.y <= 580.0 else 6))
-	var quick_count: int = maxi(1, CHAT_QUICK_MESSAGES.size())
-	var quick_lane_w: float = maxf(210.0, chat_drawer_width_px - ((26.0 if wide_chat_ui else (18.0 if chat_vp.y <= 580.0 else 22.0)) * 2.0))
-	var quick_even_w: float = floorf((quick_lane_w - float(quick_h_sep * (quick_count - 1))) / float(quick_count))
-	var narrow_noncompact_quick: bool = not compact_chat and quick_lane_w < 300.0
+	var quick_even_w: float = floorf((quick_lane_w - (6.0 if narrow_noncompact_quick else 0.0) - float(quick_h_sep * (quick_count - 1))) / float(quick_count))
 	for quick_index in range(CHAT_QUICK_MESSAGES.size()):
 		var quick_message := str(CHAT_QUICK_MESSAGES[quick_index])
 		var quick_button := make_small_button(quick_message, Color(0.28, 0.54, 0.48), func() -> void:
@@ -49902,10 +49920,10 @@ func show_chat_panel() -> void:
 		)
 		quick_button.name = "ChatQuickMessageButton_%d" % quick_index
 		var quick_font_size := accessibility_font_size(10) if compact_chat else guofeng_modal_font_size(11 if narrow_noncompact_quick else 12, chat_vp, 1.22)
-		var measured_quick_w := clampf(float(quick_message.length()) * float(quick_font_size) * 1.05 + (18.0 if (compact_chat or narrow_noncompact_quick) else (36.0 if wide_chat_ui else 28.0)), 46.0 if compact_chat else (62.0 if narrow_noncompact_quick else (104.0 if wide_chat_ui else 82.0)), 64.0 if compact_chat else (240.0 if wide_chat_ui else 186.0))
+		var measured_quick_w := clampf(float(quick_message.length()) * float(quick_font_size) * 1.05 + (18.0 if (compact_chat or narrow_noncompact_quick) else (36.0 if wide_chat_ui else 28.0)), 46.0 if compact_chat else (60.0 if narrow_noncompact_quick else (104.0 if wide_chat_ui else 82.0)), 64.0 if compact_chat else (240.0 if wide_chat_ui else 186.0))
 		var quick_width := measured_quick_w if (compact_chat or large_text_enabled) else (minf(quick_even_w, measured_quick_w) if narrow_noncompact_quick else maxf(measured_quick_w, clampf(quick_even_w, 90.0, 240.0 if wide_chat_ui else 186.0)))
 		if narrow_noncompact_quick and not large_text_enabled:
-			quick_width = clampf(quick_even_w, 60.0, 96.0)
+			quick_width = clampf(quick_even_w, 58.0, 76.0)
 		quick_button.custom_minimum_size = Vector2(quick_width, UI_MIN_TOUCH_TARGET if compact_chat else (50 if wide_chat_ui else 44))
 		quick_button.add_theme_font_size_override("font_size", quick_font_size)
 		quick_button.clip_text = true
@@ -49915,6 +49933,14 @@ func show_chat_panel() -> void:
 		quick_button.set_meta("ui_full_text", quick_button.tooltip_text)
 		quick_button.set_meta("chat_action_role", "quick_message")
 		style_guofeng_secondary_action(quick_button, false)
+		if narrow_noncompact_quick and not large_text_enabled:
+			for sb_state in ["normal", "hover", "pressed", "focus", "disabled"]:
+				var base_sb := quick_button.get_theme_stylebox(sb_state)
+				if base_sb != null:
+					var compact_sb := base_sb.duplicate() as StyleBox
+					compact_sb.content_margin_left = minf(compact_sb.content_margin_left, 4.0)
+					compact_sb.content_margin_right = minf(compact_sb.content_margin_right, 4.0)
+					quick_button.add_theme_stylebox_override(sb_state, compact_sb)
 		quick_row.add_child(quick_button)
 
 	chat_input = LineEdit.new()
@@ -54207,6 +54233,7 @@ func reflow_active_toast() -> void:
 		sem_icon.visible = show_sem_icon
 	var desired_content_width: float = icon_reserve + text_width + (pending_width + 14.0 if pending_width > 0.0 else 0.0)
 	var obstacles := toast_reading_obstacles()
+	var inline_inset_x: float = 15.0 if toast_reflow_vp.x >= 1600.0 else 12.0
 	if inline_shop:
 		var footer_rect := footer.get_global_rect()
 		# The shop footer reserves its lower-left reading copy and lower-right
@@ -54215,11 +54242,11 @@ func reflow_active_toast() -> void:
 		slot = Rect2(
 			footer_rect.position.x + footer_rect.size.x * 0.605,
 			footer_rect.position.y + footer_rect.size.y * 0.010,
-			footer_rect.size.x * 0.395,
+			footer_rect.size.x * 0.391,
 			footer_rect.size.y * 0.415
 		)
 		var inline_pref_sz: int = guofeng_modal_font_size(16, toast_reflow_vp, 1.16)
-		var inline_max_w: float = maxf(80.0, slot.size.x - 24.0 - (pending_width + 10.0 if pending_width > 0.0 else 0.0))
+		var inline_max_w: float = maxf(80.0, slot.size.x - inline_inset_x * 2.0 - (pending_width + 10.0 if pending_width > 0.0 else 0.0))
 		fit_label_font_size(label, inline_max_w, inline_pref_sz, 12)
 		var inline_max_h: float = maxf(16.0, slot.size.y - 4.0)
 		var cur_inline_sz: int = label.get_theme_font_size("font_size")
@@ -54229,7 +54256,7 @@ func reflow_active_toast() -> void:
 		text_width = label.get_theme_font("font").get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, label.get_theme_font_size("font_size")).x
 	else:
 		slot = toast_safe_rect(height, obstacles, desired_content_width)
-	var pre_inset_x: float = 12.0 if inline_shop else (26.0 if use_w17_toast_plaque else 20.0)
+	var pre_inset_x: float = inline_inset_x if inline_shop else (26.0 if use_w17_toast_plaque else 20.0)
 	var message_width := slot.size.x - pre_inset_x * 2.0 - icon_reserve - (pending_width + 10.0 if pending_width > 0.0 else 0.0)
 	var overflow := full_text.contains("\n") or text_width > message_width
 	if overflow and not inline_shop:
@@ -54254,7 +54281,7 @@ func reflow_active_toast() -> void:
 	toast_current.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	toast_current.position = slot.position - toast_container.get_global_rect().position
 	toast_current.size = slot.size
-	var inset_x: float = 12.0 if inline_shop else (26.0 if use_w17_toast_plaque else 20.0)
+	var inset_x: float = inline_inset_x if inline_shop else (26.0 if use_w17_toast_plaque else 20.0)
 	var inset_y: float = 2.0 if inline_shop else (7.0 if compact_modal_toast else 9.0)
 	message_width = slot.size.x - inset_x * 2.0 - icon_reserve - (pending_width + 10.0 if pending_width > 0.0 and not stacked else 0.0)
 	overflow = full_text.contains("\n") or text_width > message_width

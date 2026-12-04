@@ -13044,9 +13044,9 @@ func draw_discard_river_art(parent: Control, seat: int, zone_rect: Rect2, discar
 		apply_rect(river_mat, rect_full(0.0, 0.0, 1.0, 1.0))
 		# Pass 3/4.1: keep top/side river inlay frames cleanly separated from 西·座攻, compass bezel, and pagers.
 		var compact_river_mat := (viewport_snapshot if viewport_snapshot.y > 1.0 else effective_viewport_size()).y <= 560.0
-		river_mat.offset_left = -2.0 if (seat == 1 or seat == 3) else -4.0
-		river_mat.offset_top = -3.0 if seat == 2 else (-6.0 if seat == 0 else -7.0)
-		river_mat.offset_right = 2.0 if (seat == 1 or seat == 3) else 4.0
+		river_mat.offset_left = -6.0 if (seat == 1 or seat == 3) else -4.0
+		river_mat.offset_top = -3.0 if seat == 2 else (-6.0 if seat == 0 else (-3.0 if compact_river_mat else -8.0))
+		river_mat.offset_right = 6.0 if (seat == 1 or seat == 3) else 4.0
 		river_mat.offset_bottom = (-4.0 if compact_river_mat else -2.0) if seat == 2 else (0.0 if seat == 0 else 2.0)
 		art.add_child(river_mat)
 	else:
@@ -13081,9 +13081,9 @@ func sync_discard_river_inlay_pager_clearance(river_art: Control, owner_overlay:
 		maxf(1.0, (zone_rect.size.x - zone_rect.position.x) * size_basis.x),
 		maxf(1.0, (zone_rect.size.y - zone_rect.position.y) * size_basis.y)
 	)
-	var mat_left: float = -2.0 if (seat == 1 or seat == 3) else -4.0
-	var mat_top: float = -3.0 if seat == 2 else (-6.0 if seat == 0 else -7.0)
-	var mat_right: float = zone_px.x + (2.0 if (seat == 1 or seat == 3) else 4.0)
+	var mat_left: float = -6.0 if (seat == 1 or seat == 3) else -4.0
+	var mat_top: float = -3.0 if seat == 2 else (-6.0 if seat == 0 else (-3.0 if compact_river_mat else -8.0))
+	var mat_right: float = zone_px.x + (6.0 if (seat == 1 or seat == 3) else 4.0)
 	var mat_bottom: float = zone_px.y + ((-4.0 if compact_river_mat else -2.0) if seat == 2 else (0.0 if seat == 0 else 2.0))
 	var warm_wash := river_art.get_node_or_null("DiscardRiverWarmWash_%d" % seat) as Control
 	if warm_wash != null:
@@ -13427,11 +13427,19 @@ func draw_discards(parent: Control, render_context: Dictionary = {}) -> void:
 		var archive_reserved_start := int(archive_geometry.get("start", visible_capacity)) if discards.size() > raw_visible_capacity and not side_gutter else -1
 		var grid_inset_px: float = discard_grid_horizontal_inset_px(seat, zone_rect, columns, tile_size, visible_count, archive_reserved_start, size_basis)
 		var top_compact_lift_px: float = 3.0 if (seat == 2 and river_compact_readable) else 0.0
+		var side_top_inset_px: float = 0.0
+		if seat == 1 or seat == 3:
+			var side_zone_h_px: float = maxf(1.0, (zone_rect.size.y - zone_rect.position.y) * size_basis.y)
+			var side_grid_h_px: float = float(visible_rows) * tile_size.y + float(maxi(0, visible_rows - 1) * DISCARD_GRID_SEPARATION)
+			var side_pager_reserve_px: float = 48.0 if (side_gutter and discards.size() > raw_visible_capacity) else 0.0
+			var side_top_slack_px: float = maxf(0.0, side_zone_h_px - side_grid_h_px - side_pager_reserve_px)
+			side_top_inset_px = minf(7.0, floorf(side_top_slack_px * 0.5))
+		var grid_top_shift_px: float = side_top_inset_px - top_compact_lift_px
 		var grid_rect := Rect2(
-			Vector2(zone_rect.position.x + grid_inset_px / maxf(1.0, size_basis.x), zone_rect.position.y - top_compact_lift_px / maxf(1.0, size_basis.y)),
+			Vector2(zone_rect.position.x + grid_inset_px / maxf(1.0, size_basis.x), zone_rect.position.y + grid_top_shift_px / maxf(1.0, size_basis.y)),
 			Vector2(zone_rect.size.x, zone_rect.size.y - top_compact_lift_px / maxf(1.0, size_basis.y))
 		)
-		var grid_signature := discard_grid_render_signature(seat, discards, visible_start, visible_count, visible_capacity, tile_size, int(visible_rows), columns, latest_discard_seat, disconnected, latest_page_state, size_basis) + "|%d|%d" % [int(roundf(grid_inset_px)), int(roundf(top_compact_lift_px))]
+		var grid_signature := discard_grid_render_signature(seat, discards, visible_start, visible_count, visible_capacity, tile_size, int(visible_rows), columns, latest_discard_seat, disconnected, latest_page_state, size_basis) + "|%d|%d|%d" % [int(roundf(grid_inset_px)), int(roundf(top_compact_lift_px)), int(roundf(side_top_inset_px))]
 		var retained_grid := retained_battle_discard_grids.get(seat, null) as GridContainer
 		var reuse_grid := retained_grid != null and is_instance_valid(retained_grid) and not retained_grid.is_queued_for_deletion() and str(retained_grid.get_meta("discard_grid_render_signature", "")) == grid_signature
 		var grid: GridContainer
