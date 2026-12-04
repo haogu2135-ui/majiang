@@ -455,6 +455,9 @@ const GPT_ILLUSTRATION_ASSET_PATHS := {
 	"toggle_lacquer_off_gpt": "res://assets/illustrations/toggle_lacquer_off_gpt.png",
 	"brand_chop_seal_gpt": "res://assets/illustrations/brand_chop_seal_gpt.png",
 	"badge_cinnabar_dot_gpt": "res://assets/illustrations/badge_cinnabar_dot_gpt.png",
+	"focus_ring_gold_hd_gpt": "res://assets/illustrations/focus_ring_gold_hd_gpt.png",
+	"fx_blossom_petal_rgba_gpt": "res://assets/illustrations/fx_blossom_petal_rgba_gpt.png",
+	"fx_kong_gold_burst_rgba_gpt": "res://assets/illustrations/fx_kong_gold_burst_rgba_gpt.png",
 }
 # v1.0.159: 默认BGM改为《胡笳十八拍》，支持多个BGM切换
 const BGM_TRACKS := [
@@ -4274,9 +4277,11 @@ func set_button_focus_feedback_by_id(button_id: int, focused: bool) -> void:
 	if button == null or not is_instance_valid(button):
 		return
 	if not sync_guofeng_button_focus_visual(button, focused):
-		var focus_plate = button.get_node_or_null("ButtonFocusPlate") as CanvasItem
+		var focus_plate: CanvasItem = button.get_node_or_null("ButtonFocusPlate") as CanvasItem
 		if focus_plate != null:
-			focus_plate.modulate = Color(1.0, 0.82, 0.34, 0.82 if focused else 0.0)
+			# Quick-nav buttons render their focus ring via StyleBoxTexture; avoid double-painting a solid yellow wash behind them.
+			var suppress_plate_wash: bool = button.name.begins_with("MenuQuick") and button.get_theme_stylebox("focus") is StyleBoxTexture
+			focus_plate.modulate = Color(1.0, 0.82, 0.34, 0.0 if suppress_plate_wash else (0.82 if focused else 0.0))
 	# Text color remains a reliable focus signal even when the optional authored
 	# focus plate is unavailable or failed to import.
 	if bool(button.get_meta("menu_native_label_hidden", false)):
@@ -5078,8 +5083,8 @@ func menu_quick_dock_metrics() -> Dictionary:
 		}
 	if compact:
 		return {
-			"icon_left": -32.0,
-			"icon_right": -6.0,
+			"icon_left": -36.0,
+			"icon_right": -10.0,
 			"icon_top": -13.0,
 			"icon_bottom": 13.0,
 			"claim_left": -11.0,
@@ -5088,8 +5093,8 @@ func menu_quick_dock_metrics() -> Dictionary:
 			"claim_bottom": -4.0,
 			"claim_min_size": Vector2(13.0, 13.0),
 			"claim_font_size": 8,
-			"label_left": 0.0,
-			"label_right": 46.0,
+			"label_left": -4.0,
+			"label_right": 42.0,
 			"label_font_size": 16,
 		}
 	return {
@@ -5179,8 +5184,8 @@ func apply_wide_menu_scale(menu_root: Control) -> void:
 			footer_back.anchor_right = 0.812
 	var settings_btn: Button = menu_root.find_child("MenuSettingsButton", true, false) as Button
 	if settings_btn != null:
-		settings_btn.anchor_left = 0.860
-		settings_btn.anchor_right = 1.000
+		settings_btn.anchor_left = 0.856 if high_contrast_enabled else 0.860
+		settings_btn.anchor_right = 0.992 if high_contrast_enabled else 1.000
 		settings_btn.anchor_top = 0.210
 		settings_btn.anchor_bottom = 0.820
 		settings_btn.add_theme_font_size_override("font_size", accessibility_font_size(22))
@@ -6011,8 +6016,10 @@ func attach_guofeng_walnut_frame(panel: Control, frame_name: String, slice_scale
 	var margin := 44
 	if frame_tex == null:
 		frame_tex = optional_gpt_illustration_texture("settlement_frame_walnut_gold_gpt")
-		margin = 24
-		slice_scale = 1.0
+		if frame_tex != null:
+			var fallback_scale: float = clampf(336.0 / maxf(1.0, frame_tex.get_size().x), 0.125, 1.0)
+			margin = int(round(24.0 / fallback_scale))
+			slice_scale = fallback_scale
 	if frame_tex == null:
 		return null
 	var host := TextureRect.new()
@@ -6057,29 +6064,51 @@ func attach_guofeng_header_scroll_band(panel: Control, band_name: String, bottom
 	return band
 
 
-func attach_guofeng_card_rosewood_rim(target: Control, rim_name: String, margin: int = 16, alpha: float = 0.92) -> NinePatchRect:
+func attach_guofeng_scaled_nine_patch(
+	parent: Control,
+	node_name: String,
+	tex: Texture2D,
+	ref_width: float,
+	logical_margin: int,
+	tint: Color = Color.WHITE,
+	draw_center: bool = false,
+	behind_parent: bool = false
+) -> Control:
+	if parent == null or tex == null:
+		return null
+	var tex_size: Vector2 = tex.get_size()
+	var tex_scale: float = clampf(maxf(1.0, ref_width) / maxf(1.0, tex_size.x), 0.125, 1.0)
+	var max_safe_margin: int = maxi(1, int(floor(minf(tex_size.x, tex_size.y) * 0.45)))
+	var scaled_margin: int = mini(max_safe_margin, int(round(float(maxi(1, logical_margin)) / tex_scale)))
+	var host: TextureRect = parent.get_node_or_null(node_name) as TextureRect
+	if host == null:
+		host = TextureRect.new()
+		host.name = node_name
+		host.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		host.show_behind_parent = behind_parent
+		apply_rect(host, rect_full(0.0, 0.0, 1.0, 1.0))
+		parent.add_child(host)
+	else:
+		host.show_behind_parent = behind_parent
+	configure_guofeng_button_slice(host, true, scaled_margin, tex_scale, tex, false)
+	var edges: NinePatchRect = host.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
+	if edges != null:
+		edges.draw_center = draw_center
+		edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		edges.self_modulate = tint
+	return host
+
+
+func attach_guofeng_card_rosewood_rim(target: Control, rim_name: String, margin: int = 16, alpha: float = 0.92) -> Control:
 	if target == null or high_contrast_enabled:
 		return null
-	var existing := target.get_node_or_null(rim_name) as NinePatchRect
+	var existing: Control = target.get_node_or_null(rim_name) as Control
 	if existing != null:
 		return existing
-	var rim_tex := guofeng_card_frame_rosewood_gold_texture()
+	var rim_tex: Texture2D = guofeng_card_frame_rosewood_gold_texture()
 	if rim_tex == null:
 		return null
-	var rim := NinePatchRect.new()
-	rim.name = rim_name
-	rim.texture = rim_tex
-	rim.draw_center = false
-	rim.patch_margin_left = margin
-	rim.patch_margin_right = margin
-	rim.patch_margin_top = margin
-	rim.patch_margin_bottom = margin
-	rim.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	rim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	rim.self_modulate = Color(1.0, 1.0, 1.0, alpha)
-	apply_rect(rim, rect_full(0.0, 0.0, 1.0, 1.0))
-	target.add_child(rim)
-	return rim
+	return attach_guofeng_scaled_nine_patch(target, rim_name, rim_tex, 320.0, margin, Color(1.0, 1.0, 1.0, alpha), false, false)
 
 
 func add_guofeng_header_divider(parent: Control, divider_name: String, rect: Rect2, alpha: float = 0.86) -> TextureRect:

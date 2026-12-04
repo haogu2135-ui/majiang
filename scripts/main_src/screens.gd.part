@@ -1186,12 +1186,12 @@ func _show_menu_impl() -> void:
 				q_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		var daily_dot := quick_rail.find_child("MenuQuickDailyClaimDot", true, false) as Control
 		if daily_dot != null:
-			var compact_dot := content_size.y <= 560.0 or content_size.x <= 960.0
-			var dot_sz: float = 12.0 if compact_dot else (16.0 if wide_menu else 13.0)
+			var compact_dot: bool = content_size.y <= 560.0 or content_size.x <= 960.0
+			var dot_sz: float = 9.0 if compact_dot else (16.0 if wide_menu else 13.0)
 			daily_dot.custom_minimum_size = Vector2(dot_sz, dot_sz)
 			apply_rect(daily_dot, rect_full(1.0, 0.0, 1.0, 0.0))
-			var dot_inset_x: float = 12.0 if compact_dot else (17.0 if wide_menu else 15.0)
-			var dot_inset_y: float = 10.0 if compact_dot else (13.0 if wide_menu else 12.0)
+			var dot_inset_x: float = 4.0 if compact_dot else (17.0 if wide_menu else 15.0)
+			var dot_inset_y: float = 4.0 if compact_dot else (13.0 if wide_menu else 12.0)
 			daily_dot.offset_left = -(dot_inset_x + dot_sz)
 			daily_dot.offset_right = -dot_inset_x
 			daily_dot.offset_top = dot_inset_y
@@ -1249,8 +1249,8 @@ func _show_menu_impl() -> void:
 	footer_back.visible = true
 
 	var compact_large_footer: bool = large_text_enabled and content_size.x <= 1100.0
-	var version_left := 0.010 if compact_large_footer else 0.016
-	var version_right := 0.178 if compact_large_footer else 0.194
+	var version_left: float = 0.008 if compact_large_footer else 0.016
+	var version_right: float = 0.166 if compact_large_footer else 0.194
 	var _version_chip = make_menu_footer_status_chip(footer, "version", "MenuVersionBadge", "版本 v%s" % app_version_short(), rect_full(version_left, 0.185, version_right, 0.830), Color(0.58, 0.54, 0.42), Color(0.10, 0.15, 0.12))
 	set_ui_full_text(_version_chip, "当前版本：" + app_version(), "应用版本")
 	mark_ui_optimization(_version_chip, "F-455")
@@ -1258,8 +1258,8 @@ func _show_menu_impl() -> void:
 	# 货币显示 - 使用国风配色
 	var coins_text = "铜钱 %d" % int(currency.get("coins", 0))
 	var gems_text = "玉符 %d" % int(currency.get("gems", 0))
-	var currency_left := 0.186 if compact_large_footer else 0.206
-	var currency_right := 0.436 if compact_large_footer else 0.456
+	var currency_left: float = 0.172 if compact_large_footer else 0.206
+	var currency_right: float = 0.442 if compact_large_footer else 0.456
 	var currency_chip = make_menu_footer_status_chip(footer, "currency", "MenuCurrencyBadge", "%s  %s" % [coins_text, gems_text], rect_full(currency_left, 0.185, currency_right, 0.830), Color(0.82, 0.62, 0.28), Color(0.10, 0.15, 0.12))
 	set_ui_full_text(currency_chip, "铜钱：%d；玉符：%d" % [int(currency.get("coins", 0)), int(currency.get("gems", 0))], "当前货币")
 	currency_chip.set_meta("currency_coins", int(currency.get("coins", 0)))
@@ -1272,7 +1272,9 @@ func _show_menu_impl() -> void:
 	var rank_name = get_rank_name()
 	var rank_full_text := "%s  积分 %d" % [rank_name, int(season_data.get("points", 0))]
 	var rank_display_text := "%s · %d分" % [rank_name, int(season_data.get("points", 0))] if content_size.x <= 1280.0 else rank_full_text
-	var rank_chip = make_menu_footer_status_chip(footer, "rank", "MenuRankBadge", rank_display_text, rect_full(0.444 if compact_large_footer else 0.468, 0.185, 0.584 if compact_large_footer else 0.634, 0.830), Color(0.46, 0.66, 0.54), Color(0.10, 0.15, 0.12))
+	var rank_left: float = 0.452 if compact_large_footer else 0.468
+	var rank_right: float = 0.590 if compact_large_footer else 0.634
+	var rank_chip = make_menu_footer_status_chip(footer, "rank", "MenuRankBadge", rank_display_text, rect_full(rank_left, 0.185, rank_right, 0.830), Color(0.46, 0.66, 0.54), Color(0.10, 0.15, 0.12))
 	rank_chip.tooltip_text = "完整段位状态：" + rank_full_text
 	rank_chip.set_meta("full_status_text", rank_full_text)
 	var rank_label := rank_chip.get_meta("label_control", null) as Label
@@ -1280,7 +1282,7 @@ func _show_menu_impl() -> void:
 		rank_label.tooltip_text = rank_chip.tooltip_text
 		rank_label.set_meta("ui_full_text", rank_full_text)
 		rank_label.set_meta("rank_name_visible", true)
-		var rank_avail_w: float = maxf(88.0, content_size.x * menu_footer_span * ((0.584 - 0.444) if compact_large_footer else (0.634 - 0.468)) * 0.882)
+		var rank_avail_w: float = maxf(88.0, content_size.x * menu_footer_span * (rank_right - rank_left) * 0.882)
 		fit_label_font_size(rank_label, rank_avail_w, accessibility_font_size(16 if wide_menu else 14), 13)
 	mark_ui_optimization(rank_chip, "F-457")
 	mark_ui_optimization(rank_chip, "F-224")
@@ -1297,12 +1299,14 @@ func _show_menu_impl() -> void:
 		stats_display_text = "暂无对局"
 	elif content_size.x <= 960.0:
 		stats_display_text = "对局%d · 胜率%d%%" % [int(game_stats.get("games_played", 0)), int(float(game_stats.get("win_rate", 0.0)) * 100.0)]
-	var stats_chip = make_menu_footer_status_chip(footer, "stats", "MenuStatsBadge", stats_display_text, rect_full(0.594 if compact_large_footer else 0.646, 0.185, 0.802 if compact_large_footer else 0.806, 0.830), Color(0.42, 0.72, 0.66), Color(0.10, 0.15, 0.12))
+	var stats_left: float = 0.598 if compact_large_footer else 0.646
+	var stats_right: float = 0.806
+	var stats_chip = make_menu_footer_status_chip(footer, "stats", "MenuStatsBadge", stats_display_text, rect_full(stats_left, 0.185, stats_right, 0.830), Color(0.42, 0.72, 0.66), Color(0.10, 0.15, 0.12))
 	stats_chip.tooltip_text = "统计详情：" + stats_text
 	stats_chip.set_meta("full_status_text", stats_text)
 	var stats_label := stats_chip.get_meta("label_control", null) as Label
 	if stats_label != null:
-		var stats_avail_w: float = maxf(96.0, content_size.x * menu_footer_span * ((0.802 - 0.594) if compact_large_footer else (0.806 - 0.646)) * 0.90)
+		var stats_avail_w: float = maxf(96.0, content_size.x * menu_footer_span * (stats_right - stats_left) * 0.90)
 		fit_label_font_size(stats_label, stats_avail_w, accessibility_font_size(16 if wide_menu else 14), 13)
 		stats_label.tooltip_text = stats_chip.tooltip_text
 		set_ui_full_text(stats_label, stats_text, "菜单统计摘要")
@@ -1319,8 +1323,8 @@ func _show_menu_impl() -> void:
 		if footer_div_tex != null:
 			var div_xs: Array[float] = [
 				(version_right + currency_left) * 0.5 if compact_large_footer else 0.200,
-				(currency_right + (0.444 if compact_large_footer else 0.468)) * 0.5 if compact_large_footer else 0.462,
-				(0.584 + 0.594) * 0.5 if compact_large_footer else 0.640,
+				(currency_right + rank_left) * 0.5 if compact_large_footer else 0.462,
+				(rank_right + stats_left) * 0.5 if compact_large_footer else 0.640,
 			]
 			for d_idx in range(div_xs.size()):
 				var fdiv := TextureRect.new()
@@ -1351,8 +1355,17 @@ func _show_menu_impl() -> void:
 	var settings_face := settings.get_node_or_null("GptButtonFacePlate") as TextureRect
 	if settings_face != null:
 		if high_contrast_enabled:
-			settings_face.texture = optional_gpt_illustration_texture("button_face_jiangnan_gpt")
-			settings_face.self_modulate = Color.WHITE
+			# apply_guofeng_button_face already configured 9-sliced AuthoredBitmapEdges;
+			# keep settings_face.texture cleared so the un-sliced plate does not double-paint behind corners.
+			var hc_edges := settings_face.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
+			if hc_edges != null and hc_edges.visible:
+				settings_face.texture = null
+				settings_face.self_modulate = Color.WHITE
+				hc_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+				hc_edges.self_modulate = Color.WHITE
+			else:
+				settings_face.texture = optional_gpt_illustration_texture("button_face_jiangnan_gpt")
+				settings_face.self_modulate = Color.WHITE
 		else:
 			var settings_jade_tex := guofeng_overall_featured_card_jade_texture()
 			if settings_jade_tex == null:
@@ -1372,7 +1385,7 @@ func _show_menu_impl() -> void:
 	settings.add_theme_color_override("font_hover_color", Color(1.0, 0.97, 0.86, 1.0) if settings_use_jade_lacquer else settings_text_col)
 	settings.add_theme_color_override("font_hover_focus_color", Color(1.0, 0.97, 0.86, 1.0) if settings_use_jade_lacquer else settings_text_col)
 	settings.add_theme_color_override("font_pressed_color", Color(0.94, 0.88, 0.70, 1.0) if settings_use_jade_lacquer else settings_text_col)
-	settings.add_theme_font_size_override("font_size", accessibility_font_size(18 if wide_menu else 15))
+	settings.add_theme_font_size_override("font_size", accessibility_font_size(18 if (wide_menu or high_contrast_enabled) else 15))
 	set_ui_full_text(settings, "打开设置、音频和辅助选项", "菜单设置")
 	mark_ui_optimization(settings, "F-459")
 	footer.add_child(settings)
@@ -1426,20 +1439,24 @@ func _show_menu_impl() -> void:
 	if currency_label != null and (coin_tex != null or jade_tex != null):
 		var actual_cur_span: float = maxf(0.10, currency_chip.anchor_right - currency_chip.anchor_left)
 		var cur_chip_w: float = maxf(100.0, content_size.x * menu_footer_span * actual_cur_span)
+		var cur_row_avail_w: float = maxf(92.0, cur_chip_w * 0.96 - 4.0)
 		var cur_font: Font = currency_label.get_theme_font("font")
 		var cur_font_sz: int = currency_label.get_theme_font_size("font_size")
 		var cur_color: Color = currency_label.get_theme_color("font_color")
-		var item_gap := 12 if (content_size.x >= 1100.0 and not large_text_enabled) else 7
-		var icon_text_gap := 4
+		var item_gap: int = 12 if (content_size.x >= 1100.0 and not large_text_enabled) else 6
+		var icon_text_gap: int = 4 if (content_size.x >= 1100.0 or not large_text_enabled) else 3
+		var spacer_w: float = float(maxi(4, item_gap - icon_text_gap))
+		var child_count: int = 3 + (1 if coin_tex != null else 0) + (1 if jade_tex != null else 0)
+		var sep_total_w: float = float(maxi(0, child_count - 1)) * float(icon_text_gap)
+		var icons_total_w: float = (cur_icon_px if coin_tex != null else 0.0) + (cur_icon_px + 2.0 if jade_tex != null else 0.0)
 		var coins_w: float = cur_font.get_string_size(coins_text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, cur_font_sz).x if cur_font != null else 64.0
 		var gems_w: float = cur_font.get_string_size(gems_text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, cur_font_sz).x if cur_font != null else 56.0
-		var icons_total_w: float = (cur_icon_px + float(icon_text_gap) if coin_tex != null else 0.0) + (cur_icon_px + float(icon_text_gap) if jade_tex != null else 0.0)
-		var needed_w: float = icons_total_w + coins_w + gems_w + float(item_gap) + 8.0
-		while cur_font_sz > 11 and needed_w > cur_chip_w and cur_font != null:
+		var needed_w: float = icons_total_w + ceilf(coins_w) + 4.0 + ceilf(gems_w) + 4.0 + spacer_w + sep_total_w
+		while cur_font_sz > 11 and needed_w > cur_row_avail_w and cur_font != null:
 			cur_font_sz -= 1
 			coins_w = cur_font.get_string_size(coins_text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, cur_font_sz).x
 			gems_w = cur_font.get_string_size(gems_text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, cur_font_sz).x
-			needed_w = icons_total_w + coins_w + gems_w + float(item_gap) + 8.0
+			needed_w = icons_total_w + ceilf(coins_w) + 4.0 + ceilf(gems_w) + 4.0 + spacer_w + sep_total_w
 		currency_chip.clip_contents = true
 		var currency_row := HBoxContainer.new()
 		currency_row.name = "MenuCurrencyRow"
@@ -1463,7 +1480,7 @@ func _show_menu_impl() -> void:
 		currency_label.text = coins_text
 		currency_label.add_theme_font_size_override("font_size", cur_font_sz)
 		currency_label.add_theme_color_override("font_color", cur_color)
-		currency_label.custom_minimum_size = Vector2(ceilf(coins_w) + 2.0, 0.0)
+		currency_label.custom_minimum_size = Vector2(ceilf(coins_w) + 4.0, 0.0)
 		currency_label.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		currency_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		currency_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -1471,7 +1488,7 @@ func _show_menu_impl() -> void:
 		var cur_spacer := Control.new()
 		cur_spacer.name = "MenuCurrencyPairSpacer"
 		cur_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		cur_spacer.custom_minimum_size = Vector2(float(maxi(4, item_gap - icon_text_gap)), 1.0)
+		cur_spacer.custom_minimum_size = Vector2(spacer_w, 1.0)
 		currency_row.add_child(cur_spacer)
 		if jade_tex != null:
 			var jade_glyph := TextureRect.new()
@@ -1492,7 +1509,7 @@ func _show_menu_impl() -> void:
 		jade_label.add_theme_constant_override("outline_size", 0)
 		jade_label.add_theme_constant_override("shadow_offset_x", 0)
 		jade_label.add_theme_constant_override("shadow_offset_y", 0)
-		jade_label.custom_minimum_size = Vector2(ceilf(gems_w) + 2.0, 0.0)
+		jade_label.custom_minimum_size = Vector2(ceilf(gems_w) + 4.0, 0.0)
 		jade_label.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		jade_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		jade_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -5081,7 +5098,7 @@ func _show_shop_screen_impl() -> void:
 	)
 	back.name = "ShopBackButton"
 	back.custom_minimum_size = Vector2(100, 44)
-	back.add_theme_font_size_override("font_size", commercial_ui_font_size(15, 3))
+	back.add_theme_font_size_override("font_size", accessibility_font_size(commercial_ui_font_size(15, 3)))
 	set_ui_full_text(back, "返回主菜单 · Esc关闭宝阁", "返回主菜单")
 	back.set_meta("ui_navigation_role", "page_back")
 	style_guofeng_secondary_action(back)
@@ -5231,7 +5248,7 @@ func _show_shop_screen_impl() -> void:
 	# Keep both display rows fully visible in the authored cabinet viewport.  The
 	# corrected panel measurement increases the available pixel budget; without a
 	# cap the wide cards can grow past the two-row catalogue window.
-	var shop_row_max_height := (272.0 if shop_viewport_size.x >= 1600.0 else 190.0) if shop_wide_layout else (100.0 if shop_viewport_size.x >= 1200.0 else 120.0)
+	var shop_row_max_height: float = (272.0 if shop_viewport_size.x >= 1600.0 else 190.0) if shop_wide_layout else (150.0 if shop_viewport_size.x >= 1600.0 else (100.0 if shop_viewport_size.x >= 1200.0 else 120.0))
 	var shop_row_height := clampf(floorf((shop_scroll_pixels - shop_row_gap * float(shop_visual_rows - 1)) / float(shop_visual_rows)), 68.0, shop_row_max_height)
 	# Display faces have a taller ascender than body text. Size the space
 	# between the title and description from the actual font in large mode.
@@ -5251,10 +5268,14 @@ func _show_shop_screen_impl() -> void:
 	# When a single-column catalogue overflows the viewport (e.g. 960x540 large_contrast),
 	# snap ShopItemsScroll cleanly to an integer number of complete rows so the next row is
 	# never bisected horizontally at the bottom edge.
+	var shop_rows_snapped: bool = false
+	var shop_rows_overflow: bool = false
 	if not shop_wide_layout:
 		var shop_total_h: float = float(shop_visual_rows) * shop_row_height + float(maxi(0, shop_visual_rows - 1)) * shop_row_gap
 		var shop_scroll_avail_h: float = float(shop_panel_size.y) * (scroll.anchor_bottom - scroll.anchor_top)
-		if shop_total_h > shop_scroll_avail_h + 1.0 and float(shop_panel_size.y) > 1.0:
+		shop_rows_overflow = shop_total_h > shop_scroll_avail_h + 1.0
+		if shop_rows_overflow and float(shop_panel_size.y) > 1.0:
+			shop_rows_snapped = true
 			var complete_rows: int = clampi(int(floor((shop_scroll_avail_h + shop_row_gap) / maxf(1.0, shop_row_height + shop_row_gap))), 1, shop_visual_rows)
 			var snapped_scroll_h: float = float(complete_rows) * shop_row_height + float(maxi(0, complete_rows - 1)) * shop_row_gap + 2.0
 			var snapped_bottom: float = minf(scroll.anchor_bottom, scroll.anchor_top + snapped_scroll_h / float(shop_panel_size.y))
@@ -5267,6 +5288,23 @@ func _show_shop_screen_impl() -> void:
 			apply_rect(shop_scroll_position, rect_full(0.750, snapped_bottom, shop_scroll_right, snapped_bottom))
 			shop_scroll_position.offset_top = 8.0
 			shop_scroll_position.offset_bottom = 8.0 + shop_scroll_position.get_combined_minimum_size().y
+	var shop_single_col_id_left: float = 0.268 if shop_viewport_size.x >= 1600.0 else 0.255
+	if not shop_wide_layout:
+		var probe_heading_font: Font = ui_heading_font()
+		var est_row_w_shared: float = maxf(480.0, shop_panel_size.x * (shop_scroll_right - 0.04))
+		var title_px_budget: float = maxf(120.0, shop_panel_size.x * 0.270)
+		var title_pref_sz: int = accessibility_font_size(commercial_ui_font_size(20, 3))
+		var title_min_sz: int = accessibility_font_size(16)
+		var max_title_px: float = 84.0
+		for probe_id in shop_item_ids_shared():
+			var probe_name: String = str(ITEM_TYPES[probe_id].get("name", probe_id))
+			var probe_sz: int = title_pref_sz
+			if probe_heading_font != null:
+				while probe_sz > title_min_sz and probe_heading_font.get_string_size(probe_name, HORIZONTAL_ALIGNMENT_LEFT, -1.0, probe_sz).x > title_px_budget:
+					probe_sz -= 1
+				max_title_px = maxf(max_title_px, probe_heading_font.get_string_size(probe_name, HORIZONTAL_ALIGNMENT_LEFT, -1.0, probe_sz).x)
+		var id_gap_px: float = 24.0 if shop_viewport_size.x >= 1600.0 else 16.0
+		shop_single_col_id_left = clampf(0.164 + (max_title_px + id_gap_px) / est_row_w_shared, shop_single_col_id_left, 0.455)
 
 	for item_id in shop_item_ids_shared():
 		var item_info = ITEM_TYPES[item_id]
@@ -5364,13 +5402,13 @@ func _show_shop_screen_impl() -> void:
 			apply_rect(identity_label, rect_full(0.365, 0.275, 0.625, 0.405))
 			identity_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		else:
-			var name_font := name_label.get_theme_font("font")
-			var name_measured_px := name_font.get_string_size(name_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, name_label.get_theme_font_size("font_size")).x if name_font != null else 84.0
-			var est_row_w := maxf(480.0, shop_panel_size.x * 0.855)
-			var inline_id_left := clampf(0.164 + (name_measured_px + 10.0) / est_row_w, 0.255, 0.455)
+			var name_font: Font = name_label.get_theme_font("font")
+			var name_measured_px: float = name_font.get_string_size(name_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, name_label.get_theme_font_size("font_size")).x if name_font != null else 84.0
+			var est_row_w: float = maxf(480.0, shop_panel_size.x * (shop_scroll_right - 0.04))
+			var inline_id_left: float = maxf(shop_single_col_id_left, clampf(0.164 + (name_measured_px + (24.0 if shop_viewport_size.x >= 1600.0 else 16.0)) / est_row_w, 0.255, 0.455))
 			if inline_id_left - 0.005 >= 0.164 + (name_measured_px + 4.0) / est_row_w:
 				name_label.anchor_right = minf(0.450, inline_id_left - 0.004)
-			apply_rect(identity_label, rect_full(inline_id_left, 0.105, minf(0.605, inline_id_left + 0.140), 0.465))
+			apply_rect(identity_label, rect_full(inline_id_left, 0.105, minf(0.605, inline_id_left + 0.145), 0.465))
 			identity_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 			identity_label.add_theme_color_override("font_color", Color(0.22, 0.34, 0.28))
 			identity_label.set_meta("preserve_semantic_color", true)
@@ -5616,9 +5654,10 @@ func _show_shop_screen_impl() -> void:
 	if not shop_wide_layout:
 		var shop_bottom_spacer := Control.new()
 		shop_bottom_spacer.name = "ShopItemsBottomSpacer"
-		var spacer_height := maxf(32.0, shop_viewport_size.y * 0.090) if large_text_enabled else 0.0
+		var need_bottom_spacer: bool = large_text_enabled and shop_rows_overflow
+		var spacer_height: float = maxf(32.0, shop_viewport_size.y * 0.090) if need_bottom_spacer else 0.0
 		shop_bottom_spacer.custom_minimum_size = Vector2(0.0, spacer_height)
-		shop_bottom_spacer.visible = large_text_enabled
+		shop_bottom_spacer.visible = need_bottom_spacer
 		shop_bottom_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		shop_bottom_spacer.set_meta("shop_footer_reserved_px", spacer_height)
 		shop_bottom_spacer.set_meta("shop_footer_gap_px", 8.0)
@@ -5636,8 +5675,9 @@ func _show_shop_screen_impl() -> void:
 		var shop_end_marker := make_label(panel, "已展示全部商品", 11, Color(0.76, 0.84, 0.74), true)
 		shop_end_marker.name = "ShopItemsEndMarker"
 		apply_rect(shop_end_marker, rect_full(0.040, scroll.anchor_bottom, 0.620, scroll.anchor_bottom))
-		shop_end_marker.offset_top = 4.0
-		shop_end_marker.offset_bottom = 4.0 + shop_end_marker.get_combined_minimum_size().y
+		var shop_end_top_offset: float = 8.0 if shop_rows_snapped else 4.0
+		shop_end_marker.offset_top = shop_end_top_offset
+		shop_end_marker.offset_bottom = shop_end_top_offset + shop_end_marker.get_combined_minimum_size().y
 		shop_end_marker.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		shop_end_marker.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		set_ui_full_text(shop_end_marker, "商品列表已到末尾 · 共%d项" % ITEM_TYPES.size(), "商品列表结束位置")

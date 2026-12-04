@@ -1063,13 +1063,14 @@ func retain_battle_center_for_render() -> void:
 	center.set_meta("retained_for_battle_render", true)
 
 func battle_atmosphere_identity_signature() -> String:
-	return "%s|%s|%s|%s|%d|%d" % [
+	return "%s|%s|%s|%s|%d|%d|%d" % [
 		mode,
 		str(effective_viewport_size()),
 		str(safe_area_margins),
 		"fx" if fx_enabled_effective() else "quiet",
 		graphics_quality,
 		1 if ui_motion_enabled() else 0,
+		1 if high_contrast_enabled else 0,
 	]
 
 func retain_battle_atmosphere_for_render() -> void:
@@ -1749,8 +1750,8 @@ func _start_offline_impl() -> void:
 		render_game()
 	# 启动环境氛围动画
 	start_ambient_animation("default")
-	# Add floating ambient spirits to table scene
-	if fx_enabled_effective() and DisplayServer.get_name().to_lower() != "headless" and ui_enhancements != null and is_instance_valid(ui_enhancements) and ambient_layer != null and is_instance_valid(ambient_layer):
+	# Add floating ambient spirits to table scene (skipped in high contrast for maximum clarity)
+	if fx_enabled_effective() and not high_contrast_enabled and DisplayServer.get_name().to_lower() != "headless" and ui_enhancements != null and is_instance_valid(ui_enhancements) and ambient_layer != null and is_instance_valid(ambient_layer):
 		ui_enhancements.create_floating_spirit(ambient_layer, ambient_layer.get_rect() if ambient_layer.get_rect().size.x > 0 else Rect2(Vector2.ZERO, get_viewport().size), 4)
 	if offline_progress_loaded_state and offline_phase == "await_discard" and (current_seat != 0 or offline_turn_needs_draw):
 		schedule_ai_until_human()
