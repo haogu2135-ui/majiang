@@ -4789,13 +4789,19 @@ func _show_shop_screen_impl() -> void:
 		shop_gutter_plate.name = "ShopScrollGutterTrack"
 		shop_using_bronze_track = apply_guofeng_scrollbar_track_plate(shop_gutter_plate, Color(1.0, 1.0, 1.0, 0.94), false)
 	var shop_chevron_color: Color = Color(0.94, 0.82, 0.48, 0.92) if shop_using_bronze_track else Color(0.18, 0.28, 0.22, 0.85)
-	var shop_scroll_up := add_lucide_icon(shop_scroll_gutter, "chevron-up", rect_full(0.06, 0.005, 0.94, 0.048), shop_chevron_color)
+	var shop_scroll_up := add_lucide_icon(panel, "chevron-up", rect_full(0.942, 0.138, 0.956, 0.138), shop_chevron_color)
 	if shop_scroll_up != null:
 		shop_scroll_up.name = "ShopItemsScrollUpIcon"
-	var shop_scroll_down := add_lucide_icon(shop_scroll_gutter, "chevron-down", rect_full(0.06, 0.952, 0.94, 0.995), shop_chevron_color)
+		shop_scroll_up.offset_top = 2.0
+		shop_scroll_up.offset_bottom = 14.0
+		shop_scroll_up.z_index = 2
+	var shop_scroll_down := add_lucide_icon(panel, "chevron-down", rect_full(0.942, shop_scroll_bottom - 0.007, 0.956, shop_scroll_bottom - 0.007), shop_chevron_color)
 	if shop_scroll_down != null:
 		shop_scroll_down.name = "ShopItemsScrollDownIcon"
-	var shop_scroll_thumb := make_layout_host(rect_full(0.220, 0.055, 0.780, 0.900))
+		shop_scroll_down.offset_top = -14.0
+		shop_scroll_down.offset_bottom = -2.0
+		shop_scroll_down.z_index = 2
+	var shop_scroll_thumb := make_layout_host(rect_full(0.220, 0.050, 0.780, 0.900))
 	shop_scroll_thumb.name = "ShopItemsScrollThumb"
 	shop_scroll_thumb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	shop_scroll_gutter.add_child(shop_scroll_thumb)
@@ -4913,6 +4919,9 @@ func _show_shop_screen_impl() -> void:
 			var snapped_bottom: float = minf(scroll.anchor_bottom, scroll.anchor_top + snapped_scroll_h / float(shop_panel_size.y))
 			scroll.anchor_bottom = snapped_bottom
 			shop_scroll_gutter.anchor_bottom = snapped_bottom - 0.007
+			if shop_scroll_down != null:
+				shop_scroll_down.anchor_top = snapped_bottom - 0.007
+				shop_scroll_down.anchor_bottom = snapped_bottom - 0.007
 			shop_scroll_hit_target.anchor_bottom = snapped_bottom
 			apply_rect(shop_scroll_position, rect_full(0.750, snapped_bottom, 0.930, snapped_bottom))
 			shop_scroll_position.offset_top = 8.0
@@ -5456,6 +5465,14 @@ func sync_shop_scroll_thumb(content_scroll: ScrollContainer, thumb: Control) -> 
 	var max_value := maxf(page, scrollbar.max_value)
 	var scroll_range := maxf(0.0, scrollbar.max_value - page)
 	gutter.visible = scroll_range > 0.5
+	var shop_panel_parent := content_scroll.get_parent()
+	if shop_panel_parent != null:
+		var up_cue := shop_panel_parent.get_node_or_null("ShopItemsScrollUpIcon") as CanvasItem
+		if up_cue != null:
+			up_cue.visible = gutter.visible
+		var down_cue := shop_panel_parent.get_node_or_null("ShopItemsScrollDownIcon") as CanvasItem
+		if down_cue != null:
+			down_cue.visible = gutter.visible
 	var scroll_hit := content_scroll.get_parent().find_child("ShopItemsScrollHitTarget", true, false) as Control
 	if scroll_hit != null:
 		var hit_visibility_changed := scroll_hit.visible != (scroll_range > 0.5)
@@ -11399,15 +11416,12 @@ func show_toast(text: String, duration_msec: int = TOAST_DEFAULT_DURATION_MSEC, 
 	var tw := create_tween()
 	toast_tween = tw
 	toast_bg.modulate = Color.WHITE
-	var toast_animate_slide: bool = not reduce_motion_enabled and not bool(toast_bg.get_meta("shop_inline_feedback", false))
-	var toast_rest_y: float = toast_bg.position.y
-	if toast_animate_slide:
-		var slide_dur := float(TOAST_SLIDE_DURATION_MSEC) / 1000.0
-		tw.tween_property(toast_bg, "modulate:a", 1.0, slide_dur).from(0.0).set_ease(Tween.EASE_OUT)
-		if DisplayServer.get_name().to_lower() != "headless" and toast_bg.visible:
-			tw.parallel().tween_property(toast_bg, "position:y", toast_rest_y, slide_dur).from(toast_rest_y - 8.0).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	var toast_animate_fade: bool = not reduce_motion_enabled and not bool(toast_bg.get_meta("shop_inline_feedback", false))
+	if toast_animate_fade:
+		var fade_dur := float(TOAST_SLIDE_DURATION_MSEC) / 1000.0
+		tw.tween_property(toast_bg, "modulate:a", 1.0, fade_dur).from(0.0).set_ease(Tween.EASE_OUT)
 	tw.tween_interval(stay_dur)
-	if toast_animate_slide:
+	if toast_animate_fade:
 		tw.tween_property(toast_bg, "modulate:a", 0.0, 0.28)
 	tw.tween_callback(Callable(self, "cleanup_toast_by_id").bind(toast_bg.get_instance_id(), toast_container.get_instance_id()))
 	if not toast_bg.visible:
