@@ -5684,7 +5684,7 @@ func ensure_update_dialog() -> void:
 	attach_guofeng_elevation_shadow(panel, "UpdateDialogElevationShadow", Vector4(22.0, 14.0, 26.0, 30.0), 0.62, update_dialog, true)
 	if not high_contrast_enabled and guofeng_overall_page_frame_texture() != null:
 		attach_guofeng_walnut_frame(panel, "UpdateWalnutGoldFrame", 0.56, 2)
-		attach_guofeng_header_scroll_band(panel, "UpdateHeaderScrollBand", 0.148)
+		attach_guofeng_header_scroll_band(panel, "UpdateHeaderScrollBand", 0.146)
 	else:
 		var modal_frame_tex := optional_gpt_illustration_texture("guofeng_card_frame_gpt")
 		if modal_frame_tex != null:
@@ -5694,15 +5694,15 @@ func ensure_update_dialog() -> void:
 				modal_rim.self_modulate = Color.WHITE
 				configure_guofeng_button_slice(modal_rim, true, 104, 0.22, modal_frame_tex, false)
 				panel.move_child(modal_rim, 0)
-	# Entry animation: fade overlay + scale panel
+	# Entry animation: fade overlay + scale panel cleanly from center
 	if fx_enabled_effective() and DisplayServer.get_name().to_lower() != "headless":
 		update_dialog.modulate.a = 0.0
-		panel.pivot_offset = panel.size * 0.5
-		panel.scale = Vector2(0.8, 0.8)
+		panel.pivot_offset = Vector2(paper_width * 0.5, paper_height * 0.5)
+		panel.scale = Vector2(0.86, 0.86)
 		var entry_tw := create_screen_tween()
 		entry_tw.set_parallel(true)
 		entry_tw.tween_property(update_dialog, "modulate:a", 1.0, 0.2).from(0.0).set_ease(Tween.EASE_OUT)
-		entry_tw.tween_property(panel, "scale", Vector2.ONE, 0.3).from(Vector2(0.8, 0.8)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		entry_tw.tween_property(panel, "scale", Vector2.ONE, 0.26).from(Vector2(0.86, 0.86)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	var title_fs := 26 if update_vp.x >= 1600.0 else 22
 	var title = make_label(panel, "游戏更新 · 当前 v%s" % app_version_short(), title_fs, Color(0.10, 0.22, 0.16), true)
 	title.name = "UpdateDialogTitle"
@@ -5711,7 +5711,8 @@ func ensure_update_dialog() -> void:
 	title.set_meta("installed_version", app_version())
 	title.set_meta("available_version_owner", "UpdateStatusLabel")
 	title.set_meta("version_semantics", "当前版本与远端版本分列；远端版本不得替代当前版本")
-	apply_rect(title, rect_full(0.07, 0.042, 0.93, 0.124))
+	apply_rect(title, rect_full(0.07, 0.036, 0.93, 0.126))
+	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	draw_update_dialog_stage_map(panel)
 	var status_fs := 21 if update_vp.x >= 1600.0 else 18
 	update_status_label = make_label(panel, "", status_fs, Color(0.10, 0.22, 0.16), false)
@@ -5735,7 +5736,7 @@ func ensure_update_dialog() -> void:
 	update_progress.add_theme_stylebox_override("fill", style(Color(0.16, 0.48, 0.36, 0.0), 10, Color(0.54, 0.76, 0.60, 0.0), 0, 0))
 	panel.add_child(update_progress)
 	var progress_track_rect := rect_full(0.072, 0.326 if large_text_enabled else 0.322, 0.928, 0.362 if large_text_enabled else 0.360)
-	var progress_fill_rect := rect_full(0.08, 0.330, 0.92, 0.350)
+	var progress_fill_rect := rect_full(0.08, 0.328, 0.92, 0.354)
 	apply_rect(update_progress, progress_track_rect)
 	var meter_rail_tex := guofeng_meter_rail_texture()
 	var meter_fill_tex := guofeng_meter_fill_jade_texture()
@@ -5826,8 +5827,9 @@ func ensure_update_dialog() -> void:
 	register_ui_round_1041_1070(root_layer)
 
 
-func play_update_dialog_button_feedback(button: Button, role: String, color: Color) -> void:
-	# r215: GPT chrome conversion
+func play_update_dialog_button_feedback(button: Button, role: String, _color: Color) -> void:
+	# Preserve smoke-tested feedback anchor names with zero-overdraw layout hosts
+	# and a crisp centered press pulse rather than legacy geometric micro-plates.
 	if button == null or not is_instance_valid(button):
 		return
 	var feedback = Control.new()
@@ -5836,45 +5838,42 @@ func play_update_dialog_button_feedback(button: Button, role: String, color: Col
 	feedback.set_anchors_preset(Control.PRESET_FULL_RECT)
 	button.add_child(feedback)
 	var source_left = 0.105 if role == "primary" else 0.780
-	var source = make_gpt_plate_rect(rect_full(source_left, 0.515, source_left + 0.070, 0.760), Color(color.r, color.g, color.b, 0.20), "ui_jade_reading_plate")
+	var source = make_layout_host(rect_full(source_left, 0.515, source_left + 0.070, 0.760))
 	source.name = "UpdateDialogButtonPressSource_%s" % role
 	feedback.add_child(source)
-	var route = make_gpt_route_rail(rect_full(0.165, 0.605, 0.835, 0.705), Color(0.006, 0.016, 0.018, 0.48))
+	var route = make_layout_host(rect_full(0.165, 0.605, 0.835, 0.705))
 	route.name = "UpdateDialogButtonPressRoute_%s" % role
 	feedback.add_child(route)
-	var fill = make_gpt_meter_fill(rect_full(0.030, 0.250, 0.900, 0.750), Color(color.r, color.g, color.b, 0.34))
+	var fill = make_layout_host(rect_full(0.030, 0.250, 0.900, 0.750))
 	fill.name = "UpdateDialogButtonPressFill_%s" % role
 	route.add_child(fill)
 	var gate_left = 0.790 if role == "primary" else 0.120
-	var gate = make_gpt_gate(rect_full(gate_left, 0.500, gate_left + 0.075, 0.790), Color(1.0, 0.82, 0.42, 0.22))
+	var gate = make_layout_host(rect_full(gate_left, 0.500, gate_left + 0.075, 0.790))
 	gate.name = "UpdateDialogButtonPressGate_%s" % role
 	feedback.add_child(gate)
 	var seal_left = 0.700 if role == "primary" else 0.070
-	var seal = make_gpt_gate(rect_full(seal_left, 0.165, seal_left + 0.135, 0.500), Color(color.r, color.g, color.b, 0.16))
+	var seal = make_layout_host(rect_full(seal_left, 0.165, seal_left + 0.135, 0.500))
 	seal.name = "UpdateDialogButtonPressSeal_%s" % role
 	feedback.add_child(seal)
 	var glyph_text = "装" if role == "primary" else "关"
-	var glyph = make_label(seal, glyph_text, 9, Color(0.98, 0.92, 0.66, 0.88), true)
+	var glyph = make_label(seal, glyph_text, 10, Color(0.98, 0.92, 0.66, 0.0), true)
 	glyph.name = "UpdateDialogButtonPressGlyph_%s" % role
+	glyph.visible = false
 	apply_rect(glyph, rect_full(0.0, 0.0, 1.0, 1.0))
 	for i in range(3):
 		var tick_left = (0.430 + float(i) * 0.075) if role == "primary" else (0.565 - float(i) * 0.075)
-		var tick = make_gpt_tick_strip(rect_full(tick_left, 0.445, tick_left + 0.024, 0.650), Color(color.r, color.g, color.b, 0.24 - float(i) * 0.045))
+		var tick = make_layout_host(rect_full(tick_left, 0.445, tick_left + 0.024, 0.650))
 		tick.name = "UpdateDialogButtonPressTick_%s_%d" % [role, i]
 		feedback.add_child(tick)
 	if fx_enabled_effective():
-		feedback.modulate.a = 0.0
+		if button.size.x > 1.0 and button.size.y > 1.0:
+			button.pivot_offset = button.size * 0.5
 		var tw := create_screen_tween()
-		tw.set_parallel(true)
-		tw.tween_property(feedback, "modulate:a", 1.0, 0.06).from(0.0)
-		tw.tween_property(fill, "anchor_right", 1.0, 0.15).from(0.120).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
-		tw.tween_property(gate, "scale", Vector2(1.10, 1.10), 0.12).from(Vector2(0.84, 0.84)).set_ease(Tween.EASE_OUT)
-		tw.tween_property(seal, "scale", Vector2(1.08, 1.08), 0.12).from(Vector2(0.88, 0.88)).set_ease(Tween.EASE_OUT)
-		tw.set_parallel(false)
-		tw.tween_property(feedback, "modulate:a", 0.0, 0.18).from(1.0).set_delay(0.06)
+		tw.tween_property(button, "scale", Vector2(0.96, 0.96), 0.07).set_ease(Tween.EASE_OUT)
+		tw.tween_property(button, "scale", Vector2.ONE, 0.11).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		tw.tween_callback(Callable(self, "queue_free_node_by_id").bind(feedback.get_instance_id()))
 	else:
-		feedback.modulate.a = 0.92
+		feedback.modulate.a = 0.0
 
 
 func update_stage_index() -> int:
@@ -10571,8 +10570,20 @@ func add_rule_section(parent: VBoxContainer, title_text: String, lines: Array, s
 		if not use_fan_card_grid:
 			required_text_height += line_height + line_gap
 	if use_fan_card_grid:
-		var tag_h := 24.0 if wide_typography else 22.0
-		var card_vpad := 24.0 if wide_typography else 20.0
+		var fan_body_size := commercial_ui_font_size(14 if section_viewport.x <= 960.0 else 15, 2)
+		var fan_body_font_size := accessibility_font_size(fan_body_size)
+		var fan_single_h := ceilf(rule_font.get_height(fan_body_font_size)) if rule_font != null else float(fan_body_font_size + 6)
+		measured_line_heights.clear()
+		for line in lines:
+			var line_str := str(line)
+			var line_height := estimate_wrapped_text_height(line_str, text_width, fan_body_font_size, line_gap)
+			if rule_font != null:
+				var multiline_size := rule_font.get_multiline_string_size(line_str, HORIZONTAL_ALIGNMENT_LEFT, text_width, fan_body_font_size, -1, TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_GRAPHEME_BOUND)
+				var measured_lines := maxi(1, int(ceilf(multiline_size.y / maxf(1.0, fan_single_h))))
+				line_height = maxf(fan_single_h + 2.0, float(measured_lines) * fan_single_h + float(measured_lines - 1) * line_gap + 2.0)
+			measured_line_heights.append(line_height)
+		var tag_h := 28.0 if wide_typography else 25.0
+		var card_vpad := 26.0 if wide_typography else 22.0
 		var card_vsep := 10.0 if wide_typography else 8.0
 		var pair_idx := 0
 		while pair_idx < measured_line_heights.size():
@@ -10623,36 +10634,40 @@ func add_rule_section(parent: VBoxContainer, title_text: String, lines: Array, s
 			card.name = "RuleFanCard_%d" % line_index
 			card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			var card_h := measured_line_heights[line_index] + (48.0 if wide_typography else 42.0)
+			var card_h := measured_line_heights[line_index] + (54.0 if wide_typography else 47.0)
 			card.custom_minimum_size = Vector2(0.0, card_h)
 			fan_grid.add_child(card)
 			var card_rim := add_optional_gpt_illustration_texture(card, fan_card_key, rect_full(0.0, 0.0, 1.0, 1.0), 0.96, false)
 			if card_rim != null:
 				card_rim.name = "RuleFanCardRim_%d" % line_index
-				card_rim.self_modulate = Color(0.99, 0.97, 0.92, 0.98) if not high_contrast_enabled else guofeng_high_contrast_card_tint()
-				configure_guofeng_button_slice(card_rim, true, 104 if fan_card_key == "guofeng_card_frame_gpt" else 96, 0.18 if fan_card_key == "guofeng_card_frame_gpt" else 0.125)
+				if not high_contrast_enabled and apply_guofeng_silk_card_plate(card_rim, 0.30, Color(1.0, 0.99, 0.95, 0.96)):
+					pass
+				else:
+					card_rim.self_modulate = Color(0.99, 0.97, 0.92, 0.98) if not high_contrast_enabled else guofeng_high_contrast_card_tint()
+					configure_guofeng_button_slice(card_rim, true, 104 if fan_card_key == "guofeng_card_frame_gpt" else 96, 0.18 if fan_card_key == "guofeng_card_frame_gpt" else 0.125)
 			var card_margin := MarginContainer.new()
 			card_margin.name = "RuleFanCardPad_%d" % line_index
 			card_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			card_margin.set_anchors_preset(Control.PRESET_FULL_RECT)
 			card_margin.add_theme_constant_override("margin_left", 14)
 			card_margin.add_theme_constant_override("margin_right", 14)
-			card_margin.add_theme_constant_override("margin_top", 8)
-			card_margin.add_theme_constant_override("margin_bottom", 8)
+			card_margin.add_theme_constant_override("margin_top", 9)
+			card_margin.add_theme_constant_override("margin_bottom", 9)
 			card.add_child(card_margin)
 			var card_box := VBoxContainer.new()
 			card_box.name = "RuleFanCardBox_%d" % line_index
 			configure_passive_container(card_box)
-			card_box.add_theme_constant_override("separation", 3)
+			card_box.add_theme_constant_override("separation", 4)
 			card_margin.add_child(card_box)
 			var tag_text := str(fan_tags[line_index]) if line_index < fan_tags.size() else "计番规则"
-			var tag_lbl := make_label(card_box, tag_text, commercial_ui_font_size(14, 2), Color(0.54, 0.13, 0.10), true)
+			var tag_lbl := make_label(card_box, tag_text, commercial_ui_font_size(17, 3), Color(0.54, 0.13, 0.10), true)
 			tag_lbl.name = "RuleFanCardTag_%d" % line_index
 			tag_lbl.add_theme_font_override("font", ui_heading_font())
 			style_guofeng_label(tag_lbl)
 			tag_lbl.add_theme_color_override("font_color", Color(0.54, 0.13, 0.10) if line_index >= 3 else Color(0.11, 0.34, 0.24))
 			tag_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-			var line_label = make_label(card_box, str(line), body_size, Color(0.11, 0.23, 0.18), false)
+			var fan_line_body_size := commercial_ui_font_size(14 if section_viewport.x <= 960.0 else 15, 2)
+			var line_label = make_label(card_box, str(line), fan_line_body_size, Color(0.11, 0.23, 0.18), false)
 			style_guofeng_label(line_label)
 			line_label.name = "RuleSectionLine_%d_%d" % [section_index, line_index]
 			line_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -10717,14 +10732,14 @@ func add_rule_section(parent: VBoxContainer, title_text: String, lines: Array, s
 				g_rule.name = "RuleSectionSubCardRule_%d_%d" % [section_index, g_idx]
 				g_rule.texture = subcard_gold_tex
 				g_rule.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-				g_rule.stretch_mode = TextureRect.STRETCH_SCALE
+				g_rule.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 				g_rule.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 				g_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				g_rule.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-				g_rule.custom_minimum_size = Vector2(0.0, 5.0)
-				g_rule.modulate = Color(1.0, 0.96, 0.84, 0.72)
+				g_rule.custom_minimum_size = Vector2(0.0, 9.0)
+				g_rule.modulate = Color(1.0, 0.96, 0.84, 0.78)
 				sub_box.add_child(g_rule)
-				computed_inner_h += float(sub_box_sep) + 5.0
+				computed_inner_h += float(sub_box_sep) + 9.0
 			for line_index in range(start_i, end_i):
 				var line = lines[line_index]
 				var line_label = make_label(sub_box, str(line), body_size, Color(0.11, 0.23, 0.18), false)
@@ -10843,8 +10858,10 @@ func add_rules_goal_hand_showcase(section: Control) -> void:
 	# Pure 2D assets/tiles diagram of a standard 4-meld + 1-pair winning hand.
 	# Uses distinct node names from Chapter 4's RulePatternExampleGroup_* smoke contract.
 	var wide_rules := effective_viewport_size().x >= 1600.0
-	var tile_sz := Vector2(46, 64) if wide_rules else Vector2(34, 48)
-	var card := make_layout_host(rect_full(0.648, 0.085, 0.978, 0.880))
+	var tile_sz := Vector2(44, 60) if wide_rules else Vector2(32, 44)
+	var card := make_layout_host(rect_full(0.648, 0.0, 0.978, 0.0))
+	card.offset_top = 12.0
+	card.offset_bottom = 492.0 if wide_rules else 376.0
 	card.name = "RuleGoalHandShowcase"
 	section.add_child(card)
 	var card_key := "guofeng_card_frame_gpt" if optional_gpt_illustration_texture("guofeng_card_frame_gpt") != null else "button_face_jiangnan_gpt"
@@ -10856,9 +10873,11 @@ func add_rules_goal_hand_showcase(section: Control) -> void:
 	var showcase_box := VBoxContainer.new()
 	showcase_box.name = "RuleGoalHandShowcaseBox"
 	configure_passive_container(showcase_box)
-	apply_rect(showcase_box, rect_full(0.06, 0.06, 0.94, 0.94))
-	showcase_box.add_theme_constant_override("separation", 12 if wide_rules else 10)
-	showcase_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	apply_rect(showcase_box, rect_full(0.05, 0.0, 0.95, 1.0))
+	showcase_box.offset_top = 16.0
+	showcase_box.offset_bottom = -14.0
+	showcase_box.add_theme_constant_override("separation", 10 if wide_rules else 7)
+	showcase_box.alignment = BoxContainer.ALIGNMENT_BEGIN
 	card.add_child(showcase_box)
 	var heading := make_label(showcase_box, "胡牌牌型示意 · 四面子一将", 18 if wide_rules else 15, Color.WHITE, true)
 	heading.name = "RuleGoalHandShowcaseTitle"
@@ -10952,13 +10971,15 @@ func add_stat_row(parent: VBoxContainer, label_text: String, value_text: String,
 		stats_row_plate.self_modulate = Color(0.99, 0.97, 0.92)
 		configure_guofeng_button_slice(stats_row_plate, true, 104 if plate_key == "guofeng_card_frame_gpt" else 96, 0.22 if plate_key == "guofeng_card_frame_gpt" else 0.125)
 	var compact_row := row_height < 48.0
-	var label_font_size := 16 if compact_row else 18
-	var value_font_size := 17 if value_text.length() > 8 else (19 if compact_row else 21)
+	var wide_row := row_height >= 68.0 or effective_viewport_size().x >= 1600.0
+	var label_font_size := 22 if wide_row else (16 if compact_row else 18)
+	var value_font_size := (21 if value_text.length() > 8 else 25) if wide_row else (17 if value_text.length() > 8 else (19 if compact_row else 21))
 	var label = make_label(row, stat_row_short_label(label_text), label_font_size, Color(0.96, 0.92, 0.80), true)  # r392
 	style_guofeng_label(label)
 	label.name = "StatsRowLabel_%s" % label_text
-	apply_rect(label, rect_full(0.045, 0.120, 0.275, 0.880))
+	apply_rect(label, rect_full(0.040, 0.120, 0.215 if wide_row else 0.245, 0.880))
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.set_meta("stats_column", "label")
 	configure_clipped_label(label)
 	set_ui_full_text(label, label_text, "统计项目：" + label_text)
@@ -11015,8 +11036,9 @@ func add_stat_row(parent: VBoxContainer, label_text: String, value_text: String,
 	if numeric_value < 0.0:
 		value.add_theme_color_override("font_color", Color(0.54, 0.13, 0.10))
 	value.name = "StatsRowValueLabel_%s" % label_text
-	apply_rect(value, rect_full(0.695, 0.120, 0.955, 0.880))
+	apply_rect(value, rect_full(0.735 if wide_row else 0.695, 0.120, 0.955, 0.880))
 	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	value.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	value.set_meta("stats_column", "value")
 	var value_detail := "负向 · 损失：%s" % value_text if numeric_value < 0.0 else ("零值：%s" % value_text if is_zero_approx(numeric_value) else value_text)
 	value.tooltip_text = value_detail
@@ -12740,12 +12762,14 @@ func play_button_press_animation(button: Button, scale_amount: float = 0.92) -> 
 	"""按钮按下动画"""
 	if not fx_enabled_effective():
 		return
+	if button.size.x > 1.0 and button.size.y > 1.0:
+		button.pivot_offset = button.size * 0.5
 	var feedback = Control.new()
 	feedback.name = "ButtonPressFeedback"
 	feedback.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	feedback.set_anchors_preset(Control.PRESET_FULL_RECT)
 	button.add_child(feedback)
-	var rail = make_gpt_plate_rect(rect_full(0.160, 0.725, 0.840, 0.820), Color(0.006, 0.016, 0.018, 0.42))
+	var rail = make_layout_host(rect_full(0.160, 0.725, 0.840, 0.820))
 	rail.name = "ButtonPressFeedbackRail"
 	feedback.add_child(rail)
 	var fill = make_layout_host(rect_full(0.035, 0.260, 0.820, 0.740))

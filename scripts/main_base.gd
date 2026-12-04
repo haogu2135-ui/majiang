@@ -3739,6 +3739,32 @@ func sync_guofeng_button_face_state(button: Button) -> void:
 		sync_guofeng_button_focus_visual(button, button.has_focus())
 
 
+func sync_guofeng_button_hover_visual(button: Button, hovered: bool) -> void:
+	if button == null or not is_instance_valid(button):
+		return
+	if button.disabled or not hovered:
+		sync_guofeng_button_face_state(button)
+		return
+	var face := button.get_node_or_null("GptButtonFacePlate") as TextureRect
+	if face == null:
+		return
+	var action_role := str(button.get_meta("action_role", ""))
+	if action_role in ["chi", "peng", "gang", "win", "pass", "safe", "advice", "voice", "menu", "next", "replay", "refresh", "action"]:
+		return
+	var base_modulate: Color = button.get_meta("guofeng_button_base_modulate", Color.WHITE)
+	var ink_face := str(button.get_meta("guofeng_button_face_key", "")) == "menu_ink_primary"
+	var lift := Color(1.07, 1.06, 1.02, 1.0) if ink_face else Color(1.04, 1.03, 0.99, 1.0)
+	face.modulate = Color(
+		clampf(base_modulate.r * lift.r, 0.0, 1.20),
+		clampf(base_modulate.g * lift.g, 0.0, 1.20),
+		clampf(base_modulate.b * lift.b, 0.0, 1.18),
+		base_modulate.a
+	)
+	var drop_shadow := button.get_node_or_null("GuofengButtonDropShadow") as CanvasItem
+	if drop_shadow != null and not high_contrast_enabled:
+		drop_shadow.modulate.a = 0.44 if ink_face else 0.32
+
+
 func mark_guofeng_danger_button(button: Button, filled_cinnabar: bool = false) -> void:
 	if button == null or not is_instance_valid(button):
 		return
@@ -3903,7 +3929,7 @@ func apply_guofeng_button_face(button: Button, ink_face: bool = false) -> void:
 	var danger_ivory_color := Color(1.0, 0.97, 0.88) if high_contrast_enabled else Color(0.99, 0.94, 0.84)
 	var danger_paper_color := Color(0.52, 0.09, 0.07) if high_contrast_enabled else Color(0.60, 0.14, 0.11)
 	var text_color := danger_ivory_color if filled_danger_visual else (danger_paper_color if is_danger_action else (ink_text_color if ink_face else paper_ink_color))
-	var hover_text_color := Color(1.0, 0.99, 0.92) if filled_danger_visual else (Color(0.42, 0.06, 0.05) if is_danger_action else text_color)
+	var hover_text_color := Color(1.0, 0.99, 0.92) if filled_danger_visual else (Color(0.42, 0.06, 0.05) if is_danger_action else (Color(1.0, 0.99, 0.90) if ink_face else Color(0.05, 0.16, 0.11)))
 	var disabled_ink_color := Color(0.86, 0.85, 0.76) if high_contrast_enabled else Color(0.80, 0.79, 0.69)
 	var disabled_paper_color := Color(0.16, 0.22, 0.18) if high_contrast_enabled else Color(0.42, 0.43, 0.39)
 	var disabled_text_color := disabled_ink_color if (ink_face or filled_danger_visual) else (Color(0.50, 0.26, 0.23) if is_danger_action else disabled_paper_color)
@@ -3961,6 +3987,19 @@ func apply_guofeng_button_face(button: Button, ink_face: bool = false) -> void:
 	button.set_meta("guofeng_button_font_color", text_color)
 	button.set_meta("guofeng_button_face_key", face_key)
 	sync_guofeng_button_face_state(button)
+	if button != null and not is_battle_action_role and not bool(button.get_meta("guofeng_hover_visual_connected", false)):
+		button.set_meta("guofeng_hover_visual_connected", true)
+		var hover_btn_id := button.get_instance_id()
+		button.mouse_entered.connect(func() -> void:
+			var b := node_from_instance_id(hover_btn_id) as Button
+			if b != null:
+				sync_guofeng_button_hover_visual(b, true)
+		)
+		button.mouse_exited.connect(func() -> void:
+			var b := node_from_instance_id(hover_btn_id) as Button
+			if b != null:
+				sync_guofeng_button_hover_visual(b, false)
+		)
 	var left_aligned := button != null and button.alignment == HORIZONTAL_ALIGNMENT_LEFT
 	var empty_style := StyleBoxEmpty.new()
 	if left_aligned:
@@ -5005,12 +5044,12 @@ func menu_quick_dock_metrics() -> Dictionary:
 			"icon_right": -6.0,
 			"icon_top": -23.0,
 			"icon_bottom": 23.0,
-			"claim_left": -22.0,
-			"claim_right": -2.0,
-			"claim_top": -28.0,
-			"claim_bottom": -8.0,
-			"claim_min_size": Vector2(20.0, 20.0),
-			"claim_font_size": 11,
+			"claim_left": -28.0,
+			"claim_right": -12.0,
+			"claim_top": 10.0,
+			"claim_bottom": 26.0,
+			"claim_min_size": Vector2(16.0, 16.0),
+			"claim_font_size": 10,
 			"label_left": 4.0,
 			"label_right": 64.0,
 			"label_font_size": 22,
@@ -5162,25 +5201,29 @@ func apply_wide_menu_scale(menu_root: Control) -> void:
 			q_label.add_theme_font_size_override("font_size", label_size)
 	var claim_dot: Control = quick_rail.find_child("MenuQuickDailyClaimDot", true, false) as Control
 	if claim_dot != null:
-		var claim_min: Vector2 = metrics.get("claim_min_size", Vector2(20.0, 20.0)) as Vector2
+		var claim_min: Vector2 = metrics.get("claim_min_size", Vector2(16.0, 16.0)) as Vector2
 		claim_dot.custom_minimum_size = claim_min
-		claim_dot.offset_left = float(metrics.get("claim_left", -20.0))
-		claim_dot.offset_right = float(metrics.get("claim_right", 0.0))
-		claim_dot.offset_top = float(metrics.get("claim_top", -30.0))
-		claim_dot.offset_bottom = float(metrics.get("claim_bottom", -10.0))
+		claim_dot.anchor_left = 1.0
+		claim_dot.anchor_right = 1.0
+		claim_dot.anchor_top = 0.0
+		claim_dot.anchor_bottom = 0.0
+		claim_dot.offset_left = float(metrics.get("claim_left", -28.0))
+		claim_dot.offset_right = float(metrics.get("claim_right", -12.0))
+		claim_dot.offset_top = float(metrics.get("claim_top", 10.0))
+		claim_dot.offset_bottom = float(metrics.get("claim_bottom", 26.0))
 		var claim_glyph: Label = claim_dot.find_child("MenuQuickDailyClaimGlyph", true, false) as Label
 		if claim_glyph != null:
-			claim_glyph.add_theme_font_size_override("font_size", int(metrics.get("claim_font_size", 11)))
+			claim_glyph.add_theme_font_size_override("font_size", int(metrics.get("claim_font_size", 10)))
 	# 5. Bottom status bar chips evenly distributed inside hero-aligned footer.
 	var footer_w: float = float(hero_grid.get("row_width", content_size.x * 0.788))
 	var footer_chips: Array = [
-		["version", "MenuVersionBadge", 0.018, 0.178],
-		["currency", "MenuCurrencyBadge", 0.194, 0.436],
-		["rank", "MenuRankBadge", 0.452, 0.616],
-		["stats", "MenuStatsBadge", 0.632, 0.796],
+		["version", "MenuVersionBadge", 0.016, 0.194],
+		["currency", "MenuCurrencyBadge", 0.206, 0.456],
+		["rank", "MenuRankBadge", 0.468, 0.634],
+		["stats", "MenuStatsBadge", 0.646, 0.806],
 	]
 	if footer != null and not high_contrast_enabled:
-		var wide_div_xs: Array[float] = [0.186, 0.444, 0.624]
+		var wide_div_xs: Array[float] = [0.200, 0.462, 0.640]
 		for d_idx in range(wide_div_xs.size()):
 			var div_node: Control = footer.get_node_or_null("MenuFooterDivider_%d" % d_idx) as Control
 			if div_node != null:
