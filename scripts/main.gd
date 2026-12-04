@@ -13931,18 +13931,18 @@ func draw_action_button_art(button: Button, _text: String, _color: Color) -> Con
 	var shortcut_hint := str(button.get_meta("action_shortcut", ""))
 	var shortcut_label: Label = null
 	if shortcut_hint != "":
-		shortcut_label = make_label(art, shortcut_hint, 12 if large_text_enabled else 11, Color(1.0, 0.92, 0.64, 0.96), true)
+		shortcut_label = make_label(art, shortcut_hint, 12 if large_text_enabled else 10, Color(1.0, 0.92, 0.64, 0.96), true)
 		shortcut_label.name = "ActionButtonShortcutHint"
-		shortcut_label.add_theme_font_size_override("font_size", 12 if large_text_enabled else 11)
+		shortcut_label.add_theme_font_size_override("font_size", 12 if large_text_enabled else 10)
 		shortcut_label.add_theme_color_override("font_color", Color(1.0, 0.92, 0.64, 0.96))
 		shortcut_label.add_theme_color_override("font_shadow_color", Color(0.01, 0.03, 0.02, 0.90))
 		shortcut_label.add_theme_constant_override("shadow_offset_y", 1)
 		shortcut_label.tooltip_text = "快捷键 %s" % shortcut_hint
 		shortcut_label.set_meta("accessible_name", "快捷键：" + shortcut_hint)
 		shortcut_label.set_meta("ui_shortcut_hint", shortcut_hint)
-		apply_rect(shortcut_label, rect_full(0.420, 0.110, 0.900, 0.360))
-		shortcut_label.offset_right = -6.0
-		shortcut_label.offset_top = 2.0
+		apply_rect(shortcut_label, rect_full(0.560, 0.040, 0.940, 0.300))
+		shortcut_label.offset_right = -4.0
+		shortcut_label.offset_top = 1.0
 		shortcut_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		shortcut_label.modulate = Color.WHITE
 	var focus_marker := make_label(art, "", 14, Color.WHITE, false)
@@ -26216,9 +26216,9 @@ func draw_discard_river_art(parent: Control, seat: int, zone_rect: Rect2, discar
 		river_mat.modulate = Color(1.0, 1.0, 1.0, (0.78 if is_last_source else (0.60 if discard_count > 0 else 0.36)) if river_inlay_w17_tex != null else (0.68 if is_last_source else (0.50 if discard_count > 0 else 0.30)))
 		apply_rect(river_mat, rect_full(0.0, 0.0, 1.0, 1.0))
 		river_mat.offset_left = -5.0
-		river_mat.offset_top = -5.0 if seat == 2 else -7.0
+		river_mat.offset_top = -10.0 if seat == 2 else (-11.0 if seat == 0 else -7.0)
 		river_mat.offset_right = 5.0
-		river_mat.offset_bottom = 6.0
+		river_mat.offset_bottom = 1.0 if seat == 2 else (0.0 if seat == 0 else 6.0)
 		art.add_child(river_mat)
 	else:
 		var river_frame_tex := optional_gpt_illustration_texture("focus_ring_gold_gpt")
@@ -27028,16 +27028,18 @@ func draw_game_top_hud(parent: Control) -> void:
 			hud_scroll.draw_center = true
 			var using_top_hud_lacquer := hud_scroll_tex == optional_gpt_illustration_texture("top_hud_dark_jade_lacquer_gpt")
 			if using_top_hud_lacquer:
-				# Crop out the 66px transparent side margins of top_hud_dark_jade_lacquer_gpt (1536x192)
-				# so dark-jade lacquer spans 100% edge-to-edge without sky bleed or right-edge seam.
-				hud_scroll.region_rect = Rect2(74, 0, 1388, 192)
-				hud_scroll.patch_margin_left = 24
-				hud_scroll.patch_margin_right = 24
+				# Crop inward past both scroll wood end-caps (x=66..170, 1370..1468) and transparent
+				# vertical outer fades (y=0..3, 186..191) so dark-jade lacquer spans 100% opaque edge-to-edge.
+				hud_scroll.region_rect = Rect2(176, 4, 1184, 180)
+				hud_scroll.patch_margin_left = 14
+				hud_scroll.patch_margin_right = 14
+				hud_scroll.patch_margin_top = 18
+				hud_scroll.patch_margin_bottom = 18
 			else:
 				hud_scroll.patch_margin_left = 28
 				hud_scroll.patch_margin_right = 28
-			hud_scroll.patch_margin_top = 10
-			hud_scroll.patch_margin_bottom = 10
+				hud_scroll.patch_margin_top = 10
+				hud_scroll.patch_margin_bottom = 10
 			hud_scroll.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 			hud_scroll.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			apply_rect(hud_scroll, rect_full(0.0, 0.0, 1.0, 1.0))
@@ -30642,12 +30644,12 @@ func draw_pending_claim_illustration(parent: Control) -> void:
 	apply_centered_rect(tile_preview, Vector2(0.50, tile_center_y), preview_tile_size)
 	var text_left := 0.175 if (narrow_context and compact_large_context) else (0.195 if narrow_context else 0.240)
 	var panel_px_width := maxf(180.0, safe_content_pixel_size().x * maxf(0.10, context_rect.size.x - context_rect.position.x))
-	var tall_dark_claim := using_dark_claim and not compact_large_context and panel_px_height >= 56.0
-	var top_lane_top := 0.000 if compact_large_context else (0.085 if tall_dark_claim else 0.020)
-	var top_lane_bottom := 0.510 if compact_large_context else (0.500 if tall_dark_claim else 0.520)
-	var bottom_lane_top := 0.535 if compact_large_context else (0.530 if tall_dark_claim else 0.540)
-	var bottom_lane_bottom := 1.000 if compact_large_context else (0.920 if tall_dark_claim else 0.980)
-	var claim_right_edge := 0.955 if tall_dark_claim else 0.970
+	var tall_dark_claim := using_dark_claim and not compact_large_context and panel_px_height >= 50.0
+	var top_lane_top := 0.000 if compact_large_context else (0.080 if tall_dark_claim else 0.020)
+	var top_lane_bottom := 0.510 if compact_large_context else (0.480 if tall_dark_claim else 0.520)
+	var bottom_lane_top := 0.535 if compact_large_context else (0.515 if tall_dark_claim else 0.540)
+	var bottom_lane_bottom := 1.000 if compact_large_context else (0.895 if tall_dark_claim else 0.980)
+	var claim_right_edge := 0.935 if tall_dark_claim else 0.960
 	if not high_contrast_enabled and not compact_large_context:
 		var claim_lane_rule_tex := guofeng_overall_section_rule_gold_texture()
 		if claim_lane_rule_tex != null:
@@ -30757,7 +30759,7 @@ func draw_pending_claim_timer_art(parent: Control, root_slot: bool = false) -> C
 		var seat_gap_px: float = 2.0 if compact_timer_lt_top else 8.0
 		var est_countdown_h := ceilf(ui_heading_font().get_height(accessibility_font_size(12)))
 		var est_warning_h := ceilf(ui_cjk_font().get_height(accessibility_font_size(10)))
-		var desired_timer_h: float = maxf(50.0 if compact_timer_lt_top else 62.0, est_countdown_h + est_warning_h + (18.0 if compact_timer_lt_top else 30.0))
+		var desired_timer_h: float = maxf(50.0 if compact_timer_lt_top else 66.0, est_countdown_h + est_warning_h + (18.0 if compact_timer_lt_top else 34.0))
 		var timer_bottom := minf(timer_top + desired_timer_h / content_size.y, seat_rect.position.y - seat_gap_px / content_size.y)
 		timer_rect = rect_full(seat_rect.position.x, timer_top, seat_rect.size.x, timer_bottom)
 	var timer := make_gpt_center_crop_plate_rect(timer_rect, Color.WHITE, "menu_card_readable_gpt", 1.0)
@@ -30850,17 +30852,17 @@ func draw_pending_claim_timer_art(parent: Control, root_slot: bool = false) -> C
 		var compact_timer_h: bool = (not compact_timer_lt) and resolved_timer_h < 60.0
 		var line_gap: float = 0.0 if compact_timer_h else 1.0
 		var bronze_rail_tex := guofeng_meter_rail_texture() if not high_contrast_enabled else null
-		var gauge_height: float = 6.0 if compact_timer_lt else (8.0 if (compact_timer_h or bronze_rail_tex == null) else 10.0)
-		var gauge_bottom_pad: float = 2.0 if (compact_timer_lt or bronze_rail_tex == null) else (8.0 if compact_timer_h else 10.0)
-		var gauge_reserve: float = gauge_height + gauge_bottom_pad + (2.0 if (compact_timer_lt or compact_timer_h) else 4.0)
-		var top_pad_min: float = 3.0 if compact_timer_lt else (7.0 if compact_timer_h else 10.0)
+		var gauge_height: float = 6.0 if compact_timer_lt else (7.0 if (compact_timer_h or bronze_rail_tex == null) else 9.0)
+		var gauge_bottom_pad: float = 2.0 if (compact_timer_lt or bronze_rail_tex == null) else (6.0 if compact_timer_h else 8.0)
+		var gauge_reserve: float = gauge_height + gauge_bottom_pad + (2.0 if (compact_timer_lt or compact_timer_h) else 3.0)
+		var top_pad_min: float = 3.0 if compact_timer_lt else (8.0 if compact_timer_h else 10.0)
 		if countdown_height + line_gap + warning_height + gauge_reserve + top_pad_min > resolved_timer_h:
 			var tightened_warn_size := maxi(10, warning.get_theme_font_size("font_size") - 2)
 			warning.add_theme_font_size_override("font_size", tightened_warn_size)
 			warning_height = ceilf(warning.get_minimum_size().y)
 		var content_height: float = countdown_height + line_gap + warning_height
-		var max_countdown_top: float = maxf(2.0, resolved_timer_h - gauge_reserve - content_height)
-		var countdown_top: float = minf(max_countdown_top, maxf(top_pad_min, floorf((resolved_timer_h - gauge_reserve - content_height) * 0.5)))
+		var max_countdown_top: float = maxf(3.0 if compact_timer_lt else 6.0, resolved_timer_h - gauge_reserve - content_height)
+		var countdown_top: float = minf(max_countdown_top, maxf(top_pad_min, floorf((resolved_timer_h - gauge_reserve - content_height) * 0.55)))
 		var warning_top: float = countdown_top + countdown_height + line_gap
 		var h_pad: float = 4.0 if (large_text_enabled and timer_vp.x <= 960.0) else (12.0 if high_contrast_enabled else (12.0 if timer_vp.x <= 960.0 else 16.0))
 		apply_rect(timer_label, rect_full(0.0, 0.0, 1.0, 0.0))
@@ -34977,7 +34979,7 @@ func draw_table_log(parent: Control) -> void:
 			ledger_bottom = minf(ledger_bottom, maxf(ledger_top + 48.0 / maxf(1.0, ledger_content_size.y), left_hand_rect.position.y - 8.0 / maxf(1.0, ledger_content_size.y)))
 	var ledger_title_h := ceilf(ui_heading_font().get_height(accessibility_font_size(ledger_title_base if wide_log else 12)))
 	var ledger_body_h := ceilf(ui_cjk_font().get_height(accessibility_font_size(ledger_body_base)))
-	var ledger_height := maxf(72.0 if wide_log else 58.0, ledger_title_h + ledger_body_h + 24.0)
+	var ledger_height := maxf(74.0 if wide_log else 62.0, ledger_title_h + ledger_body_h + 24.0)
 	ledger_bottom = minf(ledger_bottom, ledger_top + ledger_height / maxf(1.0, ledger_content_size.y))
 	# A centered compact opponent identity shares this vertical band. Reserve
 	# its real bounds rather than letting the latest-record card run behind it.
@@ -35059,21 +35061,22 @@ func draw_table_log(parent: Control) -> void:
 	style_guofeng_label(ledger_count, false)
 	ledger_count.add_theme_color_override("font_color", Color(0.13, 0.24, 0.18, 1.0))
 	ledger_count.name = "TableLogLedgerCount"
-	apply_rect(ledger_count, rect_full(0.490 if using_dark_ledger else 0.465, 0.040, 0.682 if using_dark_ledger else 0.690, 0.220))
+	var ledger_right_inset := 0.635 if using_dark_ledger else 0.690
+	apply_rect(ledger_count, rect_full(0.455 if using_dark_ledger else 0.465, 0.040, ledger_right_inset, 0.220))
 	ledger_count.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	var ledger_count_size := accessibility_font_size(ledger_count_base)
 	fit_label_font_size(ledger_count, maxf(1.0, ledger_count.size.x), ledger_count_size, ledger_count_size)
 	for header_label in [ledger_title, ledger_count]:
 		header_label.anchor_top = 0.0
 		header_label.anchor_bottom = 0.0
-		header_label.offset_top = 8.0 if using_dark_ledger else 6.0
+		header_label.offset_top = (7.0 if wide_log else 5.5) if using_dark_ledger else 5.0
 		header_label.offset_bottom = header_label.offset_top + header_label.get_minimum_size().y
-	var ledger_body_top := maxf(ledger_title.offset_bottom, ledger_count.offset_bottom) + 5.0
+	var ledger_body_top := maxf(ledger_title.offset_bottom, ledger_count.offset_bottom) + (4.0 if wide_log else 3.0)
 	if not high_contrast_enabled:
-		var ledger_divider := add_optional_gpt_illustration_texture(ledger_panel, "quiet_gold_accent", rect_full(0.095 if using_dark_ledger else 0.068, 0.0, 0.682, 0.0), 0.48, false)
+		var ledger_divider := add_optional_gpt_illustration_texture(ledger_panel, "quiet_gold_accent", rect_full(0.095 if using_dark_ledger else 0.068, 0.0, ledger_right_inset, 0.0), 0.48, false)
 		if ledger_divider != null:
 			ledger_divider.name = "TableLogHeaderDivider"
-			ledger_divider.offset_top = ledger_body_top - 2.5
+			ledger_divider.offset_top = ledger_body_top - 2.0
 			ledger_divider.offset_bottom = ledger_body_top - 0.5
 	var ledger_rows: Array[Control] = []
 	set_ui_full_text(ledger_count, "%d 条牌桌记录" % table_logs.size(), "牌桌记录数量")
@@ -35128,7 +35131,7 @@ func draw_table_log(parent: Control) -> void:
 		var log_text = str(log_recent.back()) if compact_log else str(log_recent[log_i])
 		var row_tag = table_log_tag(log_text)
 		var row_bottom = 0.950 if compact_log else row_top + 0.205
-		var row_panel = make_layout_host(rect_full(0.095 if using_dark_ledger else 0.068, row_top, 0.684 if using_dark_ledger else 0.695, row_bottom))
+		var row_panel = make_layout_host(rect_full(0.095 if using_dark_ledger else 0.068, row_top, ledger_right_inset if using_dark_ledger else 0.695, row_bottom))
 		row_panel.name = "TableLogLedgerRow_%d" % log_i
 		ledger_panel.add_child(row_panel)
 		var row_mark = make_label(row_panel, row_tag.substr(0, 1), 12, Color(0.11, 0.23, 0.18, 1.0), true)
@@ -35136,27 +35139,28 @@ func draw_table_log(parent: Control) -> void:
 		style_guofeng_label(row_mark, false)
 		var tag_color := table_log_tag_color(row_tag)
 		row_mark.add_theme_color_override("font_color", Color(tag_color.r * 0.52, tag_color.g * 0.38, tag_color.b * 0.38, 1.0))
-		apply_rect(row_mark, rect_full(0.005, 0.0, 0.095, 1.0))
+		apply_rect(row_mark, rect_full(0.005, 0.0, 0.105, 1.0))
 		var row_body = make_label(row_panel, table_log_display_text(log_text), ledger_body_base, Color(0.05, 0.14, 0.10, 1.0), false)
 		style_guofeng_label(row_body, false)
 		row_body.add_theme_color_override("font_color", Color(0.05, 0.14, 0.10, 1.0))
 		row_body.name = "TableLogLedgerBody_%d" % log_i
-		apply_rect(row_body, rect_full(0.115, 0.070, 0.975, 0.900))
+		apply_rect(row_body, rect_full(0.120, 0.040, 0.990, 0.920))
 		row_body.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		row_body.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		configure_clipped_label(row_body)
 		row_body.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		row_body.ellipsis_char = "…"
 		var ledger_body_size := accessibility_font_size(ledger_body_base)
 		fit_label_font_size(row_body, maxf(1.0, row_body.size.x), ledger_body_size, ledger_body_size)
-		var ledger_row_height: float = row_body.get_minimum_size().y + 4.0
+		var ledger_row_height: float = row_body.get_minimum_size().y + 2.0
 		row_panel.anchor_top = 0.0
 		row_panel.anchor_bottom = 0.0
 		row_panel.offset_top = ledger_body_top + float(log_i) * (ledger_row_height + 2.0)
 		row_panel.offset_bottom = row_panel.offset_top + ledger_row_height
 		row_body.anchor_top = 0.0
 		row_body.anchor_bottom = 0.0
-		row_body.offset_top = 2.0
-		row_body.offset_bottom = 2.0 + row_body.get_minimum_size().y
+		row_body.offset_top = 0.5
+		row_body.offset_bottom = 0.5 + row_body.get_minimum_size().y
 		ledger_rows.append(row_panel)
 		row_body.set_meta("measured_body_lane", true)
 		row_body.tooltip_text = row_body.text
@@ -37309,10 +37313,11 @@ func make_action_button(text: String, color: Color, callback: Callable, claim_ch
 		for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
 			button.add_theme_color_override(state, danger_text_color)
 	var empty_style := StyleBoxEmpty.new()
+	var wide_shortcut_label := shortcut_hint != "" and text.length() >= 3
 	empty_style.set_content_margin(SIDE_LEFT, 4 if has_pending_claim_window() else 8)
-	empty_style.set_content_margin(SIDE_RIGHT, 4 if has_pending_claim_window() else 8)
-	empty_style.set_content_margin(SIDE_TOP, 6 if shortcut_hint != "" else 4)
-	empty_style.set_content_margin(SIDE_BOTTOM, 4)
+	empty_style.set_content_margin(SIDE_RIGHT, 10 if wide_shortcut_label else (4 if has_pending_claim_window() else 8))
+	empty_style.set_content_margin(SIDE_TOP, 10 if wide_shortcut_label else (6 if shortcut_hint != "" else 4))
+	empty_style.set_content_margin(SIDE_BOTTOM, 2 if wide_shortcut_label else 4)
 	for state in ["normal", "hover", "pressed", "focus", "disabled", "hover_pressed"]:
 		button.add_theme_stylebox_override(state, empty_style)
 	configure_action_button_size(button, ACTION_BUTTON_MIN_TOUCH_WIDTH, ACTION_BUTTON_HEIGHT, 19)
@@ -41374,8 +41379,25 @@ func polish_settings_overlay_walnut_frame() -> void:
 			overview_art.offset_bottom += nudge_px
 	for row_frame_node in settings_panel.find_children("SettingsRowCardFrame_*", "TextureRect", true, false):
 		var row_frame := row_frame_node as TextureRect
-		apply_guofeng_silk_card_plate(row_frame, 0.34, Color(1.0, 0.99, 0.96, 1.0))
+		var is_armed_reset_card: bool = str(row_frame.name) == "SettingsRowCardFrame_本地进度" and reset_progress_confirming
+		apply_guofeng_silk_card_plate(row_frame, 0.34, Color(1.0, 0.93, 0.90, 1.0) if is_armed_reset_card else Color(1.0, 0.99, 0.96, 1.0))
 		attach_guofeng_elevation_shadow(row_frame, "SettingsRowDepth_" + str(row_frame.name).trim_prefix("SettingsRowCardFrame_"), Vector4(5.0, 2.0, 6.0, 7.0), 0.22, null, false, true)
+	var reset_row_ctrl := settings_panel.find_child("SettingRow_本地进度", true, false) as Control
+	var settings_vp := effective_viewport_size()
+	if reset_row_ctrl != null and settings_vp.y > 560.0 and settings_vp.x > 960.0 and not large_text_enabled:
+		if settings_vp.x < 1600.0:
+			reset_row_ctrl.custom_minimum_size.y = maxf(reset_row_ctrl.custom_minimum_size.y, 88.0)
+		var reset_title_lbl := reset_row_ctrl.find_child("SettingRowTitle_本地进度", true, false) as Label
+		if reset_title_lbl != null:
+			reset_title_lbl.anchor_top = 0.080
+			reset_title_lbl.anchor_bottom = 0.390
+		var reset_status_lbl := reset_row_ctrl.find_child("SettingRowStatus_本地进度", true, false) as Label
+		if reset_status_lbl != null:
+			reset_status_lbl.anchor_top = 0.380
+			reset_status_lbl.anchor_bottom = 0.870
+			reset_status_lbl.add_theme_constant_override("line_spacing", 1)
+			if reset_progress_confirming and not high_contrast_enabled:
+				reset_status_lbl.add_theme_color_override("font_color", Color(0.42, 0.12, 0.10, 1.0))
 	for row_btn_node in settings_panel.find_children("SettingRowButton_*", "Button", true, false):
 		var row_btn := row_btn_node as Button
 		if row_btn != null:
@@ -43441,7 +43463,7 @@ func _show_online_lobby_impl() -> void:
 	# 标题区域
 	var title = make_heading(panel, "好友房", commercial_ui_font_size(32, 6), Color(0.10, 0.22, 0.16), true)
 	title.name = "OnlineLobbyTitle"
-	apply_rect(title, rect_full(lobby_title_left, 0.0, 0.39, 0.0))
+	apply_rect(title, rect_full(lobby_title_left, 0.0, 0.348, 0.0))
 	title.offset_top = 20.0 if wide_lobby_layout else (4.0 if (online_lobby_viewport_size.y <= 560.0 and large_text_enabled) else (6.0 if online_lobby_viewport_size.y <= 560.0 else 14.0))
 	title.offset_bottom = title.offset_top + title.get_combined_minimum_size().y
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -43449,7 +43471,7 @@ func _show_online_lobby_impl() -> void:
 	var subtitle = make_label(panel, "本机 / 局域网 · 自建服务器", commercial_ui_font_size(15, 3), Color(0.11, 0.23, 0.18), false)
 	style_guofeng_label(subtitle)
 	subtitle.name = "OnlineLobbySubtitle"
-	apply_rect(subtitle, rect_full(lobby_title_left, 0.0, 0.39, 0.0))
+	apply_rect(subtitle, rect_full(lobby_title_left, 0.0, 0.348, 0.0))
 	subtitle.offset_top = title.offset_bottom + 4.0
 	subtitle.offset_bottom = subtitle.offset_top + subtitle.get_combined_minimum_size().y
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -43472,15 +43494,17 @@ func _show_online_lobby_impl() -> void:
 	var hdr_back_left: float = 0.832 if room_first_layout else 0.826
 	var hdr_back_right: float = 0.952
 	var endpoint_text := online_connection_endpoint_text()
-	var server_caption := make_label(panel, "服务器", commercial_ui_font_size(11, 2), Color(0.22, 0.34, 0.28), true)
+	var hdr_cap_left: float = 0.356 if room_first_layout else 0.348
+	var hdr_cap_right: float = hdr_left - 0.008
+	var server_caption := make_label(panel, "服务器", commercial_ui_font_size(12 if compact_lobby_hdr else 13, 2), Color(0.18, 0.30, 0.24), true)
 	server_caption.name = "OnlineLobbyServerCaption"
 	style_guofeng_label(server_caption)
-	server_caption.add_theme_color_override("font_color", Color(0.22, 0.34, 0.28))
-	apply_rect(server_caption, rect_full(hdr_left, 0.0, hdr_ep_right, 0.0))
-	server_caption.offset_top = maxf(4.0, hdr_top_px - 16.0)
-	server_caption.offset_bottom = hdr_top_px - 1.0
-	server_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	server_caption.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	server_caption.add_theme_color_override("font_color", Color(0.18, 0.30, 0.24))
+	apply_rect(server_caption, rect_full(hdr_cap_left, 0.0, hdr_cap_right, 0.0))
+	server_caption.offset_top = hdr_top_px
+	server_caption.offset_bottom = hdr_top_px + hdr_h_px
+	server_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	server_caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	server_caption.tooltip_text = "当前服务器地址"
 	server_caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_ui_full_text(server_caption, "服务器", "服务器地址标题")
@@ -43792,7 +43816,7 @@ func _show_online_lobby_impl() -> void:
 	panel.add_child(log_panel)
 	var lobby_recovery_active: bool = online_feedback_requires_recovery() or connection_state == "异常"
 	var empty_state_bottom: float = (0.840 if room_first_layout else 0.680) if lobby_recovery_active else 0.925
-	var empty_state_backplate := make_layout_host(rect_full(0.050, 0.165 if compact_lobby_form else 0.155, 0.950, empty_state_bottom))
+	var empty_state_backplate := make_layout_host(rect_full(0.050, 0.174 if compact_lobby_form else 0.168, 0.950, empty_state_bottom))
 	empty_state_backplate.name = "OnlineLobbyEmptyStateReadabilityBackplate"
 	empty_state_backplate.visible = not room_snapshot_visible
 	log_panel.add_child(empty_state_backplate)
@@ -48032,20 +48056,26 @@ func refresh_update_dialog_stage_map() -> void:
 			if bronze_rail_tex != null:
 				stage_rail.texture = bronze_rail_tex
 				stage_rail.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+			stage_rail.anchor_left = 0.125
+			stage_rail.anchor_right = 0.875
 			stage_rail.anchor_top = 0.48
 			stage_rail.anchor_bottom = 0.48
-			stage_rail.offset_top = -2.0
-			stage_rail.offset_bottom = 2.0
-			stage_rail.modulate = Color(0.92, 0.86, 0.72, 0.58)
+			stage_rail.offset_top = -1.5
+			stage_rail.offset_bottom = 1.5
+			stage_rail.modulate = Color(0.92, 0.86, 0.72, 0.56)
 			stage_rail.self_modulate = Color.WHITE
 		var stage_done := update_dialog.find_child("UpdateStageDoneLine", true, false) as TextureRect
 		if stage_done != null:
+			var done_ratio: float = 1.0 if (update_state == "current" or update_state == "installing") else (0.67 if update_state == "ready" else clampf(float(active_index) / 3.0, 0.0, 1.0))
+			stage_done.visible = done_ratio > 0.001
+			stage_done.anchor_left = 0.125
+			stage_done.anchor_right = lerpf(0.125, 0.875, done_ratio)
 			stage_done.anchor_top = 0.48
 			stage_done.anchor_bottom = 0.48
-			stage_done.offset_top = -2.0
-			stage_done.offset_bottom = 2.0
+			stage_done.offset_top = -1.5
+			stage_done.offset_bottom = 1.5
 			stage_done.modulate = Color.WHITE
-			stage_done.self_modulate = Color(0.18, 0.54, 0.36, 0.86)
+			stage_done.self_modulate = Color(0.16, 0.50, 0.34, 0.82)
 	var current_label := update_dialog.find_child("UpdateDialogStageCurrentLabel", true, false) as Label
 	if current_label != null:
 		var current_stage_text := ""
@@ -48078,11 +48108,14 @@ func refresh_update_dialog_stage_map() -> void:
 			if check_icon != null:
 				check_icon.visible = show_check_only
 				if show_check_only:
-					apply_rect(check_icon, rect_full(float(i) * 0.25 + 0.042, 0.09, float(i) * 0.25 + 0.078, 0.35))
+					apply_rect(check_icon, rect_full(float(i) * 0.25 + 0.074, 0.09, float(i) * 0.25 + 0.106, 0.33))
 			label.text = ("▸ " if is_active else "") + full_label
+			label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			if show_check_only and check_icon != null:
-				apply_rect(label, rect_full(float(i) * 0.25 + 0.036, 0.0, float(i + 1) * 0.25, 0.42))
+				label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+				apply_rect(label, rect_full(float(i) * 0.25 + 0.113, 0.0, float(i + 1) * 0.25, 0.42))
 			else:
+				label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 				apply_rect(label, rect_full(float(i) * 0.25, 0.0, float(i + 1) * 0.25, 0.42))
 			label.set_meta("update_stage_active", is_active)
 			label.set_meta("update_stage_completed", is_completed)
@@ -53381,7 +53414,7 @@ func refresh_settings_local_row(setting_key: String) -> bool:
 		var row_card := button.get_parent().get_node_or_null("SettingsRowCardFrame_%s" % setting_key) as TextureRect
 		if row_card != null:
 			if setting_key == "本地进度" and reset_progress_confirming:
-				apply_guofeng_warning_card_plate(row_card, 0.30, Color.WHITE)
+				apply_guofeng_silk_card_plate(row_card, 0.34, Color(1.0, 0.93, 0.90, 1.0))
 			elif setting_key == "本地进度":
 				apply_guofeng_silk_card_plate(row_card, 0.34, Color(1.0, 0.99, 0.95, 1.0))
 			elif is_toggle:
@@ -53396,6 +53429,19 @@ func refresh_settings_local_row(setting_key: String) -> bool:
 		visible_status = compact_setting_status(setting_key, full_status)
 	if setting_key == "本地进度":
 		visible_status = "清空续局·保留战绩" if compact_settings and not large_text_enabled else ("清空续局\n保留战绩" if compact_settings else "清空续局存档\n保留战绩")
+		if not compact_settings and not large_text_enabled and button.get_parent() != null:
+			var local_row := button.get_parent() as Control
+			if local_row != null and local_update_viewport.x < 1600.0:
+				local_row.custom_minimum_size.y = maxf(local_row.custom_minimum_size.y, 88.0)
+			var local_title := button.get_parent().get_node_or_null("SettingRowTitle_本地进度") as Label
+			if local_title != null:
+				local_title.anchor_top = 0.080
+				local_title.anchor_bottom = 0.390
+			status_label.anchor_top = 0.380
+			status_label.anchor_bottom = 0.870
+			status_label.add_theme_constant_override("line_spacing", 1)
+		if not high_contrast_enabled:
+			status_label.add_theme_color_override("font_color", Color(0.42, 0.12, 0.10, 1.0) if reset_progress_confirming else Color(0.15, 0.23, 0.18, 1.0))
 	status_label.text = visible_status
 	set_ui_full_text(status_label, full_status, "%s完整状态" % setting_key)
 	status_label.set_meta("local_update_revision", int(settings_panel.get_meta("settings_local_update_revision", 0)) + 1)

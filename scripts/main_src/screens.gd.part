@@ -189,8 +189,25 @@ func polish_settings_overlay_walnut_frame() -> void:
 			overview_art.offset_bottom += nudge_px
 	for row_frame_node in settings_panel.find_children("SettingsRowCardFrame_*", "TextureRect", true, false):
 		var row_frame := row_frame_node as TextureRect
-		apply_guofeng_silk_card_plate(row_frame, 0.34, Color(1.0, 0.99, 0.96, 1.0))
+		var is_armed_reset_card: bool = str(row_frame.name) == "SettingsRowCardFrame_本地进度" and reset_progress_confirming
+		apply_guofeng_silk_card_plate(row_frame, 0.34, Color(1.0, 0.93, 0.90, 1.0) if is_armed_reset_card else Color(1.0, 0.99, 0.96, 1.0))
 		attach_guofeng_elevation_shadow(row_frame, "SettingsRowDepth_" + str(row_frame.name).trim_prefix("SettingsRowCardFrame_"), Vector4(5.0, 2.0, 6.0, 7.0), 0.22, null, false, true)
+	var reset_row_ctrl := settings_panel.find_child("SettingRow_本地进度", true, false) as Control
+	var settings_vp := effective_viewport_size()
+	if reset_row_ctrl != null and settings_vp.y > 560.0 and settings_vp.x > 960.0 and not large_text_enabled:
+		if settings_vp.x < 1600.0:
+			reset_row_ctrl.custom_minimum_size.y = maxf(reset_row_ctrl.custom_minimum_size.y, 88.0)
+		var reset_title_lbl := reset_row_ctrl.find_child("SettingRowTitle_本地进度", true, false) as Label
+		if reset_title_lbl != null:
+			reset_title_lbl.anchor_top = 0.080
+			reset_title_lbl.anchor_bottom = 0.390
+		var reset_status_lbl := reset_row_ctrl.find_child("SettingRowStatus_本地进度", true, false) as Label
+		if reset_status_lbl != null:
+			reset_status_lbl.anchor_top = 0.380
+			reset_status_lbl.anchor_bottom = 0.870
+			reset_status_lbl.add_theme_constant_override("line_spacing", 1)
+			if reset_progress_confirming and not high_contrast_enabled:
+				reset_status_lbl.add_theme_color_override("font_color", Color(0.42, 0.12, 0.10, 1.0))
 	for row_btn_node in settings_panel.find_children("SettingRowButton_*", "Button", true, false):
 		var row_btn := row_btn_node as Button
 		if row_btn != null:
@@ -2256,7 +2273,7 @@ func _show_online_lobby_impl() -> void:
 	# 标题区域
 	var title = make_heading(panel, "好友房", commercial_ui_font_size(32, 6), Color(0.10, 0.22, 0.16), true)
 	title.name = "OnlineLobbyTitle"
-	apply_rect(title, rect_full(lobby_title_left, 0.0, 0.39, 0.0))
+	apply_rect(title, rect_full(lobby_title_left, 0.0, 0.348, 0.0))
 	title.offset_top = 20.0 if wide_lobby_layout else (4.0 if (online_lobby_viewport_size.y <= 560.0 and large_text_enabled) else (6.0 if online_lobby_viewport_size.y <= 560.0 else 14.0))
 	title.offset_bottom = title.offset_top + title.get_combined_minimum_size().y
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -2264,7 +2281,7 @@ func _show_online_lobby_impl() -> void:
 	var subtitle = make_label(panel, "本机 / 局域网 · 自建服务器", commercial_ui_font_size(15, 3), Color(0.11, 0.23, 0.18), false)
 	style_guofeng_label(subtitle)
 	subtitle.name = "OnlineLobbySubtitle"
-	apply_rect(subtitle, rect_full(lobby_title_left, 0.0, 0.39, 0.0))
+	apply_rect(subtitle, rect_full(lobby_title_left, 0.0, 0.348, 0.0))
 	subtitle.offset_top = title.offset_bottom + 4.0
 	subtitle.offset_bottom = subtitle.offset_top + subtitle.get_combined_minimum_size().y
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -2287,15 +2304,17 @@ func _show_online_lobby_impl() -> void:
 	var hdr_back_left: float = 0.832 if room_first_layout else 0.826
 	var hdr_back_right: float = 0.952
 	var endpoint_text := online_connection_endpoint_text()
-	var server_caption := make_label(panel, "服务器", commercial_ui_font_size(11, 2), Color(0.22, 0.34, 0.28), true)
+	var hdr_cap_left: float = 0.356 if room_first_layout else 0.348
+	var hdr_cap_right: float = hdr_left - 0.008
+	var server_caption := make_label(panel, "服务器", commercial_ui_font_size(12 if compact_lobby_hdr else 13, 2), Color(0.18, 0.30, 0.24), true)
 	server_caption.name = "OnlineLobbyServerCaption"
 	style_guofeng_label(server_caption)
-	server_caption.add_theme_color_override("font_color", Color(0.22, 0.34, 0.28))
-	apply_rect(server_caption, rect_full(hdr_left, 0.0, hdr_ep_right, 0.0))
-	server_caption.offset_top = maxf(4.0, hdr_top_px - 16.0)
-	server_caption.offset_bottom = hdr_top_px - 1.0
-	server_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	server_caption.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	server_caption.add_theme_color_override("font_color", Color(0.18, 0.30, 0.24))
+	apply_rect(server_caption, rect_full(hdr_cap_left, 0.0, hdr_cap_right, 0.0))
+	server_caption.offset_top = hdr_top_px
+	server_caption.offset_bottom = hdr_top_px + hdr_h_px
+	server_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	server_caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	server_caption.tooltip_text = "当前服务器地址"
 	server_caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_ui_full_text(server_caption, "服务器", "服务器地址标题")
@@ -2607,7 +2626,7 @@ func _show_online_lobby_impl() -> void:
 	panel.add_child(log_panel)
 	var lobby_recovery_active: bool = online_feedback_requires_recovery() or connection_state == "异常"
 	var empty_state_bottom: float = (0.840 if room_first_layout else 0.680) if lobby_recovery_active else 0.925
-	var empty_state_backplate := make_layout_host(rect_full(0.050, 0.165 if compact_lobby_form else 0.155, 0.950, empty_state_bottom))
+	var empty_state_backplate := make_layout_host(rect_full(0.050, 0.174 if compact_lobby_form else 0.168, 0.950, empty_state_bottom))
 	empty_state_backplate.name = "OnlineLobbyEmptyStateReadabilityBackplate"
 	empty_state_backplate.visible = not room_snapshot_visible
 	log_panel.add_child(empty_state_backplate)
@@ -6847,20 +6866,26 @@ func refresh_update_dialog_stage_map() -> void:
 			if bronze_rail_tex != null:
 				stage_rail.texture = bronze_rail_tex
 				stage_rail.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+			stage_rail.anchor_left = 0.125
+			stage_rail.anchor_right = 0.875
 			stage_rail.anchor_top = 0.48
 			stage_rail.anchor_bottom = 0.48
-			stage_rail.offset_top = -2.0
-			stage_rail.offset_bottom = 2.0
-			stage_rail.modulate = Color(0.92, 0.86, 0.72, 0.58)
+			stage_rail.offset_top = -1.5
+			stage_rail.offset_bottom = 1.5
+			stage_rail.modulate = Color(0.92, 0.86, 0.72, 0.56)
 			stage_rail.self_modulate = Color.WHITE
 		var stage_done := update_dialog.find_child("UpdateStageDoneLine", true, false) as TextureRect
 		if stage_done != null:
+			var done_ratio: float = 1.0 if (update_state == "current" or update_state == "installing") else (0.67 if update_state == "ready" else clampf(float(active_index) / 3.0, 0.0, 1.0))
+			stage_done.visible = done_ratio > 0.001
+			stage_done.anchor_left = 0.125
+			stage_done.anchor_right = lerpf(0.125, 0.875, done_ratio)
 			stage_done.anchor_top = 0.48
 			stage_done.anchor_bottom = 0.48
-			stage_done.offset_top = -2.0
-			stage_done.offset_bottom = 2.0
+			stage_done.offset_top = -1.5
+			stage_done.offset_bottom = 1.5
 			stage_done.modulate = Color.WHITE
-			stage_done.self_modulate = Color(0.18, 0.54, 0.36, 0.86)
+			stage_done.self_modulate = Color(0.16, 0.50, 0.34, 0.82)
 	var current_label := update_dialog.find_child("UpdateDialogStageCurrentLabel", true, false) as Label
 	if current_label != null:
 		var current_stage_text := ""
@@ -6893,11 +6918,14 @@ func refresh_update_dialog_stage_map() -> void:
 			if check_icon != null:
 				check_icon.visible = show_check_only
 				if show_check_only:
-					apply_rect(check_icon, rect_full(float(i) * 0.25 + 0.042, 0.09, float(i) * 0.25 + 0.078, 0.35))
+					apply_rect(check_icon, rect_full(float(i) * 0.25 + 0.074, 0.09, float(i) * 0.25 + 0.106, 0.33))
 			label.text = ("▸ " if is_active else "") + full_label
+			label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			if show_check_only and check_icon != null:
-				apply_rect(label, rect_full(float(i) * 0.25 + 0.036, 0.0, float(i + 1) * 0.25, 0.42))
+				label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+				apply_rect(label, rect_full(float(i) * 0.25 + 0.113, 0.0, float(i + 1) * 0.25, 0.42))
 			else:
+				label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 				apply_rect(label, rect_full(float(i) * 0.25, 0.0, float(i + 1) * 0.25, 0.42))
 			label.set_meta("update_stage_active", is_active)
 			label.set_meta("update_stage_completed", is_completed)
@@ -12196,7 +12224,7 @@ func refresh_settings_local_row(setting_key: String) -> bool:
 		var row_card := button.get_parent().get_node_or_null("SettingsRowCardFrame_%s" % setting_key) as TextureRect
 		if row_card != null:
 			if setting_key == "本地进度" and reset_progress_confirming:
-				apply_guofeng_warning_card_plate(row_card, 0.30, Color.WHITE)
+				apply_guofeng_silk_card_plate(row_card, 0.34, Color(1.0, 0.93, 0.90, 1.0))
 			elif setting_key == "本地进度":
 				apply_guofeng_silk_card_plate(row_card, 0.34, Color(1.0, 0.99, 0.95, 1.0))
 			elif is_toggle:
@@ -12211,6 +12239,19 @@ func refresh_settings_local_row(setting_key: String) -> bool:
 		visible_status = compact_setting_status(setting_key, full_status)
 	if setting_key == "本地进度":
 		visible_status = "清空续局·保留战绩" if compact_settings and not large_text_enabled else ("清空续局\n保留战绩" if compact_settings else "清空续局存档\n保留战绩")
+		if not compact_settings and not large_text_enabled and button.get_parent() != null:
+			var local_row := button.get_parent() as Control
+			if local_row != null and local_update_viewport.x < 1600.0:
+				local_row.custom_minimum_size.y = maxf(local_row.custom_minimum_size.y, 88.0)
+			var local_title := button.get_parent().get_node_or_null("SettingRowTitle_本地进度") as Label
+			if local_title != null:
+				local_title.anchor_top = 0.080
+				local_title.anchor_bottom = 0.390
+			status_label.anchor_top = 0.380
+			status_label.anchor_bottom = 0.870
+			status_label.add_theme_constant_override("line_spacing", 1)
+		if not high_contrast_enabled:
+			status_label.add_theme_color_override("font_color", Color(0.42, 0.12, 0.10, 1.0) if reset_progress_confirming else Color(0.15, 0.23, 0.18, 1.0))
 	status_label.text = visible_status
 	set_ui_full_text(status_label, full_status, "%s完整状态" % setting_key)
 	status_label.set_meta("local_update_revision", int(settings_panel.get_meta("settings_local_update_revision", 0)) + 1)
