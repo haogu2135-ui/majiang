@@ -2653,7 +2653,10 @@ func make_gpt_center_crop_plate_rect(rect: Rect2, color: Color, plate_key: Strin
 
 func make_fullrect_overlay(color: Color, plate_key: String = "ui_dark_scrim") -> Control:
 	# Full-screen overlay host; animate via modulate.a (not ColorRect.color).
-	var texture: Texture2D = optional_gpt_illustration_texture(plate_key)
+	var resolved_key := plate_key
+	if resolved_key == "ui_soft_flash" and optional_gpt_illustration_texture("loading_emblem_halo_gpt") != null:
+		resolved_key = "loading_emblem_halo_gpt"
+	var texture: Texture2D = optional_gpt_illustration_texture(resolved_key)
 	if texture == null and plate_key == "ui_soft_flash":
 		texture = optional_gpt_illustration_texture("ui_title_backplate")
 	if texture == null and plate_key == "ui_dark_scrim":
@@ -2662,7 +2665,7 @@ func make_fullrect_overlay(color: Color, plate_key: String = "ui_dark_scrim") ->
 		texture = optional_gpt_illustration_texture("ui_jade_reading_plate")
 	# Full-frame generated borders are not useful as modal scrims. Use a quiet
 	# center crop whenever the overlay is based on the shared dark plate.
-	if plate_key == "ui_dark_scrim" and texture != null:
+	if resolved_key == "ui_dark_scrim" and texture != null:
 		texture = gpt_center_crop_texture(texture, "ui_dark_scrim_quiet_overlay", 0.13)
 	var node: Control
 	if texture != null:
@@ -2944,10 +2947,27 @@ func ensure_fx_ring_gpt_plate(ring: Control, color: Color, alpha: float = 0.40) 
 
 
 func make_gpt_spark(size: Vector2, color: Color, plate_key: String = "ui_soft_flash") -> Control:
-	# Tiny GPT soft-flash particle host (no StyleBoxFlat paint).
-	var spark = make_gpt_plate_rect(Rect2(Vector2.ZERO, size), color, plate_key)
+	# Alpha-clean RGBA soft glow spark host (eliminates opaque RGB square artifacts).
+	var resolved_key := plate_key
+	var using_rgba_halo := false
+	if resolved_key == "ui_soft_flash" and optional_gpt_illustration_texture("loading_emblem_halo_gpt") != null:
+		resolved_key = "loading_emblem_halo_gpt"
+		using_rgba_halo = true
+	var spark := make_gpt_plate_rect(Rect2(Vector2.ZERO, size), color, resolved_key)
 	spark.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	spark.custom_minimum_size = size
+	spark.pivot_offset = size * 0.5
+	if using_rgba_halo and spark is TextureRect:
+		var spark_tr := spark as TextureRect
+		spark_tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		spark_tr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		var spark_a: float = 0.0 if color.a <= 0.0 else clampf(color.a, 0.04, 1.0)
+		spark_tr.self_modulate = Color(
+			clampf(color.r * 0.92 + 0.12, 0.10, 1.18),
+			clampf(color.g * 0.92 + 0.12, 0.10, 1.18),
+			clampf(color.b * 0.92 + 0.12, 0.10, 1.18),
+			spark_a
+		)
 	return spark
 
 
@@ -4181,7 +4201,8 @@ func make_base_button(text: String, callback: Callable) -> Button:
 	return button
 
 func add_button_press_sheen(button: Button) -> Control:
-	var sheen = make_gpt_plate_rect(rect_full(0.06, 0.10, 0.94, 0.22), Color(1.0, 0.92, 0.58, 0.0), "ui_soft_flash")
+	var sheen_key := "loading_emblem_halo_gpt" if optional_gpt_illustration_texture("loading_emblem_halo_gpt") != null else "ui_soft_flash"
+	var sheen = make_gpt_plate_rect(rect_full(0.06, 0.10, 0.94, 0.22), Color(1.0, 0.92, 0.58, 0.0), sheen_key)
 	sheen.name = "ButtonPressSheen"
 	button.add_child(sheen)
 	button.button_down.connect(Callable(self, "play_button_press_sheen_by_id").bind(button.get_instance_id(), sheen.get_instance_id()))
