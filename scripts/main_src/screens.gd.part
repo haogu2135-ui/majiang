@@ -4372,9 +4372,9 @@ func _show_rules_screen_impl() -> void:
 			_attach_compact_rules_special_hands_showcase(ch4)
 
 	add_rule_section(content, "游戏操作", [
-		"出牌：点击手牌直接打出；←/→ 或 1-0/QWER 选牌，回车/空格出牌",
+		"出牌：点击手牌打出；←/→ 或 1-0/QWER 选牌，回车/空格出牌",
 		"响应快捷键：H胡、G杠、P碰、C吃、X过；Esc 关闭弹窗或返回",
-		"续局与重开：中途退出自动保存进度；牌桌「更多」菜单可重开新局",
+		"续局与重开：退出自动保存进度；牌桌「更多」菜单可重开新局",
 		"当前玩法：%s（可在设置中随时切换）" % rule_variant_label(),
 		"单机牌局与联机好友房均遵循上述完整牌型、番数与结算规则",
 	], 5)
@@ -4403,7 +4403,8 @@ func _show_rules_screen_impl() -> void:
 				ch_rule.modulate = Color(1.0, 0.98, 0.90, 0.90)
 				ch_vbox.add_child(ch_rule)
 				ch_vbox.move_child(ch_rule, ch_title.get_index() + 1)
-				sec_node.custom_minimum_size.y += (ch_rule_h + 2.0)
+				if not (ch_idx == 5 and not wide_rules and not large_text_enabled):
+					sec_node.custom_minimum_size.y += (ch_rule_h + 2.0)
 	if not high_contrast_enabled:
 		var ch0_node := content.get_node_or_null("RuleSection_0") as Control
 		var desktop_goal_card := ch0_node.find_child("RuleGoalHandShowcase", true, false) as Control if ch0_node != null else null
@@ -4754,12 +4755,14 @@ func normalize_rules_section_heights(content_scroll: ScrollContainer) -> void:
 		var keycap_deck: Control = section.find_child("RuleControlsKeycapDeck", true, false) as Control
 		var keycap_box: VBoxContainer = section.find_child("RuleControlsKeycapBox", true, false) as VBoxContainer
 		if keycap_deck != null and keycap_box != null:
-			var deck_top: float = 60.0 if rules_vp.x >= 1600.0 else 46.0
-			var deck_min_h: float = maxf(ceilf(keycap_box.get_combined_minimum_size().y) + 24.0, 260.0 if rules_vp.x >= 1600.0 else 224.0)
-			var left_sync_h: float = maxf(deck_min_h, section.custom_minimum_size.y - deck_top - 12.0)
+			var wide_kc: bool = rules_vp.x >= 1600.0
+			var deck_top: float = 60.0 if wide_kc else 52.0
+			var deck_min_h: float = maxf(ceilf(keycap_box.get_combined_minimum_size().y) + (28.0 if wide_kc else 24.0), 260.0 if wide_kc else 224.0)
+			var deck_bottom_pad: float = 14.0 if wide_kc else 8.0
+			var left_sync_h: float = maxf(deck_min_h, section.custom_minimum_size.y - deck_top - deck_bottom_pad)
 			keycap_deck.offset_top = deck_top
-			keycap_deck.offset_bottom = deck_top + minf(left_sync_h, deck_min_h + 36.0)
-			section_min_height = maxf(section_min_height, keycap_deck.offset_bottom + 12.0)
+			keycap_deck.offset_bottom = deck_top + minf(left_sync_h, deck_min_h + (40.0 if wide_kc else 34.0))
+			section_min_height = maxf(section_min_height, keycap_deck.offset_bottom + deck_bottom_pad)
 		if section.custom_minimum_size.y < section_min_height:
 			section.custom_minimum_size.y = section_min_height
 		section.set_meta("section_height_policy", "content_measured_min_136px")

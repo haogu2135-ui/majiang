@@ -46637,9 +46637,9 @@ func _show_rules_screen_impl() -> void:
 			_attach_compact_rules_special_hands_showcase(ch4)
 
 	add_rule_section(content, "游戏操作", [
-		"出牌：点击手牌直接打出；←/→ 或 1-0/QWER 选牌，回车/空格出牌",
+		"出牌：点击手牌打出；←/→ 或 1-0/QWER 选牌，回车/空格出牌",
 		"响应快捷键：H胡、G杠、P碰、C吃、X过；Esc 关闭弹窗或返回",
-		"续局与重开：中途退出自动保存进度；牌桌「更多」菜单可重开新局",
+		"续局与重开：退出自动保存进度；牌桌「更多」菜单可重开新局",
 		"当前玩法：%s（可在设置中随时切换）" % rule_variant_label(),
 		"单机牌局与联机好友房均遵循上述完整牌型、番数与结算规则",
 	], 5)
@@ -46668,7 +46668,8 @@ func _show_rules_screen_impl() -> void:
 				ch_rule.modulate = Color(1.0, 0.98, 0.90, 0.90)
 				ch_vbox.add_child(ch_rule)
 				ch_vbox.move_child(ch_rule, ch_title.get_index() + 1)
-				sec_node.custom_minimum_size.y += (ch_rule_h + 2.0)
+				if not (ch_idx == 5 and not wide_rules and not large_text_enabled):
+					sec_node.custom_minimum_size.y += (ch_rule_h + 2.0)
 	if not high_contrast_enabled:
 		var ch0_node := content.get_node_or_null("RuleSection_0") as Control
 		var desktop_goal_card := ch0_node.find_child("RuleGoalHandShowcase", true, false) as Control if ch0_node != null else null
@@ -47019,12 +47020,14 @@ func normalize_rules_section_heights(content_scroll: ScrollContainer) -> void:
 		var keycap_deck: Control = section.find_child("RuleControlsKeycapDeck", true, false) as Control
 		var keycap_box: VBoxContainer = section.find_child("RuleControlsKeycapBox", true, false) as VBoxContainer
 		if keycap_deck != null and keycap_box != null:
-			var deck_top: float = 60.0 if rules_vp.x >= 1600.0 else 46.0
-			var deck_min_h: float = maxf(ceilf(keycap_box.get_combined_minimum_size().y) + 24.0, 260.0 if rules_vp.x >= 1600.0 else 224.0)
-			var left_sync_h: float = maxf(deck_min_h, section.custom_minimum_size.y - deck_top - 12.0)
+			var wide_kc: bool = rules_vp.x >= 1600.0
+			var deck_top: float = 60.0 if wide_kc else 52.0
+			var deck_min_h: float = maxf(ceilf(keycap_box.get_combined_minimum_size().y) + (28.0 if wide_kc else 24.0), 260.0 if wide_kc else 224.0)
+			var deck_bottom_pad: float = 14.0 if wide_kc else 8.0
+			var left_sync_h: float = maxf(deck_min_h, section.custom_minimum_size.y - deck_top - deck_bottom_pad)
 			keycap_deck.offset_top = deck_top
-			keycap_deck.offset_bottom = deck_top + minf(left_sync_h, deck_min_h + 36.0)
-			section_min_height = maxf(section_min_height, keycap_deck.offset_bottom + 12.0)
+			keycap_deck.offset_bottom = deck_top + minf(left_sync_h, deck_min_h + (40.0 if wide_kc else 34.0))
+			section_min_height = maxf(section_min_height, keycap_deck.offset_bottom + deck_bottom_pad)
 		if section.custom_minimum_size.y < section_min_height:
 			section.custom_minimum_size.y = section_min_height
 		section.set_meta("section_height_policy", "content_measured_min_136px")
@@ -68453,11 +68456,12 @@ func add_rule_section(parent: VBoxContainer, title_text: String, lines: Array, s
 	section.set_meta("viewport_snapshot_policy", "one_viewport_snapshot_per_draw")
 	var wide_typography := section_viewport.x >= 1600.0
 	var line_gap := 6.0 if wide_typography else 5.0
-	var body_size := commercial_ui_font_size(15 if section_viewport.x <= 960.0 else 17, 2)
-	var line_font_size := accessibility_font_size(body_size)
 	var use_goal_tile_column := section_index == 0 and section_viewport.x >= 1200.0 and not large_text_enabled
 	var use_special_tile_column := section_index == 4 and section_viewport.x >= 1200.0 and not large_text_enabled
 	var use_controls_keycap_column := section_index == 5 and section_viewport.x >= 1100.0 and not large_text_enabled
+	var compact_controls_ch6 := use_controls_keycap_column and not wide_typography
+	var body_size := commercial_ui_font_size(15 if (section_viewport.x <= 960.0 or compact_controls_ch6) else 17, 2)
+	var line_font_size := accessibility_font_size(body_size)
 	var use_fan_card_grid := section_index == 2 and not large_text_enabled
 	var use_group_subcards := section_index in [0, 1, 3, 4, 5] and not large_text_enabled and section_viewport.x >= 1100.0
 	var content_px_w := safe_content_pixel_size().x
@@ -68517,11 +68521,11 @@ func add_rule_section(parent: VBoxContainer, title_text: String, lines: Array, s
 			var h_right := (measured_line_heights[pair_idx + 1] + tag_h + card_vpad) if (pair_idx + 1) < measured_line_heights.size() else 0.0
 			required_text_height += maxf(h_left, h_right) + card_vsep
 			pair_idx += 2
-	required_text_height += 48.0 if wide_typography else 42.0
+	required_text_height += 48.0 if wide_typography else (20.0 if compact_controls_ch6 else 42.0)
 	if use_special_tile_column:
 		required_text_height = maxf(required_text_height, 448.0 if wide_typography else 342.0)
 	if use_controls_keycap_column:
-		required_text_height = maxf(required_text_height, 368.0 if wide_typography else 296.0)
+		required_text_height = maxf(required_text_height, 368.0 if wide_typography else 280.0)
 	section.custom_minimum_size.y = maxf(136.0, required_text_height)
 	var vbox = VBoxContainer.new()
 	vbox.anchor_left = 0.024
@@ -68529,9 +68533,9 @@ func add_rule_section(parent: VBoxContainer, title_text: String, lines: Array, s
 	vbox.anchor_right = 0.605 if use_goal_tile_column else (0.525 if use_special_tile_column else (0.562 if use_controls_keycap_column else 0.976))
 	vbox.anchor_bottom = 1.0 if use_group_subcards else 0.965
 	if use_group_subcards:
-		vbox.offset_top = 6.0 if use_controls_keycap_column else 10.0
-		vbox.offset_bottom = -8.0 if use_controls_keycap_column else -12.0
-	var vbox_sep := (6 if use_controls_keycap_column and not wide_typography else 8) if use_group_subcards else (6 if wide_typography else 4)
+		vbox.offset_top = 4.0 if compact_controls_ch6 else (6.0 if use_controls_keycap_column else 10.0)
+		vbox.offset_bottom = -6.0 if compact_controls_ch6 else (-8.0 if use_controls_keycap_column else -12.0)
+	var vbox_sep := (5 if compact_controls_ch6 else 8) if use_group_subcards else (6 if wide_typography else 4)
 	vbox.add_theme_constant_override("separation", vbox_sep)
 	section.add_child(vbox)
 
@@ -68617,8 +68621,9 @@ func add_rule_section(parent: VBoxContainer, title_text: String, lines: Array, s
 		var subcard_key := "guofeng_card_frame_gpt" if optional_gpt_illustration_texture("guofeng_card_frame_gpt") != null else "button_face_jiangnan_gpt"
 		var subcard_gold_tex := guofeng_overall_section_rule_gold_texture() if not high_contrast_enabled else null
 		var total_subcards_h := 0.0
-		var sub_v_pad := 8 if (use_controls_keycap_column and not wide_typography) else 12
-		var sub_box_sep := 4 if (use_controls_keycap_column and not wide_typography) else int(line_gap)
+		var sub_v_pad := 7 if compact_controls_ch6 else 12
+		var sub_box_sep := 3 if compact_controls_ch6 else int(line_gap)
+		var group_title_h := 22.0 if compact_controls_ch6 else 26.0
 		for g_idx in range(group_starts.size()):
 			var start_i := group_starts[g_idx]
 			var end_i := group_starts[g_idx + 1] if (g_idx + 1) < group_starts.size() else lines.size()
@@ -68654,11 +68659,11 @@ func add_rule_section(parent: VBoxContainer, title_text: String, lines: Array, s
 			var group_title := make_label(sub_box, str(group_titles[start_i]), commercial_ui_font_size(16, 2), Color(0.54, 0.13, 0.10), true)
 			group_title.name = "RuleSectionGroup_%d_%d" % [section_index, start_i]
 			group_title.add_theme_font_override("font", ui_heading_font())
-			group_title.custom_minimum_size = Vector2(0, 26)
+			group_title.custom_minimum_size = Vector2(0, group_title_h)
 			group_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 			style_guofeng_label(group_title)
 			group_title.add_theme_color_override("font_color", Color(0.54, 0.13, 0.10))
-			var computed_inner_h := 26.0
+			var computed_inner_h := group_title_h
 			if subcard_gold_tex != null:
 				var g_rule_h: float = 14.0 if (use_controls_keycap_column and not wide_typography) else (20.0 if wide_typography else 18.0)
 				var g_rule := TextureRect.new()
@@ -68692,9 +68697,9 @@ func add_rule_section(parent: VBoxContainer, title_text: String, lines: Array, s
 			subcard.custom_minimum_size = Vector2(0.0, measured_card_h)
 			total_subcards_h += measured_card_h
 		var heading_h := 30.0 if wide_typography else 28.0
-		var chapter_rule_reserve := (18.0 if (use_controls_keycap_column and not wide_typography) else 22.0) if not high_contrast_enabled else 0.0
+		var chapter_rule_reserve := (14.0 if compact_controls_ch6 else 22.0) if not high_contrast_enabled else 0.0
 		var total_vbox_h := heading_h + chapter_rule_reserve + total_subcards_h + float(group_starts.size() + 1) * float(vbox_sep)
-		section.custom_minimum_size.y = maxf(section.custom_minimum_size.y, ceilf(total_vbox_h + (16.0 if (use_controls_keycap_column and not wide_typography) else 26.0)))
+		section.custom_minimum_size.y = maxf(section.custom_minimum_size.y, ceilf(total_vbox_h + (12.0 if compact_controls_ch6 else 26.0)))
 	else:
 		for line_index in range(lines.size()):
 			var line = lines[line_index]
@@ -68815,7 +68820,7 @@ func add_rules_controls_keycap_showcase(section: Control) -> void:
 	var wide_rules: bool = effective_viewport_size().x >= 1600.0
 	var deck := make_layout_host(rect_full(0.576, 0.0, 0.978, 0.0))
 	deck.name = "RuleControlsKeycapDeck"
-	deck.offset_top = 56.0 if wide_rules else 44.0
+	deck.offset_top = 56.0 if wide_rules else 50.0
 	deck.offset_bottom = (376.0 if wide_rules else 306.0)
 	section.add_child(deck)
 	var deck_key: String = "guofeng_card_frame_gpt" if optional_gpt_illustration_texture("guofeng_card_frame_gpt") != null else "button_face_jiangnan_gpt"
