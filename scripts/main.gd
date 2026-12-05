@@ -14123,7 +14123,7 @@ func sync_action_button_focus_art(button: Button, focused: bool) -> void:
 			button.add_theme_constant_override("shadow_offset_x", 0)
 			button.add_theme_constant_override("shadow_offset_y", 1)
 		else:
-			text_color = Color(0.06, 0.16, 0.11) if lacquer_group_paper_focus else Color(0.04, 0.14, 0.09)
+			text_color = Color(0.06, 0.16, 0.11) if lacquer_group_paper_focus else (Color(0.03, 0.10, 0.06) if role == "chi" else Color(0.04, 0.14, 0.09))
 			button.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.0))
 			button.add_theme_constant_override("shadow_offset_x", 0)
 			button.add_theme_constant_override("shadow_offset_y", 0)
@@ -14174,7 +14174,7 @@ func sync_action_button_focus_art(button: Button, focused: bool) -> void:
 			text_color = Color(0.06, 0.18, 0.12) if button.name == "RecommendedDiscardButton" else Color(0.12, 0.24, 0.19)
 	var gold_focus_ring := button.find_child("ActionButtonGoldFocusRing", true, false) as CanvasItem
 	if gold_focus_ring != null:
-		gold_focus_ring.modulate.a = 0.94 if focused else 0.0
+		gold_focus_ring.modulate.a = 1.0 if focused else 0.0
 	var focus_plate := button.get_node_or_null("ButtonFocusPlate") as TextureRect
 	if focus_plate != null and lacquer_face:
 		var lacquer_focus_key := face_key_meta
@@ -14192,7 +14192,7 @@ func sync_action_button_focus_art(button: Button, focused: bool) -> void:
 		apply_claim_lacquer_edge_filter(focus_plate)
 		var lacquer_focus_edges := focus_plate.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
 		if lacquer_focus_edges != null:
-			lacquer_focus_edges.self_modulate = Color.WHITE
+			lacquer_focus_edges.self_modulate = Color(1.08, 1.06, 1.0, 1.0) if (lacquer_focus_plate and focused) else Color.WHITE
 		focus_plate.modulate = Color(1.0, 1.0, 1.0, 1.0 if focused else 0.0)
 		var base_face := button.get_node_or_null("GptButtonFacePlate") as TextureRect
 		if base_face != null and focus_plate.get_index() < base_face.get_index():
@@ -16927,7 +16927,7 @@ func draw_center(parent: Control) -> void:
 		# so 牌墙充足 / 64 / 上·北 sit strictly inside the inner ring with zero arc overlap while
 		# 西 / 东 / 北 / 南 breathe outside.
 		dial_ring.modulate = Color(1.0, 0.96, 0.84, 0.24) if compass_dial_w16_tex != null else Color(1.0, 0.95, 0.78, 0.20)
-		var dial_inset: float = 0.130 if wide_center_dial else 0.118
+		var dial_inset: float = 0.130 if wide_center_dial else 0.095
 		apply_rect(dial_ring, rect_full(dial_inset, dial_inset, 1.0 - dial_inset, 1.0 - dial_inset) if compass_dial_w16_tex != null else rect_full(0.08, 0.08, 0.92, 0.92))
 		center.add_child(dial_ring)
 	var well_medallion_tex := guofeng_center_compass_well_medallion_texture() if not high_contrast_enabled else null
@@ -16981,7 +16981,7 @@ func draw_center(parent: Control) -> void:
 	var center_shell_w_px := center_shell_table_px.x * (CENTER_PANEL_RECT.size.x - CENTER_PANEL_RECT.position.x)
 	fit_label_font_size(wall_label, maxf(68.0, center_shell_w_px * 0.64), wall_label.get_theme_font_size("font_size"), 10)
 	var wide_center_empty_last := wide_center and get_last_discard() == ""
-	var std_wall_top: float = 0.256 if large_text_enabled else 0.264
+	var std_wall_top: float = 0.256 if large_text_enabled else 0.258
 	var compact_wall_top: float = 0.242 if large_text_enabled else 0.238
 	apply_rect(wall_label, rect_full(0.20, compact_wall_top, 0.80, compact_wall_top + 0.095) if compact_center else (rect_full(0.22, 0.378 if wide_center_empty_last else 0.290, 0.78, 0.455 if wide_center_empty_last else 0.372) if wide_center else rect_full(0.18, std_wall_top, 0.82, std_wall_top + 0.100)))
 	wall_label.anchor_bottom = wall_label.anchor_top
@@ -26424,7 +26424,7 @@ func draw_discard_river_art(parent: Control, seat: int, zone_rect: Rect2, discar
 		var side_pad_x: float = 12.0 if wide_river_mat else 6.0
 		var horiz_pad_x: float = 8.0 if wide_river_mat else 4.0
 		river_mat.offset_left = -side_pad_x if (seat == 1 or seat == 3) else -horiz_pad_x
-		river_mat.offset_top = (-6.0 if wide_river_mat else -3.0) if seat == 2 else ((-10.0 if wide_river_mat else -6.0) if seat == 0 else (-14.0 if wide_river_mat else (-3.0 if compact_river_mat else -8.0)))
+		river_mat.offset_top = (-6.0 if wide_river_mat else -3.0) if seat == 2 else ((-10.0 if wide_river_mat else -6.0) if seat == 0 else (-14.0 if wide_river_mat else (-3.0 if compact_river_mat else -12.0)))
 		river_mat.offset_right = side_pad_x if (seat == 1 or seat == 3) else horiz_pad_x
 		river_mat.offset_bottom = (-4.0 if compact_river_mat else -2.0) if seat == 2 else ((4.0 if wide_river_mat else 0.0) if seat == 0 else (6.0 if wide_river_mat else 2.0))
 		art.add_child(river_mat)
@@ -26464,7 +26464,7 @@ func sync_discard_river_inlay_pager_clearance(river_art: Control, owner_overlay:
 	var side_pad_x: float = 12.0 if wide_river_mat else 6.0
 	var horiz_pad_x: float = 8.0 if wide_river_mat else 4.0
 	var mat_left: float = -side_pad_x if (seat == 1 or seat == 3) else -horiz_pad_x
-	var mat_top: float = (-6.0 if wide_river_mat else -3.0) if seat == 2 else ((-10.0 if wide_river_mat else -6.0) if seat == 0 else (-14.0 if wide_river_mat else (-3.0 if compact_river_mat else -8.0)))
+	var mat_top: float = (-6.0 if wide_river_mat else -3.0) if seat == 2 else ((-10.0 if wide_river_mat else -6.0) if seat == 0 else (-14.0 if wide_river_mat else (-3.0 if compact_river_mat else -12.0)))
 	var mat_right: float = zone_px.x + (side_pad_x if (seat == 1 or seat == 3) else horiz_pad_x)
 	var mat_bottom: float = zone_px.y + ((-4.0 if compact_river_mat else -2.0) if seat == 2 else ((4.0 if wide_river_mat else 0.0) if seat == 0 else (6.0 if wide_river_mat else 2.0)))
 	var warm_wash := river_art.get_node_or_null("DiscardRiverWarmWash_%d" % seat) as Control
@@ -28429,15 +28429,17 @@ func draw_hand(parent: Control) -> void:
 		var tile = str(hand[i])
 		var tile_semantic := tile_semantic_record(tile)
 		var tile_display_label := str(tile_semantic.get("label", tile))
-		if i == stable_drawn_index and i > 0 and drawn_gap_width > 0.0:
-			# Pass 7 (B2): never stack both suit-group spacer and drawn-tile spacer on the same boundary.
+		if i == stable_drawn_index and i == hand.size() - 1 and i > 0 and drawn_gap_width > 0.0:
+			# Pass 7.1 (B2): only insert the wide terminal drawn-tile spacer at the rightmost drawn slot
+			# so a sorted mid-hand drawn tile never splits a suit row in half.
 			hand_box.add_child(make_hand_drawn_spacer(tile_height, drawn_gap_width))
 		elif should_insert_hand_group_gap(hand, i):
 			hand_box.add_child(make_hand_group_spacer(tile_height, group_gap_width, hand_group_label(tile)))
 		var clickable := hand_can_self_discard and not disconnected_hand_state and not banned_tiles.has(tile)
 		var keyboard_selected := clickable and i == hand_keyboard_selection
-		# 新手引导高亮：可点击时添加视觉提示
-		var should_highlight = clickable and (i == suggested_index or i == pending_index)
+		# Pass 7.1 (B2): when a danger confirmation target is active (pending_index >= 0),
+		# suppress suggested_index lift so only the single flagged tile lifts in hand_meld_danger.
+		var should_highlight: bool = clickable and ((i == pending_index) if pending_index >= 0 else (i == suggested_index))
 		var guide_highlight = interactive_guide_active and interactive_guide_type == "discard" and clickable and i == interactive_guide_target_index
 		# Pass 7 (B2): suppress secondary keyboard-selection lift when a danger confirmation target is active
 		# so only the single flagged tile lifts cleanly in hand_meld_danger.
@@ -37979,10 +37981,9 @@ func make_action_button(text: String, color: Color, callback: Callable, claim_ch
 				apply_claim_lacquer_edge_filter(action_face)
 				var lacquer_edges := action_face.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
 				if role == "chi" and lacquer_key == "claim_btn_celadon_lacquer_gpt":
-					# Pass 7 (B6): subdue unfocused celadon so 吃 sits gracefully below 胡/杠/碰.
-					action_face.self_modulate = Color(0.74, 0.84, 0.79, 1.0)
+					# Pass 7.1 (B6): deepen unfocused celadon into antique sage-jade so focused emerald 吃 clearly leads.
 					if lacquer_edges != null:
-						lacquer_edges.self_modulate = Color(0.74, 0.84, 0.79, 1.0)
+						lacquer_edges.self_modulate = Color(0.56, 0.67, 0.61, 1.0)
 				elif role == "pass" and lacquer_key == "hud_btn_ivory_rosewood_gpt":
 					if lacquer_edges != null:
 						lacquer_edges.self_modulate = Color(0.90, 0.88, 0.82, 1.0)
@@ -42333,11 +42334,41 @@ func polish_settings_overlay_walnut_frame() -> void:
 		close_hdr_btn.add_theme_color_override("font_hover_color", Color(0.56, 0.10, 0.08, 1.0))
 		close_hdr_btn.add_theme_color_override("font_hover_focus_color", Color(0.56, 0.10, 0.08, 1.0))
 		close_hdr_btn.add_theme_color_override("font_pressed_color", Color(0.38, 0.08, 0.06, 1.0))
+		var apply_close_plate_tint := func() -> void:
+			if not is_instance_valid(close_hdr_btn):
+				return
+			var close_plate_tint: Color = Color(0.91, 0.85, 0.77, 1.0) if close_hdr_btn.has_focus() else Color(0.86, 0.80, 0.72, 1.0)
+			var cf := close_hdr_btn.get_node_or_null("GptButtonFacePlate") as TextureRect
+			var ce := cf.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect if cf != null else null
+			if ce != null and ce.visible:
+				ce.self_modulate = close_plate_tint
+			elif cf != null:
+				cf.self_modulate = close_plate_tint
+		apply_close_plate_tint.call()
+		if not bool(close_hdr_btn.get_meta("p7_close_tint_connected", false)):
+			close_hdr_btn.set_meta("p7_close_tint_connected", true)
+			close_hdr_btn.focus_entered.connect(apply_close_plate_tint)
+			close_hdr_btn.focus_exited.connect(apply_close_plate_tint)
 	var rule_hdr_btn := settings_panel.find_child("SettingsRuleVariantButton", true, false) as Button
 	if rule_hdr_btn != null:
-		var rule_ink := Color(0.08, 0.26, 0.18, 1.0)
+		var rule_ink := Color(0.06, 0.28, 0.17, 1.0)
 		rule_hdr_btn.add_theme_color_override("font_color", rule_ink)
 		rule_hdr_btn.add_theme_color_override("font_focus_color", rule_ink)
+		var apply_rule_plate_tint := func() -> void:
+			if not is_instance_valid(rule_hdr_btn):
+				return
+			var rule_plate_tint: Color = Color(0.93, 1.0, 0.94, 1.0) if rule_hdr_btn.has_focus() else Color(0.89, 0.99, 0.91, 1.0)
+			var rf := rule_hdr_btn.get_node_or_null("GptButtonFacePlate") as TextureRect
+			var re := rf.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect if rf != null else null
+			if re != null and re.visible:
+				re.self_modulate = rule_plate_tint
+			elif rf != null:
+				rf.self_modulate = rule_plate_tint
+		apply_rule_plate_tint.call()
+		if not bool(rule_hdr_btn.get_meta("p7_rule_tint_connected", false)):
+			rule_hdr_btn.set_meta("p7_rule_tint_connected", true)
+			rule_hdr_btn.focus_entered.connect(apply_rule_plate_tint)
+			rule_hdr_btn.focus_exited.connect(apply_rule_plate_tint)
 	for row_frame_node in settings_panel.find_children("SettingsRowCardFrame_*", "TextureRect", true, false):
 		var row_frame := row_frame_node as TextureRect
 		var is_armed_reset_card: bool = str(row_frame.name) == "SettingsRowCardFrame_本地进度" and reset_progress_confirming
@@ -45058,7 +45089,7 @@ func _show_online_lobby_impl() -> void:
 	log_scroll.name = "OnlineLobbyLogScroll"
 	configure_scroll_container(log_scroll, "上下滚动查看房间日志；新日志到达时自动跟随底部")
 	mark_ui_optimization(log_scroll, "F-394")
-	apply_rect(log_scroll, rect_full(0.052, 0.470, 0.935, 0.990))
+	apply_rect(log_scroll, rect_full(0.052, 0.470, 0.962, 0.990))
 	log_scroll.anchor_top = 0.0
 	var log_scroll_base_top: float = log_header_top_px + (2.0 if compact_lobby_log else 3.0)
 	log_scroll.offset_top = log_scroll_base_top
@@ -45110,7 +45141,7 @@ func _show_online_lobby_impl() -> void:
 		var content_h: float = float(logs_label.get_content_height())
 		if line_count <= 0 or content_h <= 1.0:
 			return
-		var avail_h: float = log_list_panel.size.y * 0.960 - 12.0 - log_scroll_base_top
+		var avail_h: float = log_list_panel.size.y * 0.985 - 6.0 - log_scroll_base_top
 		var min_one_line_h: float = ceilf(maxf(18.0, maxf(float(logs_label.get_line_height(0)), float(logs_label.get_line_height(line_count - 1))))) + 2.0
 		if compact_large_roster:
 			var feedback_cap: float = log_panel.size.y * 0.90 - log_list_panel.position.y - 12.0 - log_scroll_base_top
@@ -45130,7 +45161,7 @@ func _show_online_lobby_impl() -> void:
 		var tail_top_offset: float = float(logs_label.get_line_offset(best_start))
 		var exact_tail_h: float = ceilf(maxf(min_one_line_h, content_h - tail_top_offset + 1.0))
 		var snapped_h: float = minf(avail_h, exact_tail_h) if exact_tail_h <= avail_h + 0.5 else maxf(min_one_line_h, avail_h)
-		var pad_y: float = 0.0 if compact_large_roster else floorf(maxf(0.0, avail_h - snapped_h) * 0.5)
+		var pad_y: float = 0.0
 		var target_top: float = log_scroll_base_top + pad_y
 		var target_bottom: float = target_top + snapped_h
 		if log_scroll.anchor_bottom != 0.0 or absf(log_scroll.offset_top - target_top) > 0.5 or absf(log_scroll.offset_bottom - target_bottom) > 0.5:
@@ -45139,11 +45170,6 @@ func _show_online_lobby_impl() -> void:
 			log_scroll.offset_bottom = target_bottom
 			if online_log_at_latest:
 				call_deferred("scroll_online_log_to_end")
-	for geometry_owner in [log_list_panel, log_scroll, logs_label]:
-		geometry_owner.resized.connect(func() -> void:
-			snap_online_log_viewport.call()
-			call_deferred("refresh_online_log_navigation")
-		)
 	var log_scrollbar := log_scroll.get_v_scroll_bar()
 	if log_scrollbar != null:
 		style_guofeng_scrollbar(log_scrollbar)
@@ -45155,12 +45181,22 @@ func _show_online_lobby_impl() -> void:
 		if not is_instance_valid(log_scroll) or not is_instance_valid(log_scrollbar):
 			return
 		var has_overflow: bool = log_scrollbar.max_value > log_scrollbar.page + 2.0
-		log_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO if has_overflow else ScrollContainer.SCROLL_MODE_SHOW_NEVER
-	for bar_owner in [log_scroll, logs_label]:
-		bar_owner.resized.connect(sync_lobby_log_bar_vis)
-	sync_lobby_log_bar_vis.call_deferred()
+		var desired_mode: ScrollContainer.ScrollMode = ScrollContainer.SCROLL_MODE_AUTO if has_overflow else ScrollContainer.SCROLL_MODE_SHOW_NEVER
+		if log_scroll.vertical_scroll_mode != desired_mode:
+			log_scroll.vertical_scroll_mode = desired_mode
+		if log_scrollbar.visible != has_overflow:
+			log_scrollbar.visible = has_overflow
+	if log_scrollbar != null:
+		log_scrollbar.changed.connect(sync_lobby_log_bar_vis)
+	for geometry_owner in [log_list_panel, log_scroll, logs_label]:
+		geometry_owner.resized.connect(func() -> void:
+			snap_online_log_viewport.call()
+			sync_lobby_log_bar_vis.call_deferred()
+			call_deferred("refresh_online_log_navigation")
+		)
 	render_room_log()
 	snap_online_log_viewport.call_deferred()
+	sync_lobby_log_bar_vis.call_deferred()
 	var initial_feedback_art := draw_online_feedback_art(log_panel)
 	_polish_online_lobby_feedback_wave6(initial_feedback_art, online_lobby_viewport_size)
 	ensure_update_dialog()
@@ -49242,6 +49278,7 @@ func refresh_update_dialog() -> void:
 				var notes_thumb := notes_gutter.get_node_or_null("UpdateReleaseNotesScrollThumb") as TextureRect
 				var notes_thumb_art: Texture2D = guofeng_scrollbar_thumb_texture()
 				if notes_thumb != null and notes_thumb_art != null:
+					notes_thumb.move_to_front()
 					notes_thumb.self_modulate = Color.WHITE
 					configure_guofeng_button_slice(notes_thumb, true, 5, 0.35, notes_thumb_art, true)
 					var nt_edges := notes_thumb.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
@@ -49251,7 +49288,7 @@ func refresh_update_dialog() -> void:
 						nt_edges.patch_margin_top = 20
 						nt_edges.patch_margin_bottom = 20
 						nt_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-						nt_edges.self_modulate = Color.WHITE
+						nt_edges.self_modulate = Color(1.08, 1.10, 1.04, 1.0)
 	var viewport := effective_viewport_size()
 	var compact_layout := update_dialog_compact_layout()
 	var layout_token := "%d|%d|%s|%d|%d|%d" % [int(round(viewport.x)), int(round(viewport.y)), ui_layout_density(), safe_area_layout_revision, resize_refresh_revision, int(large_text_enabled)]
@@ -49442,12 +49479,14 @@ func refresh_update_dialog_art() -> void:
 	if progress_face != null:
 		if update_art_fill != null and is_instance_valid(update_art_fill):
 			update_art_fill.visible = false
+		var progress_track := update_dialog.find_child("UpdateProgressGptTrack", true, false) as Control if update_dialog != null and is_instance_valid(update_dialog) else null
 		var progress_left := 0.08
-		var progress_top := 0.328
+		var progress_top: float = (progress_track.anchor_top + 0.004) if progress_track != null else (0.302 if large_text_enabled else 0.268)
+		var progress_bottom: float = (progress_track.anchor_bottom - 0.004) if progress_track != null else (0.328 if large_text_enabled else 0.296)
 		var progress_right := 0.92
 		progress_face.set_meta("progress_ratio", progress)
 		progress_face.set_meta("progress_source", "update_progress")
-		apply_rect(progress_face, rect_full(progress_left, progress_top, lerpf(progress_left, progress_right, progress), 0.354))
+		apply_rect(progress_face, rect_full(progress_left, progress_top, lerpf(progress_left, progress_right, progress), progress_bottom))
 		progress_face.set_meta("canonical_progress_owner", true)
 		var is_update_error: bool = update_state == "error"
 		var pf_tint: Color = Color(0.86, 0.32, 0.18, 1.0) if is_update_error else Color(0.72, 0.84, 0.74, 1.0)
@@ -49996,7 +50035,14 @@ func layout_chat_reading_lanes(panel: Control, title: Label, message_range: Labe
 		var compact_msg_h: float = clampf(floorf(minf(72.0, available_body_h - 6.0) / msg_line_h) * msg_line_h, 48.0, maxf(48.0, available_body_h - 4.0))
 		msg_lane_host.custom_minimum_size.y = compact_msg_h
 		var first_fold_h: float = latest_h + float(lane_sep) + target + float(lane_sep) + meta_h
-		fold_gap.custom_minimum_size = Vector2(0.0, maxf(4.0, available_body_h - first_fold_h + 2.0))
+		if chat_messages.is_empty() and not large_text_enabled and available_body_h >= first_fold_h + 24.0:
+			var expanded_latest_h: float = maxf(latest_h, floorf(available_body_h - composer_block_h - float(lane_sep) * 2.0 - 2.0))
+			latest.custom_minimum_size.y = expanded_latest_h
+			latest.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			latest.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			fold_gap.custom_minimum_size = Vector2(0.0, 4.0)
+		else:
+			fold_gap.custom_minimum_size = Vector2(0.0, maxf(4.0, available_body_h - first_fold_h + 2.0))
 		var compact_nodes: Array[Control] = [latest, input_row, meta_row, fold_gap, msg_lane_host, quick_title, quick_actions]
 		for idx in range(compact_nodes.size()):
 			content.move_child(compact_nodes[idx], idx)
@@ -54882,6 +54928,30 @@ func open_toast_detail(detail_text: String = "", detail_title: String = "通知�
 	body.add_theme_color_override("default_color", Color(0.03, 0.08, 0.06) if high_contrast_enabled else Color(0.11, 0.23, 0.18))
 	body.set_meta("ui_full_text", body.text)
 	scroll.add_child(body)
+	var snap_toast_detail_viewport := func() -> void:
+		if not is_instance_valid(panel) or not is_instance_valid(scroll) or not is_instance_valid(body):
+			return
+		var avail_h: float = panel.size.y - td_scroll_top - 26.0
+		if avail_h < 40.0 or absf(float(scroll.get_meta("td_snap_avail_h", -1.0)) - avail_h) <= 0.5:
+			return
+		var line_count: int = body.get_line_count()
+		var total_h: float = float(body.get_content_height())
+		if line_count <= 1 or total_h <= avail_h + 0.5:
+			return
+		var fitted_h: float = 0.0
+		for line_idx in range(line_count):
+			var line_end: float = float(body.get_line_offset(line_idx)) + float(body.get_line_height(line_idx))
+			if line_end <= avail_h + 0.5:
+				fitted_h = line_end
+			else:
+				break
+		if fitted_h >= 40.0 and fitted_h < avail_h - 0.5:
+			scroll.set_meta("td_snap_avail_h", avail_h)
+			scroll.anchor_bottom = 0.0
+			scroll.offset_bottom = td_scroll_top + ceilf(fitted_h) + 1.0
+	for td_snap_owner in [scroll, body]:
+		td_snap_owner.resized.connect(snap_toast_detail_viewport)
+	snap_toast_detail_viewport.call_deferred()
 	close.focus_next = close.get_path_to(scroll)
 	close.focus_previous = close.get_path_to(scroll)
 	scroll.focus_next = scroll.get_path_to(close)
