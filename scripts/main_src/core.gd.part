@@ -10581,7 +10581,7 @@ func add_rule_section(parent: VBoxContainer, title_text: String, lines: Array, s
 	var content_px_w := safe_content_pixel_size().x
 	var rules_panel_w := minf(content_px_w * 0.88, 1440.0 if section_viewport.x >= 1600.0 else 1120.0) if use_jiangnan_secondary_composition(section_viewport) else content_px_w * 0.96
 	var section_inner_w := maxf(240.0, rules_panel_w * 0.884)
-	var col_width_frac := 0.581 if use_goal_tile_column else (0.501 if use_special_tile_column else (0.491 if use_controls_keycap_column else 0.952))
+	var col_width_frac := 0.581 if use_goal_tile_column else (0.501 if use_special_tile_column else (0.506 if use_controls_keycap_column else 0.952))
 	var text_width := maxf(160.0, section_inner_w * col_width_frac - 8.0)
 	if use_fan_card_grid:
 		text_width = maxf(160.0, (section_inner_w * 0.952 - 14.0) * 0.5 - 32.0)
@@ -10639,17 +10639,17 @@ func add_rule_section(parent: VBoxContainer, title_text: String, lines: Array, s
 	if use_special_tile_column:
 		required_text_height = maxf(required_text_height, 448.0 if wide_typography else 342.0)
 	if use_controls_keycap_column:
-		required_text_height = maxf(required_text_height, 368.0 if wide_typography else 306.0)
+		required_text_height = maxf(required_text_height, 368.0 if wide_typography else 310.0)
 	section.custom_minimum_size.y = maxf(136.0, required_text_height)
 	var vbox = VBoxContainer.new()
 	vbox.anchor_left = 0.024
 	vbox.anchor_top = 0.0 if use_group_subcards else 0.045
-	vbox.anchor_right = 0.605 if use_goal_tile_column else (0.525 if use_special_tile_column else (0.515 if use_controls_keycap_column else 0.976))
+	vbox.anchor_right = 0.605 if use_goal_tile_column else (0.525 if use_special_tile_column else (0.530 if use_controls_keycap_column else 0.976))
 	vbox.anchor_bottom = 1.0 if use_group_subcards else 0.965
 	if use_group_subcards:
-		vbox.offset_top = 10.0
-		vbox.offset_bottom = -12.0
-	var vbox_sep := 8 if use_group_subcards else (6 if wide_typography else 4)
+		vbox.offset_top = 6.0 if use_controls_keycap_column else 10.0
+		vbox.offset_bottom = -8.0 if use_controls_keycap_column else -12.0
+	var vbox_sep := (6 if use_controls_keycap_column and not wide_typography else 8) if use_group_subcards else (6 if wide_typography else 4)
 	vbox.add_theme_constant_override("separation", vbox_sep)
 	section.add_child(vbox)
 
@@ -10735,8 +10735,8 @@ func add_rule_section(parent: VBoxContainer, title_text: String, lines: Array, s
 		var subcard_key := "guofeng_card_frame_gpt" if optional_gpt_illustration_texture("guofeng_card_frame_gpt") != null else "button_face_jiangnan_gpt"
 		var subcard_gold_tex := guofeng_overall_section_rule_gold_texture() if not high_contrast_enabled else null
 		var total_subcards_h := 0.0
-		var sub_v_pad := 12
-		var sub_box_sep := int(line_gap)
+		var sub_v_pad := 8 if (use_controls_keycap_column and not wide_typography) else 12
+		var sub_box_sep := 4 if (use_controls_keycap_column and not wide_typography) else int(line_gap)
 		for g_idx in range(group_starts.size()):
 			var start_i := group_starts[g_idx]
 			var end_i := group_starts[g_idx + 1] if (g_idx + 1) < group_starts.size() else lines.size()
@@ -10778,6 +10778,7 @@ func add_rule_section(parent: VBoxContainer, title_text: String, lines: Array, s
 			group_title.add_theme_color_override("font_color", Color(0.54, 0.13, 0.10))
 			var computed_inner_h := 26.0
 			if subcard_gold_tex != null:
+				var g_rule_h: float = 16.0 if (use_controls_keycap_column and not wide_typography) else (20.0 if wide_typography else 18.0)
 				var g_rule := TextureRect.new()
 				g_rule.name = "RuleSectionSubCardRule_%d_%d" % [section_index, g_idx]
 				g_rule.texture = subcard_gold_tex
@@ -10786,10 +10787,10 @@ func add_rule_section(parent: VBoxContainer, title_text: String, lines: Array, s
 				g_rule.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 				g_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				g_rule.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-				g_rule.custom_minimum_size = Vector2(0.0, 8.0)
-				g_rule.modulate = Color(1.0, 0.96, 0.84, 0.78)
+				g_rule.custom_minimum_size = Vector2(0.0, g_rule_h)
+				g_rule.modulate = Color(1.0, 0.96, 0.84, 0.88)
 				sub_box.add_child(g_rule)
-				computed_inner_h += float(sub_box_sep) + 8.0
+				computed_inner_h += float(sub_box_sep) + g_rule_h
 			for line_index in range(start_i, end_i):
 				var line = lines[line_index]
 				var line_label = make_label(sub_box, str(line), body_size, Color(0.11, 0.23, 0.18), false)
@@ -10809,9 +10810,9 @@ func add_rule_section(parent: VBoxContainer, title_text: String, lines: Array, s
 			subcard.custom_minimum_size = Vector2(0.0, measured_card_h)
 			total_subcards_h += measured_card_h
 		var heading_h := 30.0 if wide_typography else 28.0
-		var chapter_rule_reserve := 18.0 if not high_contrast_enabled else 0.0
+		var chapter_rule_reserve := (18.0 if (use_controls_keycap_column and not wide_typography) else 22.0) if not high_contrast_enabled else 0.0
 		var total_vbox_h := heading_h + chapter_rule_reserve + total_subcards_h + float(group_starts.size() + 1) * float(vbox_sep)
-		section.custom_minimum_size.y = maxf(section.custom_minimum_size.y, ceilf(total_vbox_h + 26.0))
+		section.custom_minimum_size.y = maxf(section.custom_minimum_size.y, ceilf(total_vbox_h + (16.0 if (use_controls_keycap_column and not wide_typography) else 26.0)))
 	else:
 		for line_index in range(lines.size()):
 			var line = lines[line_index]
@@ -10930,10 +10931,10 @@ func add_rules_special_hands_showcase(section: Control) -> void:
 func add_rules_controls_keycap_showcase(section: Control) -> void:
 	# Pass 8: Structured Guofeng keycap pill showcase for Ch. 6 (游戏操作) using authored bitmap pills.
 	var wide_rules: bool = effective_viewport_size().x >= 1600.0
-	var deck := make_layout_host(rect_full(0.535, 0.0, 0.978, 0.0))
+	var deck := make_layout_host(rect_full(0.548, 0.0, 0.978, 0.0))
 	deck.name = "RuleControlsKeycapDeck"
-	deck.offset_top = 48.0 if wide_rules else 44.0
-	deck.offset_bottom = (352.0 if wide_rules else 296.0)
+	deck.offset_top = 56.0 if wide_rules else 48.0
+	deck.offset_bottom = (376.0 if wide_rules else 318.0)
 	section.add_child(deck)
 	var deck_key: String = "guofeng_card_frame_gpt" if optional_gpt_illustration_texture("guofeng_card_frame_gpt") != null else "button_face_jiangnan_gpt"
 	var deck_frame: TextureRect = add_optional_gpt_illustration_texture(deck, deck_key, rect_full(0.0, 0.0, 1.0, 1.0), 1.0, false)
@@ -10950,10 +10951,10 @@ func add_rules_controls_keycap_showcase(section: Control) -> void:
 	pad.name = "RuleControlsKeycapPad"
 	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pad.set_anchors_preset(Control.PRESET_FULL_RECT)
-	pad.add_theme_constant_override("margin_left", 16)
-	pad.add_theme_constant_override("margin_right", 16)
-	pad.add_theme_constant_override("margin_top", 12)
-	pad.add_theme_constant_override("margin_bottom", 12)
+	pad.add_theme_constant_override("margin_left", 16 if wide_rules else 14)
+	pad.add_theme_constant_override("margin_right", 16 if wide_rules else 14)
+	pad.add_theme_constant_override("margin_top", 12 if wide_rules else 10)
+	pad.add_theme_constant_override("margin_bottom", 12 if wide_rules else 10)
 	deck.add_child(pad)
 	var deck_box := VBoxContainer.new()
 	deck_box.name = "RuleControlsKeycapBox"
@@ -10977,8 +10978,8 @@ func add_rules_controls_keycap_showcase(section: Control) -> void:
 		k_rule.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		k_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		k_rule.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		k_rule.custom_minimum_size = Vector2(0.0, 8.0)
-		k_rule.modulate = Color(1.0, 0.96, 0.84, 0.80)
+		k_rule.custom_minimum_size = Vector2(0.0, 20.0 if wide_rules else 16.0)
+		k_rule.modulate = Color(1.0, 0.96, 0.84, 0.88)
 		deck_box.add_child(k_rule)
 	var keycap_tex: Texture2D = load_pass8_optional_art("ui_keycap_pill_ivory_gold_gpt", "res://assets/illustrations/ui_keycap_pill_ivory_gold_gpt.png") if not high_contrast_enabled else null
 	if keycap_tex == null:
@@ -10990,28 +10991,28 @@ func add_rules_controls_keycap_showcase(section: Control) -> void:
 			"key": "discard",
 			"title": "出牌",
 			"items": [
-				{"cap": "1-0 / QWER", "desc": "选牌", "w": 92.0 if wide_rules else 76.0},
-				{"cap": "← / →", "desc": "切换", "w": 62.0 if wide_rules else 52.0},
-				{"cap": "回车/空格", "desc": "出牌", "w": 84.0 if wide_rules else 70.0},
+				{"cap": "1-0 / QWER", "desc": "选牌", "w": 112.0 if wide_rules else 94.0},
+				{"cap": "← / →", "desc": "切换", "w": 66.0 if wide_rules else 54.0},
+				{"cap": "回车/空格", "desc": "出牌", "w": 92.0 if wide_rules else 74.0},
 			],
 		},
 		{
 			"key": "claim",
 			"title": "响应",
 			"items": [
-				{"cap": "H", "desc": "胡", "w": 30.0 if wide_rules else 26.0},
-				{"cap": "G", "desc": "杠", "w": 30.0 if wide_rules else 26.0},
-				{"cap": "P", "desc": "碰", "w": 30.0 if wide_rules else 26.0},
-				{"cap": "C", "desc": "吃", "w": 30.0 if wide_rules else 26.0},
-				{"cap": "X", "desc": "过", "w": 30.0 if wide_rules else 26.0},
+				{"cap": "H", "desc": "胡", "w": 32.0 if wide_rules else 28.0},
+				{"cap": "G", "desc": "杠", "w": 32.0 if wide_rules else 28.0},
+				{"cap": "P", "desc": "碰", "w": 32.0 if wide_rules else 28.0},
+				{"cap": "C", "desc": "吃", "w": 32.0 if wide_rules else 28.0},
+				{"cap": "X", "desc": "过", "w": 32.0 if wide_rules else 28.0},
 			],
 		},
 		{
 			"key": "system",
 			"title": "系统",
 			"items": [
-				{"cap": "Esc", "desc": "关闭 / 返回", "w": 46.0 if wide_rules else 40.0},
-				{"cap": "Tab", "desc": "焦点切换", "w": 46.0 if wide_rules else 40.0},
+				{"cap": "Esc", "desc": "关闭 / 返回", "w": 52.0 if wide_rules else 44.0},
+				{"cap": "Tab", "desc": "焦点切换", "w": 52.0 if wide_rules else 44.0},
 			],
 		},
 	]
@@ -11027,13 +11028,15 @@ func add_rules_controls_keycap_showcase(section: Control) -> void:
 		deck_box.add_child(grp_box)
 		var grp_lbl: Label = make_label(grp_box, str(grp.get("title", "")), 14 if wide_rules else 12, Color(0.10, 0.24, 0.17), true)
 		grp_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		grp_lbl.clip_text = false
+		grp_lbl.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
 		style_guofeng_label(grp_lbl)
 		grp_lbl.add_theme_color_override("font_color", Color(0.08, 0.28, 0.18))
 		grp_lbl.set_meta("preserve_semantic_color", true)
 		var row := HBoxContainer.new()
 		row.name = "RuleControlsKeycapRow_%s" % str(grp.get("key", ""))
 		configure_passive_container(row)
-		row.add_theme_constant_override("separation", 8 if wide_rules else 6)
+		row.add_theme_constant_override("separation", 10 if wide_rules else 8)
 		grp_box.add_child(row)
 		var items: Array = grp.get("items", []) as Array
 		for item_idx in range(items.size()):
@@ -11041,12 +11044,13 @@ func add_rules_controls_keycap_showcase(section: Control) -> void:
 			var pair := HBoxContainer.new()
 			pair.name = "RuleControlsKeycapItem_%s_%d" % [str(grp.get("key", "")), item_idx]
 			configure_passive_container(pair)
-			pair.add_theme_constant_override("separation", 4)
+			pair.add_theme_constant_override("separation", 5 if wide_rules else 4)
 			row.add_child(pair)
+			var item_w: float = float(item.get("w", 40.0))
 			var pill_host := Control.new()
 			pill_host.name = "RuleControlsKeycapPill_%s_%d" % [str(grp.get("key", "")), item_idx]
 			pill_host.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			pill_host.custom_minimum_size = Vector2(float(item.get("w", 40.0)), pill_h)
+			pill_host.custom_minimum_size = Vector2(item_w, pill_h)
 			pair.add_child(pill_host)
 			if keycap_tex != null:
 				var pill_img := TextureRect.new()
@@ -11057,7 +11061,8 @@ func add_rules_controls_keycap_showcase(section: Control) -> void:
 				pill_img.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				apply_rect(pill_img, rect_full(0.0, 0.0, 1.0, 1.0))
 				pill_host.add_child(pill_img)
-				configure_guofeng_button_slice(pill_img, true, 24, 0.22, keycap_tex, false)
+				var compact_key: bool = item_w <= 36.0
+				configure_guofeng_button_slice(pill_img, true, 16 if compact_key else 20, 0.16 if compact_key else 0.20, keycap_tex, false)
 				var p_edges: NinePatchRect = pill_img.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
 				if p_edges != null:
 					p_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
@@ -11066,14 +11071,19 @@ func add_rules_controls_keycap_showcase(section: Control) -> void:
 			apply_rect(cap_lbl, rect_full(0.04, 0.0, 0.96, 1.0))
 			cap_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			cap_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			cap_lbl.clip_text = false
+			cap_lbl.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
 			style_guofeng_label(cap_lbl)
 			cap_lbl.add_theme_color_override("font_color", Color(0.10, 0.22, 0.16))
 			cap_lbl.set_meta("preserve_semantic_color", true)
-			var desc_lbl: Label = make_label(pair, str(item.get("desc", "")), desc_fs, Color(0.16, 0.26, 0.20), false)
+			var desc_lbl: Label = make_label(pair, str(item.get("desc", "")), desc_fs, Color(0.14, 0.24, 0.18), false)
+			desc_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 			desc_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			desc_lbl.clip_text = false
+			desc_lbl.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
 			desc_lbl.custom_minimum_size = Vector2(0.0, pill_h)
 			style_guofeng_label(desc_lbl)
-			desc_lbl.add_theme_color_override("font_color", Color(0.16, 0.26, 0.20))
+			desc_lbl.add_theme_color_override("font_color", Color(0.14, 0.24, 0.18))
 			desc_lbl.set_meta("preserve_semantic_color", true)
 
 
@@ -11197,8 +11207,8 @@ func add_rules_tile_examples(parent: VBoxContainer) -> void:
 			ex_rule.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 			ex_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			ex_rule.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			ex_rule.custom_minimum_size = Vector2(0.0, 8.0)
-			ex_rule.modulate = Color(1.0, 0.96, 0.84, 0.80)
+			ex_rule.custom_minimum_size = Vector2(0.0, 20.0 if wide_examples else 18.0)
+			ex_rule.modulate = Color(1.0, 0.96, 0.84, 0.88)
 			card_box.add_child(ex_rule)
 		example_host = card_box
 	for example in [

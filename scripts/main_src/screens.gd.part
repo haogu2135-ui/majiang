@@ -231,28 +231,34 @@ func polish_settings_overlay_walnut_frame() -> void:
 			edges.self_modulate = Color.WHITE
 	else:
 		attach_guofeng_walnut_frame(settings_panel, "SettingsPanelWalnutFrame", 0.56, 2)
-	var header_band := attach_guofeng_header_scroll_band(settings_panel, "SettingsHeaderScrollBand", 0.192)
-	var nav := settings_panel.find_child("SettingsSectionNavigation", true, false) as Control
-	var rule_status := settings_panel.find_child("SettingsRuleVariantStatus", true, false) as Control
-	var overview_art := settings_panel.find_child("SettingsOverviewArt", true, false) as Control
-	if header_band != null and nav != null and nav.offset_top > 12.0:
-		var band_bottom_px := nav.offset_top - 4.0
-		if rule_status != null and rule_status.offset_bottom > 12.0:
-			var close_btn_ref := settings_panel.find_child("SettingsCloseButton", true, false) as Control
-			var min_status_top: float = (close_btn_ref.offset_bottom + 4.0) if (close_btn_ref != null and close_btn_ref.offset_bottom > 12.0) else rule_status.offset_top
-			if rule_status.offset_top > min_status_top + 1.0:
-				var shift_up: float = minf(3.0, rule_status.offset_top - min_status_top)
-				rule_status.offset_top -= shift_up
-				rule_status.offset_bottom -= shift_up
-			band_bottom_px = clampf(rule_status.offset_bottom + 11.0, 56.0, nav.offset_top - 4.0)
-		header_band.anchor_bottom = 0.0
-		header_band.offset_bottom = band_bottom_px
-		if overview_art != null and overview_art.offset_top < band_bottom_px + 3.0:
-			var nudge_px := minf(3.0, (band_bottom_px + 3.0) - overview_art.offset_top)
-			overview_art.offset_top += nudge_px
-			overview_art.offset_bottom += nudge_px
 	var settings_vp_hdr: Vector2 = effective_viewport_size()
 	var compact_settings_hdr: bool = settings_vp_hdr.x <= 1000.0 or settings_vp_hdr.y <= 560.0
+	var header_band := attach_guofeng_header_scroll_band(settings_panel, "SettingsHeaderScrollBand", 0.192)
+	var nav := settings_panel.find_child("SettingsSectionNavigation", true, false) as Control
+	var rule_status := settings_panel.find_child("SettingsRuleVariantStatus", true, false) as Label
+	var overview_art := settings_panel.find_child("SettingsOverviewArt", true, false) as Control
+	if header_band != null and nav != null and nav.offset_top > 12.0:
+		var band_bottom_px := nav.offset_top - 2.0
+		if rule_status != null and rule_status.offset_bottom > 12.0:
+			var close_btn_ref := settings_panel.find_child("SettingsCloseButton", true, false) as Control
+			var min_status_top: float = (close_btn_ref.offset_bottom + 2.0) if (close_btn_ref != null and close_btn_ref.offset_bottom > 12.0) else rule_status.offset_top
+			if rule_status.offset_top > min_status_top + 0.5:
+				var shift_up: float = rule_status.offset_top - min_status_top
+				rule_status.offset_top -= shift_up
+				rule_status.offset_bottom -= shift_up
+			if not bool(rule_status.get_meta("p8_status_inset_applied", false)):
+				rule_status.set_meta("p8_status_inset_applied", true)
+				rule_status.offset_right -= (18.0 if compact_settings_hdr else 28.0)
+				var status_avail_w: float = maxf(160.0, settings_panel.size.x * (1.0 - rule_status.anchor_left) + rule_status.offset_right - 4.0) if settings_panel.size.x > 10.0 else 0.0
+				if status_avail_w > 100.0:
+					fit_label_font_size(rule_status, status_avail_w, rule_status.get_theme_font_size("font_size"), 11)
+			band_bottom_px = clampf(rule_status.offset_bottom + 15.0, 56.0, nav.offset_top - 2.0)
+		header_band.anchor_bottom = 0.0
+		header_band.offset_bottom = band_bottom_px
+		if overview_art != null and overview_art.offset_top < band_bottom_px + 2.0:
+			var nudge_px := minf(2.0, (band_bottom_px + 2.0) - overview_art.offset_top)
+			overview_art.offset_top += nudge_px
+			overview_art.offset_bottom += nudge_px
 	var close_hdr_btn := settings_panel.find_child("SettingsCloseButton", true, false) as Button
 	var rule_hdr_btn := settings_panel.find_child("SettingsRuleVariantButton", true, false) as Button
 	var rule_hdr_lbl := settings_panel.find_child("SettingsRuleVariantLabel", true, false) as Control
@@ -273,7 +279,7 @@ func polish_settings_overlay_walnut_frame() -> void:
 			hdr_vdiv.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			hdr_vdiv.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 			hdr_vdiv.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			hdr_vdiv.modulate = Color(0.82, 0.72, 0.46, 0.72)
+			hdr_vdiv.modulate = Color(0.42, 0.30, 0.14, 0.82)
 			hdr_vdiv.anchor_left = 1.0
 			hdr_vdiv.anchor_right = 1.0
 			hdr_vdiv.anchor_top = 0.0
@@ -360,11 +366,11 @@ func polish_settings_overlay_walnut_frame() -> void:
 			if rb_edges != null:
 				rb_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	if nav != null and settings_panel.get_node_or_null("SettingsSectionRule") == null:
-		var rule := add_guofeng_section_rule(settings_panel, "SettingsSectionRule", rect_full(0.036, 0.0, 0.964, 0.0), 0.88)
+		var rule := add_guofeng_section_rule(settings_panel, "SettingsSectionRule", rect_full(0.036, 0.0, 0.964, 0.0), 0.90)
 		if rule != null:
 			rule.stretch_mode = TextureRect.STRETCH_SCALE
-			rule.offset_top = nav.offset_bottom + 2.0
-			rule.offset_bottom = nav.offset_bottom + 11.0
+			rule.offset_top = nav.offset_bottom + 0.0
+			rule.offset_bottom = nav.offset_bottom + 18.0
 
 
 func achievement_row_height_contract(viewport_snapshot: Vector2 = Vector2.ZERO) -> float:
@@ -2793,11 +2799,11 @@ func _show_online_lobby_impl() -> void:
 		attach_guofeng_elevation_shadow(form_silk, "OnlineLobbyFormDepth", Vector4(10.0, 5.0, 12.0, 14.0), 0.28, null, false, false)
 	var form_hdr_top_px: float = 6.0 if compact_lobby_form else 10.0
 	var form_hdr_bottom_px: float = form_hdr_top_px + float(UI_MIN_TOUCH_TARGET)
-	var form_hdr_rule := add_guofeng_section_rule(form_panel, "OnlineLobbyFormHeaderRule", rect_full(0.050, 0.0, 0.950, 0.0), 0.84)
+	var form_hdr_rule := add_guofeng_section_rule(form_panel, "OnlineLobbyFormHeaderRule", rect_full(0.050, 0.0, 0.950, 0.0), 0.88)
 	if form_hdr_rule != null:
 		configure_flush_guofeng_section_rule(form_hdr_rule)
-		form_hdr_rule.offset_top = form_hdr_bottom_px + 5.0
-		form_hdr_rule.offset_bottom = form_hdr_rule.offset_top + 9.0
+		form_hdr_rule.offset_top = form_hdr_bottom_px + 2.0
+		form_hdr_rule.offset_bottom = form_hdr_rule.offset_top + 18.0
 	var form_title = make_label(form_panel, "连接设置" if room_first_layout else "连接与房间", commercial_ui_font_size(20, 3), Color(0.11, 0.23, 0.18), true)
 	apply_rect(form_title, rect_full(0.05, 0.0, 0.50, 0.0))
 	form_title.offset_top = form_hdr_top_px
@@ -3015,11 +3021,11 @@ func _show_online_lobby_impl() -> void:
 	log_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	log_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	style_guofeng_label(log_title)
-	var room_hdr_rule := add_guofeng_section_rule(log_panel, "OnlineLobbyRoomHeaderRule", rect_full(0.050, 0.0, 0.950, 0.0), 0.84)
+	var room_hdr_rule := add_guofeng_section_rule(log_panel, "OnlineLobbyRoomHeaderRule", rect_full(0.050, 0.0, 0.950, 0.0), 0.88)
 	if room_hdr_rule != null:
 		configure_flush_guofeng_section_rule(room_hdr_rule)
-		room_hdr_rule.offset_top = form_hdr_bottom_px + 5.0
-		room_hdr_rule.offset_bottom = room_hdr_rule.offset_top + 9.0
+		room_hdr_rule.offset_top = form_hdr_bottom_px + 2.0
+		room_hdr_rule.offset_bottom = room_hdr_rule.offset_top + 18.0
 	var lobby_chat_button := make_small_button("聊天", Color(0.30, 0.58, 0.54), func() -> void:
 		toggle_chat_panel()
 	)
@@ -4375,11 +4381,12 @@ func _show_rules_screen_impl() -> void:
 			if sec_node == null or not is_instance_valid(sec_node):
 				continue
 			if ch_idx < 5:
-				var sec_div: TextureRect = add_guofeng_section_rule(sec_node, "RuleSectionGoldDivider_%d" % ch_idx, rect_full(0.024, 0.972, 0.976, 0.996), 0.72)
+				var sec_div: TextureRect = add_guofeng_section_rule(sec_node, "RuleSectionGoldDivider_%d" % ch_idx, rect_full(0.024, 0.962, 0.976, 0.998), 0.82)
 				configure_flush_guofeng_section_rule(sec_div)
 			var ch_title := sec_node.find_child("RuleSectionTitle_%d" % ch_idx, true, false) as Control
 			var ch_vbox := ch_title.get_parent() as VBoxContainer if ch_title != null else null
 			if ch_vbox != null and ch_vbox.get_node_or_null("RuleChapterHeadingRule_%d" % ch_idx) == null:
+				var ch_rule_h: float = 16.0 if (ch_idx == 5 and not wide_rules) else (20.0 if wide_rules else 18.0)
 				var ch_rule := TextureRect.new()
 				ch_rule.name = "RuleChapterHeadingRule_%d" % ch_idx
 				ch_rule.texture = rules_gold_tex
@@ -4388,11 +4395,11 @@ func _show_rules_screen_impl() -> void:
 				ch_rule.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 				ch_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				ch_rule.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-				ch_rule.custom_minimum_size = Vector2(0.0, 10.0)
-				ch_rule.modulate = Color(1.0, 0.98, 0.90, 0.86)
+				ch_rule.custom_minimum_size = Vector2(0.0, ch_rule_h)
+				ch_rule.modulate = Color(1.0, 0.98, 0.90, 0.90)
 				ch_vbox.add_child(ch_rule)
 				ch_vbox.move_child(ch_rule, ch_title.get_index() + 1)
-				sec_node.custom_minimum_size.y += 14.0
+				sec_node.custom_minimum_size.y += (ch_rule_h + 2.0)
 	if not high_contrast_enabled:
 		var ch0_node := content.get_node_or_null("RuleSection_0") as Control
 		var desktop_goal_card := ch0_node.find_child("RuleGoalHandShowcase", true, false) as Control if ch0_node != null else null
@@ -4743,12 +4750,12 @@ func normalize_rules_section_heights(content_scroll: ScrollContainer) -> void:
 		var keycap_deck: Control = section.find_child("RuleControlsKeycapDeck", true, false) as Control
 		var keycap_box: VBoxContainer = section.find_child("RuleControlsKeycapBox", true, false) as VBoxContainer
 		if keycap_deck != null and keycap_box != null:
-			var deck_top: float = 48.0 if rules_vp.x >= 1600.0 else 44.0
-			var deck_min_h: float = maxf(ceilf(keycap_box.get_combined_minimum_size().y) + 28.0, 260.0 if rules_vp.x >= 1600.0 else 224.0)
-			var left_sync_h: float = maxf(deck_min_h, section.custom_minimum_size.y - deck_top - 22.0)
+			var deck_top: float = 60.0 if rules_vp.x >= 1600.0 else 50.0
+			var deck_min_h: float = maxf(ceilf(keycap_box.get_combined_minimum_size().y) + 28.0, 260.0 if rules_vp.x >= 1600.0 else 228.0)
+			var left_sync_h: float = maxf(deck_min_h, section.custom_minimum_size.y - deck_top - 14.0)
 			keycap_deck.offset_top = deck_top
-			keycap_deck.offset_bottom = deck_top + minf(left_sync_h, deck_min_h + 36.0)
-			section_min_height = maxf(section_min_height, keycap_deck.offset_bottom + 20.0)
+			keycap_deck.offset_bottom = deck_top + minf(left_sync_h, deck_min_h + 40.0)
+			section_min_height = maxf(section_min_height, keycap_deck.offset_bottom + 14.0)
 		if section.custom_minimum_size.y < section_min_height:
 			section.custom_minimum_size.y = section_min_height
 		section.set_meta("section_height_policy", "content_measured_min_136px")
@@ -4782,7 +4789,7 @@ func normalize_rules_section_heights(content_scroll: ScrollContainer) -> void:
 	if tail_spacer != null and last_chapter != null:
 		var scroll_view_h: float = scroll_view_h_est
 		var last_chapter_h: float = maxf(last_chapter.size.y, last_chapter.custom_minimum_size.y)
-		var desired_tail: float = ceilf(maxf(0.0, scroll_view_h - last_chapter_h - 20.0)) if scroll_view_h > 1.0 else 0.0
+		var desired_tail: float = ceilf(maxf(14.0, scroll_view_h - last_chapter_h - 8.0)) if scroll_view_h > 1.0 else 14.0
 		if absf(tail_spacer.custom_minimum_size.y - desired_tail) > 1.0:
 			tail_spacer.custom_minimum_size = Vector2(0.0, desired_tail)
 	# Snap RulesContentScroll bottom edge cleanly between complete text lines / subcards so
@@ -4935,8 +4942,8 @@ func sync_rules_guide_state(content_scroll: ScrollContainer, guide: Control, for
 					read_icon.z_index = 2
 			if read_icon != null:
 				read_icon.visible = true
-				read_icon.anchor_left = 0.07
-				read_icon.anchor_right = 0.19
+				read_icon.anchor_left = 0.14
+				read_icon.anchor_right = 0.25
 				read_icon.anchor_top = 0.0
 				read_icon.anchor_bottom = 0.0
 				read_icon.offset_left = 0.0
@@ -4944,8 +4951,8 @@ func sync_rules_guide_state(content_scroll: ScrollContainer, guide: Control, for
 				read_icon.offset_top = state_label.offset_top + 1.0
 				read_icon.offset_bottom = state_label.offset_bottom - 1.0
 				read_icon.modulate = Color.WHITE
-			state_label.anchor_left = 0.21
-			state_label.anchor_right = 0.96
+			state_label.anchor_left = 0.27
+			state_label.anchor_right = 0.94
 			state_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		else:
 			if read_icon != null:
@@ -6057,7 +6064,7 @@ func _show_shop_screen_impl() -> void:
 		shop_footer.add_child(shop_footer_folio)
 		if not apply_guofeng_silk_card_plate(shop_footer_folio, 0.30, Color(1.0, 0.992, 0.960, 0.88)):
 			shop_footer_folio.queue_free()
-	var shop_footer_rule: TextureRect = add_guofeng_section_rule(panel, "ShopFooterSectionRule", rect_full(0.040, 0.794, shop_right_edge, 0.808), 0.86)
+	var shop_footer_rule: TextureRect = add_guofeng_section_rule(panel, "ShopFooterSectionRule", rect_full(0.040, 0.788, shop_right_edge, 0.810), 0.90)
 	configure_flush_guofeng_section_rule(shop_footer_rule)
 	var footer_title = make_label(shop_footer, "宝阁说明", commercial_ui_font_size(17, 3), shop_ink, true)
 	footer_title.name = "ShopCabinetFooterTitle"
@@ -6939,7 +6946,7 @@ func _show_stats_screen_impl() -> void:
 				var chip_plate := chip_ctrl.get_node_or_null("StatsSummaryChipPlate_%s" % chip_id) as TextureRect if chip_ctrl != null else null
 				if chip_plate != null:
 					apply_guofeng_silk_card_plate(chip_plate, 0.36, Color(1.0, 0.99, 0.96, 1.0))
-	var stats_sec_rule: TextureRect = add_guofeng_section_rule(panel, "StatsSectionRule", rect_full(0.055, 0.286 if stats_compact_dash else 0.294, 0.945, 0.300 if stats_compact_dash else 0.308), 0.86)
+	var stats_sec_rule: TextureRect = add_guofeng_section_rule(panel, "StatsSectionRule", rect_full(0.055, 0.280 if stats_compact_dash else 0.288, 0.945, 0.304 if stats_compact_dash else 0.312), 0.90)
 	configure_flush_guofeng_section_rule(stats_sec_rule)
 
 	var stats_empty_state := stats_games_played <= 0

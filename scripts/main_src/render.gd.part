@@ -15183,7 +15183,7 @@ func draw_hand(parent: Control) -> void:
 			if i == pending_index:
 				hint_badge = "确认"
 				state_tokens.append("确认")
-			elif i == suggested_index:
+			elif pending_index < 0 and i == suggested_index:
 				hint_badge = "荐"
 				state_tokens.append("推荐")
 			elif is_drawn_tile_marker:
@@ -22202,7 +22202,10 @@ func table_log_render_signature(viewport_snapshot: Vector2 = Vector2.ZERO) -> St
 	var viewport_size := viewport_snapshot if viewport_snapshot.x > 1.0 and viewport_snapshot.y > 1.0 else effective_viewport_size()
 	var compact_log := viewport_size.y <= 560.0
 	var hide_ledger_for_pending := has_pending_claim_window() and not table_log_archive_open
-	return "%s|%s|%s|%d|%d|%s|%d|%d|%d|%d|%d|%d|%d|%d" % [
+	# Pass 8.1 (P1-5): include seat-3 opponent hand presence so TableLogLedgerPanel invalidates
+	# stale 64px cached geometry whenever OpponentHand_3 appears (giving +8px vertical clearance).
+	var left_opp_hand_visible: bool = int(get_player_info(3).get("hand_count", 0)) > 0
+	return "%s|%s|%s|%d|%d|%s|%d|%d|%d|%d|%d|%d|%d|%d|%d" % [
 		mode,
 		str(viewport_size),
 		str(safe_area_margins),
@@ -22217,6 +22220,7 @@ func table_log_render_signature(viewport_snapshot: Vector2 = Vector2.ZERO) -> St
 		hash(table_logs),
 		1 if large_text_enabled else 0,
 		1 if high_contrast_enabled else 0,
+		1 if left_opp_hand_visible else 0,
 	]
 
 func draw_table_log(parent: Control) -> void:

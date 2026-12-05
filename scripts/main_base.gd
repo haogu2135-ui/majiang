@@ -6096,7 +6096,7 @@ func apply_guofeng_featured_jade_plate(plate: TextureRect, slice_scale: float = 
 	return true
 
 
-func add_guofeng_section_rule(parent: Control, rule_name: String, rect: Rect2, alpha: float = 0.90) -> TextureRect:
+func add_guofeng_section_rule(parent: Control, rule_name: String, rect: Rect2, alpha: float = 0.90, flush_stretch: bool = true) -> TextureRect:
 	if parent == null or high_contrast_enabled:
 		return null
 	var existing := parent.get_node_or_null(rule_name) as TextureRect
@@ -6111,11 +6111,17 @@ func add_guofeng_section_rule(parent: Control, rule_name: String, rect: Rect2, a
 	rule.name = rule_name
 	rule.texture = rule_tex
 	rule.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	rule.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	# Pass 8.1 (P1-4): full-width flush stretch + >=18px visual height keeps 1536x96 9px antique-gold
+	# rails crisp across 720p/1080p instead of shrinking to a centered stub or washing out at 8px.
+	rule.stretch_mode = TextureRect.STRETCH_SCALE if flush_stretch else TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	rule.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	rule.modulate = Color(1.0, 1.0, 1.0, alpha)
 	apply_rect(rule, rect)
+	var span_y: float = rect.size.y - rect.position.y
+	if flush_stretch and span_y > 0.0001 and span_y < 0.022:
+		rule.offset_top = -3.0
+		rule.offset_bottom = 3.0
 	parent.add_child(rule)
 	return rule
 

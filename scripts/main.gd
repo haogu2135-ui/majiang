@@ -28493,7 +28493,7 @@ func draw_hand(parent: Control) -> void:
 			if i == pending_index:
 				hint_badge = "确认"
 				state_tokens.append("确认")
-			elif i == suggested_index:
+			elif pending_index < 0 and i == suggested_index:
 				hint_badge = "荐"
 				state_tokens.append("推荐")
 			elif is_drawn_tile_marker:
@@ -35512,7 +35512,10 @@ func table_log_render_signature(viewport_snapshot: Vector2 = Vector2.ZERO) -> St
 	var viewport_size := viewport_snapshot if viewport_snapshot.x > 1.0 and viewport_snapshot.y > 1.0 else effective_viewport_size()
 	var compact_log := viewport_size.y <= 560.0
 	var hide_ledger_for_pending := has_pending_claim_window() and not table_log_archive_open
-	return "%s|%s|%s|%d|%d|%s|%d|%d|%d|%d|%d|%d|%d|%d" % [
+	# Pass 8.1 (P1-5): include seat-3 opponent hand presence so TableLogLedgerPanel invalidates
+	# stale 64px cached geometry whenever OpponentHand_3 appears (giving +8px vertical clearance).
+	var left_opp_hand_visible: bool = int(get_player_info(3).get("hand_count", 0)) > 0
+	return "%s|%s|%s|%d|%d|%s|%d|%d|%d|%d|%d|%d|%d|%d|%d" % [
 		mode,
 		str(viewport_size),
 		str(safe_area_margins),
@@ -35527,6 +35530,7 @@ func table_log_render_signature(viewport_snapshot: Vector2 = Vector2.ZERO) -> St
 		hash(table_logs),
 		1 if large_text_enabled else 0,
 		1 if high_contrast_enabled else 0,
+		1 if left_opp_hand_visible else 0,
 	]
 
 func draw_table_log(parent: Control) -> void:
@@ -42492,28 +42496,34 @@ func polish_settings_overlay_walnut_frame() -> void:
 			edges.self_modulate = Color.WHITE
 	else:
 		attach_guofeng_walnut_frame(settings_panel, "SettingsPanelWalnutFrame", 0.56, 2)
-	var header_band := attach_guofeng_header_scroll_band(settings_panel, "SettingsHeaderScrollBand", 0.192)
-	var nav := settings_panel.find_child("SettingsSectionNavigation", true, false) as Control
-	var rule_status := settings_panel.find_child("SettingsRuleVariantStatus", true, false) as Control
-	var overview_art := settings_panel.find_child("SettingsOverviewArt", true, false) as Control
-	if header_band != null and nav != null and nav.offset_top > 12.0:
-		var band_bottom_px := nav.offset_top - 4.0
-		if rule_status != null and rule_status.offset_bottom > 12.0:
-			var close_btn_ref := settings_panel.find_child("SettingsCloseButton", true, false) as Control
-			var min_status_top: float = (close_btn_ref.offset_bottom + 4.0) if (close_btn_ref != null and close_btn_ref.offset_bottom > 12.0) else rule_status.offset_top
-			if rule_status.offset_top > min_status_top + 1.0:
-				var shift_up: float = minf(3.0, rule_status.offset_top - min_status_top)
-				rule_status.offset_top -= shift_up
-				rule_status.offset_bottom -= shift_up
-			band_bottom_px = clampf(rule_status.offset_bottom + 11.0, 56.0, nav.offset_top - 4.0)
-		header_band.anchor_bottom = 0.0
-		header_band.offset_bottom = band_bottom_px
-		if overview_art != null and overview_art.offset_top < band_bottom_px + 3.0:
-			var nudge_px := minf(3.0, (band_bottom_px + 3.0) - overview_art.offset_top)
-			overview_art.offset_top += nudge_px
-			overview_art.offset_bottom += nudge_px
 	var settings_vp_hdr: Vector2 = effective_viewport_size()
 	var compact_settings_hdr: bool = settings_vp_hdr.x <= 1000.0 or settings_vp_hdr.y <= 560.0
+	var header_band := attach_guofeng_header_scroll_band(settings_panel, "SettingsHeaderScrollBand", 0.192)
+	var nav := settings_panel.find_child("SettingsSectionNavigation", true, false) as Control
+	var rule_status := settings_panel.find_child("SettingsRuleVariantStatus", true, false) as Label
+	var overview_art := settings_panel.find_child("SettingsOverviewArt", true, false) as Control
+	if header_band != null and nav != null and nav.offset_top > 12.0:
+		var band_bottom_px := nav.offset_top - 2.0
+		if rule_status != null and rule_status.offset_bottom > 12.0:
+			var close_btn_ref := settings_panel.find_child("SettingsCloseButton", true, false) as Control
+			var min_status_top: float = (close_btn_ref.offset_bottom + 2.0) if (close_btn_ref != null and close_btn_ref.offset_bottom > 12.0) else rule_status.offset_top
+			if rule_status.offset_top > min_status_top + 0.5:
+				var shift_up: float = rule_status.offset_top - min_status_top
+				rule_status.offset_top -= shift_up
+				rule_status.offset_bottom -= shift_up
+			if not bool(rule_status.get_meta("p8_status_inset_applied", false)):
+				rule_status.set_meta("p8_status_inset_applied", true)
+				rule_status.offset_right -= (18.0 if compact_settings_hdr else 28.0)
+				var status_avail_w: float = maxf(160.0, settings_panel.size.x * (1.0 - rule_status.anchor_left) + rule_status.offset_right - 4.0) if settings_panel.size.x > 10.0 else 0.0
+				if status_avail_w > 100.0:
+					fit_label_font_size(rule_status, status_avail_w, rule_status.get_theme_font_size("font_size"), 11)
+			band_bottom_px = clampf(rule_status.offset_bottom + 15.0, 56.0, nav.offset_top - 2.0)
+		header_band.anchor_bottom = 0.0
+		header_band.offset_bottom = band_bottom_px
+		if overview_art != null and overview_art.offset_top < band_bottom_px + 2.0:
+			var nudge_px := minf(2.0, (band_bottom_px + 2.0) - overview_art.offset_top)
+			overview_art.offset_top += nudge_px
+			overview_art.offset_bottom += nudge_px
 	var close_hdr_btn := settings_panel.find_child("SettingsCloseButton", true, false) as Button
 	var rule_hdr_btn := settings_panel.find_child("SettingsRuleVariantButton", true, false) as Button
 	var rule_hdr_lbl := settings_panel.find_child("SettingsRuleVariantLabel", true, false) as Control
@@ -42534,7 +42544,7 @@ func polish_settings_overlay_walnut_frame() -> void:
 			hdr_vdiv.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			hdr_vdiv.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 			hdr_vdiv.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			hdr_vdiv.modulate = Color(0.82, 0.72, 0.46, 0.72)
+			hdr_vdiv.modulate = Color(0.42, 0.30, 0.14, 0.82)
 			hdr_vdiv.anchor_left = 1.0
 			hdr_vdiv.anchor_right = 1.0
 			hdr_vdiv.anchor_top = 0.0
@@ -42621,11 +42631,11 @@ func polish_settings_overlay_walnut_frame() -> void:
 			if rb_edges != null:
 				rb_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	if nav != null and settings_panel.get_node_or_null("SettingsSectionRule") == null:
-		var rule := add_guofeng_section_rule(settings_panel, "SettingsSectionRule", rect_full(0.036, 0.0, 0.964, 0.0), 0.88)
+		var rule := add_guofeng_section_rule(settings_panel, "SettingsSectionRule", rect_full(0.036, 0.0, 0.964, 0.0), 0.90)
 		if rule != null:
 			rule.stretch_mode = TextureRect.STRETCH_SCALE
-			rule.offset_top = nav.offset_bottom + 2.0
-			rule.offset_bottom = nav.offset_bottom + 11.0
+			rule.offset_top = nav.offset_bottom + 0.0
+			rule.offset_bottom = nav.offset_bottom + 18.0
 
 
 func achievement_row_height_contract(viewport_snapshot: Vector2 = Vector2.ZERO) -> float:
@@ -45054,11 +45064,11 @@ func _show_online_lobby_impl() -> void:
 		attach_guofeng_elevation_shadow(form_silk, "OnlineLobbyFormDepth", Vector4(10.0, 5.0, 12.0, 14.0), 0.28, null, false, false)
 	var form_hdr_top_px: float = 6.0 if compact_lobby_form else 10.0
 	var form_hdr_bottom_px: float = form_hdr_top_px + float(UI_MIN_TOUCH_TARGET)
-	var form_hdr_rule := add_guofeng_section_rule(form_panel, "OnlineLobbyFormHeaderRule", rect_full(0.050, 0.0, 0.950, 0.0), 0.84)
+	var form_hdr_rule := add_guofeng_section_rule(form_panel, "OnlineLobbyFormHeaderRule", rect_full(0.050, 0.0, 0.950, 0.0), 0.88)
 	if form_hdr_rule != null:
 		configure_flush_guofeng_section_rule(form_hdr_rule)
-		form_hdr_rule.offset_top = form_hdr_bottom_px + 5.0
-		form_hdr_rule.offset_bottom = form_hdr_rule.offset_top + 9.0
+		form_hdr_rule.offset_top = form_hdr_bottom_px + 2.0
+		form_hdr_rule.offset_bottom = form_hdr_rule.offset_top + 18.0
 	var form_title = make_label(form_panel, "连接设置" if room_first_layout else "连接与房间", commercial_ui_font_size(20, 3), Color(0.11, 0.23, 0.18), true)
 	apply_rect(form_title, rect_full(0.05, 0.0, 0.50, 0.0))
 	form_title.offset_top = form_hdr_top_px
@@ -45276,11 +45286,11 @@ func _show_online_lobby_impl() -> void:
 	log_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	log_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	style_guofeng_label(log_title)
-	var room_hdr_rule := add_guofeng_section_rule(log_panel, "OnlineLobbyRoomHeaderRule", rect_full(0.050, 0.0, 0.950, 0.0), 0.84)
+	var room_hdr_rule := add_guofeng_section_rule(log_panel, "OnlineLobbyRoomHeaderRule", rect_full(0.050, 0.0, 0.950, 0.0), 0.88)
 	if room_hdr_rule != null:
 		configure_flush_guofeng_section_rule(room_hdr_rule)
-		room_hdr_rule.offset_top = form_hdr_bottom_px + 5.0
-		room_hdr_rule.offset_bottom = room_hdr_rule.offset_top + 9.0
+		room_hdr_rule.offset_top = form_hdr_bottom_px + 2.0
+		room_hdr_rule.offset_bottom = room_hdr_rule.offset_top + 18.0
 	var lobby_chat_button := make_small_button("聊天", Color(0.30, 0.58, 0.54), func() -> void:
 		toggle_chat_panel()
 	)
@@ -46636,11 +46646,12 @@ func _show_rules_screen_impl() -> void:
 			if sec_node == null or not is_instance_valid(sec_node):
 				continue
 			if ch_idx < 5:
-				var sec_div: TextureRect = add_guofeng_section_rule(sec_node, "RuleSectionGoldDivider_%d" % ch_idx, rect_full(0.024, 0.972, 0.976, 0.996), 0.72)
+				var sec_div: TextureRect = add_guofeng_section_rule(sec_node, "RuleSectionGoldDivider_%d" % ch_idx, rect_full(0.024, 0.962, 0.976, 0.998), 0.82)
 				configure_flush_guofeng_section_rule(sec_div)
 			var ch_title := sec_node.find_child("RuleSectionTitle_%d" % ch_idx, true, false) as Control
 			var ch_vbox := ch_title.get_parent() as VBoxContainer if ch_title != null else null
 			if ch_vbox != null and ch_vbox.get_node_or_null("RuleChapterHeadingRule_%d" % ch_idx) == null:
+				var ch_rule_h: float = 16.0 if (ch_idx == 5 and not wide_rules) else (20.0 if wide_rules else 18.0)
 				var ch_rule := TextureRect.new()
 				ch_rule.name = "RuleChapterHeadingRule_%d" % ch_idx
 				ch_rule.texture = rules_gold_tex
@@ -46649,11 +46660,11 @@ func _show_rules_screen_impl() -> void:
 				ch_rule.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 				ch_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				ch_rule.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-				ch_rule.custom_minimum_size = Vector2(0.0, 10.0)
-				ch_rule.modulate = Color(1.0, 0.98, 0.90, 0.86)
+				ch_rule.custom_minimum_size = Vector2(0.0, ch_rule_h)
+				ch_rule.modulate = Color(1.0, 0.98, 0.90, 0.90)
 				ch_vbox.add_child(ch_rule)
 				ch_vbox.move_child(ch_rule, ch_title.get_index() + 1)
-				sec_node.custom_minimum_size.y += 14.0
+				sec_node.custom_minimum_size.y += (ch_rule_h + 2.0)
 	if not high_contrast_enabled:
 		var ch0_node := content.get_node_or_null("RuleSection_0") as Control
 		var desktop_goal_card := ch0_node.find_child("RuleGoalHandShowcase", true, false) as Control if ch0_node != null else null
@@ -47004,12 +47015,12 @@ func normalize_rules_section_heights(content_scroll: ScrollContainer) -> void:
 		var keycap_deck: Control = section.find_child("RuleControlsKeycapDeck", true, false) as Control
 		var keycap_box: VBoxContainer = section.find_child("RuleControlsKeycapBox", true, false) as VBoxContainer
 		if keycap_deck != null and keycap_box != null:
-			var deck_top: float = 48.0 if rules_vp.x >= 1600.0 else 44.0
-			var deck_min_h: float = maxf(ceilf(keycap_box.get_combined_minimum_size().y) + 28.0, 260.0 if rules_vp.x >= 1600.0 else 224.0)
-			var left_sync_h: float = maxf(deck_min_h, section.custom_minimum_size.y - deck_top - 22.0)
+			var deck_top: float = 60.0 if rules_vp.x >= 1600.0 else 50.0
+			var deck_min_h: float = maxf(ceilf(keycap_box.get_combined_minimum_size().y) + 28.0, 260.0 if rules_vp.x >= 1600.0 else 228.0)
+			var left_sync_h: float = maxf(deck_min_h, section.custom_minimum_size.y - deck_top - 14.0)
 			keycap_deck.offset_top = deck_top
-			keycap_deck.offset_bottom = deck_top + minf(left_sync_h, deck_min_h + 36.0)
-			section_min_height = maxf(section_min_height, keycap_deck.offset_bottom + 20.0)
+			keycap_deck.offset_bottom = deck_top + minf(left_sync_h, deck_min_h + 40.0)
+			section_min_height = maxf(section_min_height, keycap_deck.offset_bottom + 14.0)
 		if section.custom_minimum_size.y < section_min_height:
 			section.custom_minimum_size.y = section_min_height
 		section.set_meta("section_height_policy", "content_measured_min_136px")
@@ -47043,7 +47054,7 @@ func normalize_rules_section_heights(content_scroll: ScrollContainer) -> void:
 	if tail_spacer != null and last_chapter != null:
 		var scroll_view_h: float = scroll_view_h_est
 		var last_chapter_h: float = maxf(last_chapter.size.y, last_chapter.custom_minimum_size.y)
-		var desired_tail: float = ceilf(maxf(0.0, scroll_view_h - last_chapter_h - 20.0)) if scroll_view_h > 1.0 else 0.0
+		var desired_tail: float = ceilf(maxf(14.0, scroll_view_h - last_chapter_h - 8.0)) if scroll_view_h > 1.0 else 14.0
 		if absf(tail_spacer.custom_minimum_size.y - desired_tail) > 1.0:
 			tail_spacer.custom_minimum_size = Vector2(0.0, desired_tail)
 	# Snap RulesContentScroll bottom edge cleanly between complete text lines / subcards so
@@ -47196,8 +47207,8 @@ func sync_rules_guide_state(content_scroll: ScrollContainer, guide: Control, for
 					read_icon.z_index = 2
 			if read_icon != null:
 				read_icon.visible = true
-				read_icon.anchor_left = 0.07
-				read_icon.anchor_right = 0.19
+				read_icon.anchor_left = 0.14
+				read_icon.anchor_right = 0.25
 				read_icon.anchor_top = 0.0
 				read_icon.anchor_bottom = 0.0
 				read_icon.offset_left = 0.0
@@ -47205,8 +47216,8 @@ func sync_rules_guide_state(content_scroll: ScrollContainer, guide: Control, for
 				read_icon.offset_top = state_label.offset_top + 1.0
 				read_icon.offset_bottom = state_label.offset_bottom - 1.0
 				read_icon.modulate = Color.WHITE
-			state_label.anchor_left = 0.21
-			state_label.anchor_right = 0.96
+			state_label.anchor_left = 0.27
+			state_label.anchor_right = 0.94
 			state_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		else:
 			if read_icon != null:
@@ -48318,7 +48329,7 @@ func _show_shop_screen_impl() -> void:
 		shop_footer.add_child(shop_footer_folio)
 		if not apply_guofeng_silk_card_plate(shop_footer_folio, 0.30, Color(1.0, 0.992, 0.960, 0.88)):
 			shop_footer_folio.queue_free()
-	var shop_footer_rule: TextureRect = add_guofeng_section_rule(panel, "ShopFooterSectionRule", rect_full(0.040, 0.794, shop_right_edge, 0.808), 0.86)
+	var shop_footer_rule: TextureRect = add_guofeng_section_rule(panel, "ShopFooterSectionRule", rect_full(0.040, 0.788, shop_right_edge, 0.810), 0.90)
 	configure_flush_guofeng_section_rule(shop_footer_rule)
 	var footer_title = make_label(shop_footer, "宝阁说明", commercial_ui_font_size(17, 3), shop_ink, true)
 	footer_title.name = "ShopCabinetFooterTitle"
@@ -49200,7 +49211,7 @@ func _show_stats_screen_impl() -> void:
 				var chip_plate := chip_ctrl.get_node_or_null("StatsSummaryChipPlate_%s" % chip_id) as TextureRect if chip_ctrl != null else null
 				if chip_plate != null:
 					apply_guofeng_silk_card_plate(chip_plate, 0.36, Color(1.0, 0.99, 0.96, 1.0))
-	var stats_sec_rule: TextureRect = add_guofeng_section_rule(panel, "StatsSectionRule", rect_full(0.055, 0.286 if stats_compact_dash else 0.294, 0.945, 0.300 if stats_compact_dash else 0.308), 0.86)
+	var stats_sec_rule: TextureRect = add_guofeng_section_rule(panel, "StatsSectionRule", rect_full(0.055, 0.280 if stats_compact_dash else 0.288, 0.945, 0.304 if stats_compact_dash else 0.312), 0.90)
 	configure_flush_guofeng_section_rule(stats_sec_rule)
 
 	var stats_empty_state := stats_games_played <= 0
@@ -68437,7 +68448,7 @@ func add_rule_section(parent: VBoxContainer, title_text: String, lines: Array, s
 	var content_px_w := safe_content_pixel_size().x
 	var rules_panel_w := minf(content_px_w * 0.88, 1440.0 if section_viewport.x >= 1600.0 else 1120.0) if use_jiangnan_secondary_composition(section_viewport) else content_px_w * 0.96
 	var section_inner_w := maxf(240.0, rules_panel_w * 0.884)
-	var col_width_frac := 0.581 if use_goal_tile_column else (0.501 if use_special_tile_column else (0.491 if use_controls_keycap_column else 0.952))
+	var col_width_frac := 0.581 if use_goal_tile_column else (0.501 if use_special_tile_column else (0.506 if use_controls_keycap_column else 0.952))
 	var text_width := maxf(160.0, section_inner_w * col_width_frac - 8.0)
 	if use_fan_card_grid:
 		text_width = maxf(160.0, (section_inner_w * 0.952 - 14.0) * 0.5 - 32.0)
@@ -68495,17 +68506,17 @@ func add_rule_section(parent: VBoxContainer, title_text: String, lines: Array, s
 	if use_special_tile_column:
 		required_text_height = maxf(required_text_height, 448.0 if wide_typography else 342.0)
 	if use_controls_keycap_column:
-		required_text_height = maxf(required_text_height, 368.0 if wide_typography else 306.0)
+		required_text_height = maxf(required_text_height, 368.0 if wide_typography else 310.0)
 	section.custom_minimum_size.y = maxf(136.0, required_text_height)
 	var vbox = VBoxContainer.new()
 	vbox.anchor_left = 0.024
 	vbox.anchor_top = 0.0 if use_group_subcards else 0.045
-	vbox.anchor_right = 0.605 if use_goal_tile_column else (0.525 if use_special_tile_column else (0.515 if use_controls_keycap_column else 0.976))
+	vbox.anchor_right = 0.605 if use_goal_tile_column else (0.525 if use_special_tile_column else (0.530 if use_controls_keycap_column else 0.976))
 	vbox.anchor_bottom = 1.0 if use_group_subcards else 0.965
 	if use_group_subcards:
-		vbox.offset_top = 10.0
-		vbox.offset_bottom = -12.0
-	var vbox_sep := 8 if use_group_subcards else (6 if wide_typography else 4)
+		vbox.offset_top = 6.0 if use_controls_keycap_column else 10.0
+		vbox.offset_bottom = -8.0 if use_controls_keycap_column else -12.0
+	var vbox_sep := (6 if use_controls_keycap_column and not wide_typography else 8) if use_group_subcards else (6 if wide_typography else 4)
 	vbox.add_theme_constant_override("separation", vbox_sep)
 	section.add_child(vbox)
 
@@ -68591,8 +68602,8 @@ func add_rule_section(parent: VBoxContainer, title_text: String, lines: Array, s
 		var subcard_key := "guofeng_card_frame_gpt" if optional_gpt_illustration_texture("guofeng_card_frame_gpt") != null else "button_face_jiangnan_gpt"
 		var subcard_gold_tex := guofeng_overall_section_rule_gold_texture() if not high_contrast_enabled else null
 		var total_subcards_h := 0.0
-		var sub_v_pad := 12
-		var sub_box_sep := int(line_gap)
+		var sub_v_pad := 8 if (use_controls_keycap_column and not wide_typography) else 12
+		var sub_box_sep := 4 if (use_controls_keycap_column and not wide_typography) else int(line_gap)
 		for g_idx in range(group_starts.size()):
 			var start_i := group_starts[g_idx]
 			var end_i := group_starts[g_idx + 1] if (g_idx + 1) < group_starts.size() else lines.size()
@@ -68634,6 +68645,7 @@ func add_rule_section(parent: VBoxContainer, title_text: String, lines: Array, s
 			group_title.add_theme_color_override("font_color", Color(0.54, 0.13, 0.10))
 			var computed_inner_h := 26.0
 			if subcard_gold_tex != null:
+				var g_rule_h: float = 16.0 if (use_controls_keycap_column and not wide_typography) else (20.0 if wide_typography else 18.0)
 				var g_rule := TextureRect.new()
 				g_rule.name = "RuleSectionSubCardRule_%d_%d" % [section_index, g_idx]
 				g_rule.texture = subcard_gold_tex
@@ -68642,10 +68654,10 @@ func add_rule_section(parent: VBoxContainer, title_text: String, lines: Array, s
 				g_rule.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 				g_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				g_rule.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-				g_rule.custom_minimum_size = Vector2(0.0, 8.0)
-				g_rule.modulate = Color(1.0, 0.96, 0.84, 0.78)
+				g_rule.custom_minimum_size = Vector2(0.0, g_rule_h)
+				g_rule.modulate = Color(1.0, 0.96, 0.84, 0.88)
 				sub_box.add_child(g_rule)
-				computed_inner_h += float(sub_box_sep) + 8.0
+				computed_inner_h += float(sub_box_sep) + g_rule_h
 			for line_index in range(start_i, end_i):
 				var line = lines[line_index]
 				var line_label = make_label(sub_box, str(line), body_size, Color(0.11, 0.23, 0.18), false)
@@ -68665,9 +68677,9 @@ func add_rule_section(parent: VBoxContainer, title_text: String, lines: Array, s
 			subcard.custom_minimum_size = Vector2(0.0, measured_card_h)
 			total_subcards_h += measured_card_h
 		var heading_h := 30.0 if wide_typography else 28.0
-		var chapter_rule_reserve := 18.0 if not high_contrast_enabled else 0.0
+		var chapter_rule_reserve := (18.0 if (use_controls_keycap_column and not wide_typography) else 22.0) if not high_contrast_enabled else 0.0
 		var total_vbox_h := heading_h + chapter_rule_reserve + total_subcards_h + float(group_starts.size() + 1) * float(vbox_sep)
-		section.custom_minimum_size.y = maxf(section.custom_minimum_size.y, ceilf(total_vbox_h + 26.0))
+		section.custom_minimum_size.y = maxf(section.custom_minimum_size.y, ceilf(total_vbox_h + (16.0 if (use_controls_keycap_column and not wide_typography) else 26.0)))
 	else:
 		for line_index in range(lines.size()):
 			var line = lines[line_index]
@@ -68786,10 +68798,10 @@ func add_rules_special_hands_showcase(section: Control) -> void:
 func add_rules_controls_keycap_showcase(section: Control) -> void:
 	# Pass 8: Structured Guofeng keycap pill showcase for Ch. 6 (游戏操作) using authored bitmap pills.
 	var wide_rules: bool = effective_viewport_size().x >= 1600.0
-	var deck := make_layout_host(rect_full(0.535, 0.0, 0.978, 0.0))
+	var deck := make_layout_host(rect_full(0.548, 0.0, 0.978, 0.0))
 	deck.name = "RuleControlsKeycapDeck"
-	deck.offset_top = 48.0 if wide_rules else 44.0
-	deck.offset_bottom = (352.0 if wide_rules else 296.0)
+	deck.offset_top = 56.0 if wide_rules else 48.0
+	deck.offset_bottom = (376.0 if wide_rules else 318.0)
 	section.add_child(deck)
 	var deck_key: String = "guofeng_card_frame_gpt" if optional_gpt_illustration_texture("guofeng_card_frame_gpt") != null else "button_face_jiangnan_gpt"
 	var deck_frame: TextureRect = add_optional_gpt_illustration_texture(deck, deck_key, rect_full(0.0, 0.0, 1.0, 1.0), 1.0, false)
@@ -68806,10 +68818,10 @@ func add_rules_controls_keycap_showcase(section: Control) -> void:
 	pad.name = "RuleControlsKeycapPad"
 	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pad.set_anchors_preset(Control.PRESET_FULL_RECT)
-	pad.add_theme_constant_override("margin_left", 16)
-	pad.add_theme_constant_override("margin_right", 16)
-	pad.add_theme_constant_override("margin_top", 12)
-	pad.add_theme_constant_override("margin_bottom", 12)
+	pad.add_theme_constant_override("margin_left", 16 if wide_rules else 14)
+	pad.add_theme_constant_override("margin_right", 16 if wide_rules else 14)
+	pad.add_theme_constant_override("margin_top", 12 if wide_rules else 10)
+	pad.add_theme_constant_override("margin_bottom", 12 if wide_rules else 10)
 	deck.add_child(pad)
 	var deck_box := VBoxContainer.new()
 	deck_box.name = "RuleControlsKeycapBox"
@@ -68833,8 +68845,8 @@ func add_rules_controls_keycap_showcase(section: Control) -> void:
 		k_rule.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		k_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		k_rule.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		k_rule.custom_minimum_size = Vector2(0.0, 8.0)
-		k_rule.modulate = Color(1.0, 0.96, 0.84, 0.80)
+		k_rule.custom_minimum_size = Vector2(0.0, 20.0 if wide_rules else 16.0)
+		k_rule.modulate = Color(1.0, 0.96, 0.84, 0.88)
 		deck_box.add_child(k_rule)
 	var keycap_tex: Texture2D = load_pass8_optional_art("ui_keycap_pill_ivory_gold_gpt", "res://assets/illustrations/ui_keycap_pill_ivory_gold_gpt.png") if not high_contrast_enabled else null
 	if keycap_tex == null:
@@ -68846,28 +68858,28 @@ func add_rules_controls_keycap_showcase(section: Control) -> void:
 			"key": "discard",
 			"title": "出牌",
 			"items": [
-				{"cap": "1-0 / QWER", "desc": "选牌", "w": 92.0 if wide_rules else 76.0},
-				{"cap": "← / →", "desc": "切换", "w": 62.0 if wide_rules else 52.0},
-				{"cap": "回车/空格", "desc": "出牌", "w": 84.0 if wide_rules else 70.0},
+				{"cap": "1-0 / QWER", "desc": "选牌", "w": 112.0 if wide_rules else 94.0},
+				{"cap": "← / →", "desc": "切换", "w": 66.0 if wide_rules else 54.0},
+				{"cap": "回车/空格", "desc": "出牌", "w": 92.0 if wide_rules else 74.0},
 			],
 		},
 		{
 			"key": "claim",
 			"title": "响应",
 			"items": [
-				{"cap": "H", "desc": "胡", "w": 30.0 if wide_rules else 26.0},
-				{"cap": "G", "desc": "杠", "w": 30.0 if wide_rules else 26.0},
-				{"cap": "P", "desc": "碰", "w": 30.0 if wide_rules else 26.0},
-				{"cap": "C", "desc": "吃", "w": 30.0 if wide_rules else 26.0},
-				{"cap": "X", "desc": "过", "w": 30.0 if wide_rules else 26.0},
+				{"cap": "H", "desc": "胡", "w": 32.0 if wide_rules else 28.0},
+				{"cap": "G", "desc": "杠", "w": 32.0 if wide_rules else 28.0},
+				{"cap": "P", "desc": "碰", "w": 32.0 if wide_rules else 28.0},
+				{"cap": "C", "desc": "吃", "w": 32.0 if wide_rules else 28.0},
+				{"cap": "X", "desc": "过", "w": 32.0 if wide_rules else 28.0},
 			],
 		},
 		{
 			"key": "system",
 			"title": "系统",
 			"items": [
-				{"cap": "Esc", "desc": "关闭 / 返回", "w": 46.0 if wide_rules else 40.0},
-				{"cap": "Tab", "desc": "焦点切换", "w": 46.0 if wide_rules else 40.0},
+				{"cap": "Esc", "desc": "关闭 / 返回", "w": 52.0 if wide_rules else 44.0},
+				{"cap": "Tab", "desc": "焦点切换", "w": 52.0 if wide_rules else 44.0},
 			],
 		},
 	]
@@ -68883,13 +68895,15 @@ func add_rules_controls_keycap_showcase(section: Control) -> void:
 		deck_box.add_child(grp_box)
 		var grp_lbl: Label = make_label(grp_box, str(grp.get("title", "")), 14 if wide_rules else 12, Color(0.10, 0.24, 0.17), true)
 		grp_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		grp_lbl.clip_text = false
+		grp_lbl.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
 		style_guofeng_label(grp_lbl)
 		grp_lbl.add_theme_color_override("font_color", Color(0.08, 0.28, 0.18))
 		grp_lbl.set_meta("preserve_semantic_color", true)
 		var row := HBoxContainer.new()
 		row.name = "RuleControlsKeycapRow_%s" % str(grp.get("key", ""))
 		configure_passive_container(row)
-		row.add_theme_constant_override("separation", 8 if wide_rules else 6)
+		row.add_theme_constant_override("separation", 10 if wide_rules else 8)
 		grp_box.add_child(row)
 		var items: Array = grp.get("items", []) as Array
 		for item_idx in range(items.size()):
@@ -68897,12 +68911,13 @@ func add_rules_controls_keycap_showcase(section: Control) -> void:
 			var pair := HBoxContainer.new()
 			pair.name = "RuleControlsKeycapItem_%s_%d" % [str(grp.get("key", "")), item_idx]
 			configure_passive_container(pair)
-			pair.add_theme_constant_override("separation", 4)
+			pair.add_theme_constant_override("separation", 5 if wide_rules else 4)
 			row.add_child(pair)
+			var item_w: float = float(item.get("w", 40.0))
 			var pill_host := Control.new()
 			pill_host.name = "RuleControlsKeycapPill_%s_%d" % [str(grp.get("key", "")), item_idx]
 			pill_host.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			pill_host.custom_minimum_size = Vector2(float(item.get("w", 40.0)), pill_h)
+			pill_host.custom_minimum_size = Vector2(item_w, pill_h)
 			pair.add_child(pill_host)
 			if keycap_tex != null:
 				var pill_img := TextureRect.new()
@@ -68913,7 +68928,8 @@ func add_rules_controls_keycap_showcase(section: Control) -> void:
 				pill_img.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				apply_rect(pill_img, rect_full(0.0, 0.0, 1.0, 1.0))
 				pill_host.add_child(pill_img)
-				configure_guofeng_button_slice(pill_img, true, 24, 0.22, keycap_tex, false)
+				var compact_key: bool = item_w <= 36.0
+				configure_guofeng_button_slice(pill_img, true, 16 if compact_key else 20, 0.16 if compact_key else 0.20, keycap_tex, false)
 				var p_edges: NinePatchRect = pill_img.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
 				if p_edges != null:
 					p_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
@@ -68922,14 +68938,19 @@ func add_rules_controls_keycap_showcase(section: Control) -> void:
 			apply_rect(cap_lbl, rect_full(0.04, 0.0, 0.96, 1.0))
 			cap_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			cap_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			cap_lbl.clip_text = false
+			cap_lbl.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
 			style_guofeng_label(cap_lbl)
 			cap_lbl.add_theme_color_override("font_color", Color(0.10, 0.22, 0.16))
 			cap_lbl.set_meta("preserve_semantic_color", true)
-			var desc_lbl: Label = make_label(pair, str(item.get("desc", "")), desc_fs, Color(0.16, 0.26, 0.20), false)
+			var desc_lbl: Label = make_label(pair, str(item.get("desc", "")), desc_fs, Color(0.14, 0.24, 0.18), false)
+			desc_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 			desc_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			desc_lbl.clip_text = false
+			desc_lbl.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
 			desc_lbl.custom_minimum_size = Vector2(0.0, pill_h)
 			style_guofeng_label(desc_lbl)
-			desc_lbl.add_theme_color_override("font_color", Color(0.16, 0.26, 0.20))
+			desc_lbl.add_theme_color_override("font_color", Color(0.14, 0.24, 0.18))
 			desc_lbl.set_meta("preserve_semantic_color", true)
 
 
@@ -69053,8 +69074,8 @@ func add_rules_tile_examples(parent: VBoxContainer) -> void:
 			ex_rule.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 			ex_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			ex_rule.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			ex_rule.custom_minimum_size = Vector2(0.0, 8.0)
-			ex_rule.modulate = Color(1.0, 0.96, 0.84, 0.80)
+			ex_rule.custom_minimum_size = Vector2(0.0, 20.0 if wide_examples else 18.0)
+			ex_rule.modulate = Color(1.0, 0.96, 0.84, 0.88)
 			card_box.add_child(ex_rule)
 		example_host = card_box
 	for example in [
