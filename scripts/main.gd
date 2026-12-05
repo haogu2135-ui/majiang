@@ -28306,7 +28306,7 @@ func draw_hand(parent: Control) -> void:
 		if tut_btn_face != null:
 			# Pass 7 (B6): keep 完成 as primary jade lacquer while toning 跳过 down to
 			# subdued secondary ivory-rosewood so skip never competes with primary actions.
-			var tut_is_complete := tutorial_step == TUTORIAL_STEP_WIN
+			var tut_is_complete: bool = int(tutorial_step) == TUTORIAL_STEP_WIN
 			var tut_carved_key: String = "claim_btn_jade_lacquer_gpt" if tut_is_complete else "hud_btn_ivory_rosewood_gpt"
 			var tut_carved_tex: Texture2D = optional_gpt_illustration_texture(tut_carved_key) if not high_contrast_enabled else null
 			if tut_carved_tex != null:

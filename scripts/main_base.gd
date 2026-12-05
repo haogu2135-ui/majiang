@@ -294,8 +294,6 @@ const GPT_ILLUSTRATION_ASSET_PATHS := {
 	"table_battle_alert_plaque_gpt": "res://assets/illustrations/table_battle_alert_plaque_gpt.png",
 	"river_last_discard_ring_gpt": "res://assets/illustrations/river_last_discard_ring_gpt.png",
 	"ui_progress_guofeng_jade_gold_gpt": "res://assets/illustrations/ui_progress_guofeng_jade_gold_gpt.png",
-	"fx_kong_gold_burst_rgba_gpt": "res://assets/illustrations/fx_kong_gold_burst_rgba_gpt.png",
-	"focus_ring_gold_hd_gpt": "res://assets/illustrations/focus_ring_gold_hd_gpt.png",
 	"fx_call_peng_rgba_gpt": "res://assets/illustrations/fx_call_peng_rgba_gpt.png",
 	"fx_call_hu_rgba_gpt": "res://assets/illustrations/fx_call_hu_rgba_gpt.png",
 	"fx_call_zimo_rgba_gpt": "res://assets/illustrations/fx_call_zimo_rgba_gpt.png",
