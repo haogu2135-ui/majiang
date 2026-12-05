@@ -16981,11 +16981,12 @@ func draw_center(parent: Control) -> void:
 	var center_shell_w_px := center_shell_table_px.x * (CENTER_PANEL_RECT.size.x - CENTER_PANEL_RECT.position.x)
 	fit_label_font_size(wall_label, maxf(68.0, center_shell_w_px * 0.64), wall_label.get_theme_font_size("font_size"), 10)
 	var wide_center_empty_last := wide_center and get_last_discard() == ""
-	var std_wall_top: float = 0.256 if large_text_enabled else 0.278
+	var std_wall_top: float = 0.256 if large_text_enabled else 0.264
 	var compact_wall_top: float = 0.242 if large_text_enabled else 0.238
 	apply_rect(wall_label, rect_full(0.20, compact_wall_top, 0.80, compact_wall_top + 0.095) if compact_center else (rect_full(0.22, 0.378 if wide_center_empty_last else 0.290, 0.78, 0.455 if wide_center_empty_last else 0.372) if wide_center else rect_full(0.18, std_wall_top, 0.82, std_wall_top + 0.100)))
 	wall_label.anchor_bottom = wall_label.anchor_top
-	wall_label.offset_bottom = wall_label.get_combined_minimum_size().y
+	wall_label.offset_top = 0.0
+	wall_label.offset_bottom = ceilf(wall_label.get_combined_minimum_size().y)
 	var wall_count_font_size := 31 if wide_center else (15 if (compact_center and large_text_enabled) else (16 if compact_center else (21 if large_text_enabled else 25)))
 	var wall_text = make_label(center, "%d" % center_wall_count, wall_count_font_size, Color(1.0, 0.94, 0.68), true)
 	style_guofeng_label(wall_text, true)
@@ -17028,10 +17029,11 @@ func draw_center(parent: Control) -> void:
 		wall_label.offset_bottom = wall_text.offset_top - 2.0
 		wall_label.offset_top = wall_label.offset_bottom - label_h
 	else:
+		var wall_count_gap: float = 1.0 if compact_center else 2.0
 		wall_text.anchor_top = wall_label.anchor_top
-		wall_text.offset_top = wall_label.get_combined_minimum_size().y + (0.0 if (compact_center and not large_text_enabled) else (2.0 if wide_center else 0.5))
+		wall_text.offset_top = wall_label.offset_bottom + wall_count_gap
 		wall_text.anchor_bottom = wall_text.anchor_top
-		wall_text.offset_bottom = wall_text.offset_top + wall_text.get_combined_minimum_size().y
+		wall_text.offset_bottom = wall_text.offset_top + ceilf(wall_text.get_combined_minimum_size().y)
 
 
 	# 上张牌
@@ -17063,9 +17065,9 @@ func draw_center(parent: Control) -> void:
 		mark_ui_optimization(last_label, "F-041")
 		apply_rect(last_label, rect_full(0.25, 0.580, 0.75, 0.710) if compact_center else (rect_full(0.255, 0.525, 0.745, 0.620) if wide_center else CENTER_LAST_LABEL_RECT))
 		last_label.anchor_top = wall_text.anchor_bottom
-		last_label.offset_top = wall_text.offset_bottom + (0.0 if compact_center else (1.0 if wide_center else 0.0))
+		last_label.offset_top = wall_text.offset_bottom + (1.0 if compact_center else 2.0)
 		last_label.anchor_bottom = last_label.anchor_top
-		last_label.offset_bottom = last_label.offset_top + last_label.get_combined_minimum_size().y
+		last_label.offset_bottom = last_label.offset_top + ceilf(last_label.get_combined_minimum_size().y)
 
 		# Reuse the river's measured face budget so the center preview follows the
 		# same aspect, min/max cap, and viewport density at every resolution.
@@ -17110,7 +17112,7 @@ func draw_center(parent: Control) -> void:
 			last_label.add_theme_font_size_override("font_size", compact_label_font_size)
 			set_ui_full_text(last_label, compact_discard_label, str(last_discard_model.get("accessible_text", compact_discard_label)) + "；牌面请看牌河")
 			center.set_meta("center_last_discard_fallback", "tile_identity_in_latest_discard_label")
-		last_label.offset_bottom = last_label.offset_top + last_label.get_combined_minimum_size().y
+		last_label.offset_bottom = last_label.offset_top + ceilf(last_label.get_combined_minimum_size().y)
 		# Reserve measured reading clearance below the summary label and keep the
 		# tile bottom strictly above the lower wind glyph (CENTER_WIND_RECTS[0]).
 		var label_bottom_anchor: float = last_label.anchor_top + (last_label.offset_bottom + 4.0) / maxf(1.0, center_size_px.y)
@@ -45212,7 +45214,7 @@ func _tint_online_lobby_roster_row_wave5(roster_row: Node, entry: Dictionary) ->
 			pill_tex = guofeng_chat_bubble_texture()
 		var existing_pill := state_lbl.get_node_or_null("LobbyRosterStatePill") as TextureRect
 		if active and pill_tex != null:
-			apply_rect(state_lbl, rect_full(0.625, 0.15, 0.960, 0.85))
+			apply_rect(state_lbl, rect_full(0.625, 0.12, 0.960, 0.88))
 			state_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			state_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			var pill_tint: Color = Color(0.84, 0.97, 0.88, 0.98) if is_ready else Color(0.99, 0.94, 0.82, 0.96)
@@ -45665,11 +45667,11 @@ func refresh_online_room_content(viewport_snapshot: Vector2 = Vector2.ZERO) -> v
 		if name_label != null:
 			name_label.text = online_lobby_slot_name(entry)
 			set_ui_full_text(name_label, name_label.text, "第%d席完整昵称" % (slot + 1))
-			name_label.add_theme_font_size_override("font_size", accessibility_font_size(commercial_ui_font_size(16, 3)))
+			name_label.add_theme_font_size_override("font_size", maxi(accessibility_font_size(16), accessibility_font_size(commercial_ui_font_size(16, 3))))
 			if slot_state_label != null:
 				var slot_state := online_lobby_slot_state(entry, slot)
 				set_dynamic_label_text(slot_state_label, slot_state, "第%d席状态：%s" % [slot + 1, slot_state])
-				slot_state_label.add_theme_font_size_override("font_size", accessibility_font_size(commercial_ui_font_size(15, 2)))
+				slot_state_label.add_theme_font_size_override("font_size", maxi(accessibility_font_size(16), accessibility_font_size(commercial_ui_font_size(16, 2))))
 			var slot_state_icon := find_control.call("OnlineLobbyRosterStateIcon_%d" % slot) as TextureRect
 			if slot_state_icon != null:
 				slot_state_icon.texture = lucide_icon_texture(online_lobby_slot_state_icon(entry, slot))
@@ -48625,23 +48627,26 @@ func _show_stats_screen_impl() -> void:
 		for chip_id in ["winrate", "games", "best"]:
 			var cap_lbl := stats_dash.find_child("StatsSummaryCaption_%s" % chip_id, true, false) as Label
 			if cap_lbl != null:
-				apply_rect(cap_lbl, rect_full(0.075, 0.115, 0.460, 0.320))
+				apply_rect(cap_lbl, rect_full(0.075, 0.090, 0.460, 0.280))
 				if wide_stats_layout:
 					cap_lbl.add_theme_font_size_override("font_size", accessibility_font_size(16))
 			var sub_lbl := stats_dash.find_child("StatsSummarySubMetric_%s" % chip_id, true, false) as Label
 			if sub_lbl != null:
-				apply_rect(sub_lbl, rect_full(0.465, 0.115, 0.925, 0.320))
+				apply_rect(sub_lbl, rect_full(0.465, 0.090, 0.925, 0.280))
 				if wide_stats_layout:
 					sub_lbl.add_theme_font_size_override("font_size", accessibility_font_size(15))
 			var val_lbl := stats_dash.find_child("StatsSummaryValue_%s" % chip_id, true, false) as Label
 			if val_lbl != null:
-				apply_rect(val_lbl, rect_full(0.075, 0.330, 0.925, 0.720))
+				if chip_id == "winrate":
+					apply_rect(val_lbl, rect_full(0.075, 0.285, 0.925, 0.700))
+				else:
+					apply_rect(val_lbl, rect_full(0.075, 0.315, 0.925, 0.740))
 				if wide_stats_layout:
 					val_lbl.add_theme_font_size_override("font_size", accessibility_font_size(34))
 		var wr_rail := stats_dash.find_child("StatsSummaryMeterRail_winrate", true, false) as Control
 		var wr_fill := stats_dash.find_child("StatsSummaryMeterFill_winrate", true, false) as Control
 		if wr_rail != null:
-			apply_rect(wr_rail, rect_full(0.10, 0.805, 0.90, 0.930))
+			apply_rect(wr_rail, rect_full(0.10, 0.825, 0.90, 0.940))
 			_apply_wave5_guofeng_meter_skin(wr_rail, wr_fill, false, false)
 			if not high_contrast_enabled and stats_win_rate_display <= 0.001:
 				wr_rail.modulate.a = 0.42
@@ -54830,7 +54835,7 @@ func open_toast_detail(detail_text: String = "", detail_title: String = "通知�
 	close.name = "ToastDetailCloseButton"
 	close.set_meta("ui_navigation_role", "modal_close")
 	panel.add_child(close)
-	style_guofeng_secondary_action(close, false)
+	style_guofeng_secondary_action(close, true)
 	close.add_theme_font_size_override("font_size", td_close_sz)
 	apply_rect(close, rect_full(1.0, 0.0, 1.0, 0.0))
 	close.offset_left = -(24.0 + td_close_w)

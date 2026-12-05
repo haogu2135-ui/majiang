@@ -3082,7 +3082,7 @@ func _tint_online_lobby_roster_row_wave5(roster_row: Node, entry: Dictionary) ->
 			pill_tex = guofeng_chat_bubble_texture()
 		var existing_pill := state_lbl.get_node_or_null("LobbyRosterStatePill") as TextureRect
 		if active and pill_tex != null:
-			apply_rect(state_lbl, rect_full(0.625, 0.15, 0.960, 0.85))
+			apply_rect(state_lbl, rect_full(0.625, 0.12, 0.960, 0.88))
 			state_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			state_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			var pill_tint: Color = Color(0.84, 0.97, 0.88, 0.98) if is_ready else Color(0.99, 0.94, 0.82, 0.96)
@@ -3535,11 +3535,11 @@ func refresh_online_room_content(viewport_snapshot: Vector2 = Vector2.ZERO) -> v
 		if name_label != null:
 			name_label.text = online_lobby_slot_name(entry)
 			set_ui_full_text(name_label, name_label.text, "第%d席完整昵称" % (slot + 1))
-			name_label.add_theme_font_size_override("font_size", accessibility_font_size(commercial_ui_font_size(16, 3)))
+			name_label.add_theme_font_size_override("font_size", maxi(accessibility_font_size(16), accessibility_font_size(commercial_ui_font_size(16, 3))))
 			if slot_state_label != null:
 				var slot_state := online_lobby_slot_state(entry, slot)
 				set_dynamic_label_text(slot_state_label, slot_state, "第%d席状态：%s" % [slot + 1, slot_state])
-				slot_state_label.add_theme_font_size_override("font_size", accessibility_font_size(commercial_ui_font_size(15, 2)))
+				slot_state_label.add_theme_font_size_override("font_size", maxi(accessibility_font_size(16), accessibility_font_size(commercial_ui_font_size(16, 2))))
 			var slot_state_icon := find_control.call("OnlineLobbyRosterStateIcon_%d" % slot) as TextureRect
 			if slot_state_icon != null:
 				slot_state_icon.texture = lucide_icon_texture(online_lobby_slot_state_icon(entry, slot))
@@ -6495,23 +6495,26 @@ func _show_stats_screen_impl() -> void:
 		for chip_id in ["winrate", "games", "best"]:
 			var cap_lbl := stats_dash.find_child("StatsSummaryCaption_%s" % chip_id, true, false) as Label
 			if cap_lbl != null:
-				apply_rect(cap_lbl, rect_full(0.075, 0.115, 0.460, 0.320))
+				apply_rect(cap_lbl, rect_full(0.075, 0.090, 0.460, 0.280))
 				if wide_stats_layout:
 					cap_lbl.add_theme_font_size_override("font_size", accessibility_font_size(16))
 			var sub_lbl := stats_dash.find_child("StatsSummarySubMetric_%s" % chip_id, true, false) as Label
 			if sub_lbl != null:
-				apply_rect(sub_lbl, rect_full(0.465, 0.115, 0.925, 0.320))
+				apply_rect(sub_lbl, rect_full(0.465, 0.090, 0.925, 0.280))
 				if wide_stats_layout:
 					sub_lbl.add_theme_font_size_override("font_size", accessibility_font_size(15))
 			var val_lbl := stats_dash.find_child("StatsSummaryValue_%s" % chip_id, true, false) as Label
 			if val_lbl != null:
-				apply_rect(val_lbl, rect_full(0.075, 0.330, 0.925, 0.720))
+				if chip_id == "winrate":
+					apply_rect(val_lbl, rect_full(0.075, 0.285, 0.925, 0.700))
+				else:
+					apply_rect(val_lbl, rect_full(0.075, 0.315, 0.925, 0.740))
 				if wide_stats_layout:
 					val_lbl.add_theme_font_size_override("font_size", accessibility_font_size(34))
 		var wr_rail := stats_dash.find_child("StatsSummaryMeterRail_winrate", true, false) as Control
 		var wr_fill := stats_dash.find_child("StatsSummaryMeterFill_winrate", true, false) as Control
 		if wr_rail != null:
-			apply_rect(wr_rail, rect_full(0.10, 0.805, 0.90, 0.930))
+			apply_rect(wr_rail, rect_full(0.10, 0.825, 0.90, 0.940))
 			_apply_wave5_guofeng_meter_skin(wr_rail, wr_fill, false, false)
 			if not high_contrast_enabled and stats_win_rate_display <= 0.001:
 				wr_rail.modulate.a = 0.42
@@ -12700,7 +12703,7 @@ func open_toast_detail(detail_text: String = "", detail_title: String = "通知�
 	close.name = "ToastDetailCloseButton"
 	close.set_meta("ui_navigation_role", "modal_close")
 	panel.add_child(close)
-	style_guofeng_secondary_action(close, false)
+	style_guofeng_secondary_action(close, true)
 	close.add_theme_font_size_override("font_size", td_close_sz)
 	apply_rect(close, rect_full(1.0, 0.0, 1.0, 0.0))
 	close.offset_left = -(24.0 + td_close_w)
