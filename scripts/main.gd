@@ -14023,8 +14023,8 @@ func draw_action_button_art(button: Button, _text: String, _color: Color) -> Con
 		var btn_role := str(button.get_meta("action_role", ""))
 		var light_shortcut_face := (btn_role in ["chi", "pass"]) and str(button.get_meta("guofeng_button_face_key", "")) in ["claim_btn_celadon_lacquer_gpt", "hud_btn_ivory_rosewood_gpt"]
 		if light_shortcut_face:
-			shortcut_label.add_theme_color_override("font_color", Color(0.06, 0.16, 0.10, 1.0) if high_contrast_enabled else Color(0.10, 0.22, 0.16, 0.96))
-			shortcut_label.add_theme_color_override("font_shadow_color", Color(1.0, 0.98, 0.90, 0.70))
+			shortcut_label.add_theme_color_override("font_color", Color(0.04, 0.12, 0.07, 1.0) if high_contrast_enabled else (Color(0.03, 0.11, 0.06, 1.0) if btn_role == "chi" else Color(0.08, 0.18, 0.12, 0.98)))
+			shortcut_label.add_theme_color_override("font_shadow_color", Color(1.0, 0.98, 0.90, 0.78))
 		else:
 			shortcut_label.add_theme_color_override("font_color", Color(1.0, 0.97, 0.80, 1.0) if high_contrast_enabled else Color(1.0, 0.94, 0.70, 0.98))
 			shortcut_label.add_theme_color_override("font_shadow_color", Color(0.01, 0.03, 0.02, 0.94))
@@ -14262,7 +14262,7 @@ func sync_action_button_focus_art(button: Button, focused: bool) -> void:
 		elif is_danger and not focused and not has_cinnabar_face:
 			shortcut_label.add_theme_color_override("font_color", Color(0.62, 0.16, 0.13, 1.0))
 		else:
-			shortcut_label.add_theme_color_override("font_color", Color(0.16, 0.28, 0.22, 1.0))
+			shortcut_label.add_theme_color_override("font_color", Color(0.03, 0.11, 0.06, 1.0) if role == "chi" else Color(0.08, 0.18, 0.12, 1.0))
 	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
 		button.add_theme_color_override(state, text_color)
 	if group != "" and not is_danger and not (lacquer_face and on_ink):
@@ -28440,10 +28440,10 @@ func draw_hand(parent: Control) -> void:
 		# Pass 7.1 (B2): when a danger confirmation target is active (pending_index >= 0),
 		# suppress suggested_index lift so only the single flagged tile lifts in hand_meld_danger.
 		var should_highlight: bool = clickable and ((i == pending_index) if pending_index >= 0 else (i == suggested_index))
-		var guide_highlight = interactive_guide_active and interactive_guide_type == "discard" and clickable and i == interactive_guide_target_index
-		# Pass 7 (B2): suppress secondary keyboard-selection lift when a danger confirmation target is active
-		# so only the single flagged tile lifts cleanly in hand_meld_danger.
-		var highlighted = (should_highlight or guide_highlight or (keyboard_selected and pending_index < 0)) and not disconnected_hand_state
+		var guide_highlight: bool = pending_index < 0 and interactive_guide_active and interactive_guide_type == "discard" and clickable and i == interactive_guide_target_index
+		# Pass 7.2 (B2): suppress guide/keyboard/suggested lifts whenever a danger confirmation target is active
+		# so strictly the single flagged tile lifts cleanly in hand_meld_danger.
+		var highlighted: bool = (should_highlight or guide_highlight or (keyboard_selected and pending_index < 0)) and not disconnected_hand_state
 		var report: Dictionary = pending_danger_discard_report if i == pending_index else (hand_reports.get(i, {}) if i == suggested_index else {})
 		var risk = hand_tile_report_risk_text(report) if assist_enabled and clickable else ""
 		var is_drawn_tile_marker := i == stable_drawn_index
