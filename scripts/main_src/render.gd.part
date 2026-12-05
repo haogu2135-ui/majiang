@@ -711,12 +711,13 @@ func draw_action_button_art(button: Button, _text: String, _color: Color) -> Con
 		shortcut_label.name = "ActionButtonShortcutHint"
 		shortcut_label.add_theme_font_size_override("font_size", shortcut_fs)
 		var btn_role := str(button.get_meta("action_role", ""))
-		var light_shortcut_face := (btn_role in ["chi", "pass"]) and str(button.get_meta("guofeng_button_face_key", "")) in ["claim_btn_celadon_lacquer_gpt", "hud_btn_ivory_rosewood_gpt"]
+		# Pass 8: unfocused chi now uses deep muted pine-celadon lacquer (luma ~0.27), so only ivory-rosewood pass stays dark-ink.
+		var light_shortcut_face := (btn_role == "pass") and str(button.get_meta("guofeng_button_face_key", "")) == "hud_btn_ivory_rosewood_gpt"
 		if light_shortcut_face:
-			shortcut_label.add_theme_color_override("font_color", Color(0.04, 0.12, 0.07, 1.0) if high_contrast_enabled else (Color(0.03, 0.11, 0.06, 1.0) if btn_role == "chi" else Color(0.08, 0.18, 0.12, 0.98)))
+			shortcut_label.add_theme_color_override("font_color", Color(0.04, 0.12, 0.07, 1.0) if high_contrast_enabled else Color(0.08, 0.18, 0.12, 0.98))
 			shortcut_label.add_theme_color_override("font_shadow_color", Color(1.0, 0.98, 0.90, 0.78))
 		else:
-			shortcut_label.add_theme_color_override("font_color", Color(1.0, 0.97, 0.80, 1.0) if high_contrast_enabled else Color(1.0, 0.94, 0.70, 0.98))
+			shortcut_label.add_theme_color_override("font_color", Color(1.0, 0.97, 0.80, 1.0) if high_contrast_enabled else (Color(0.88, 0.92, 0.84, 0.96) if btn_role == "chi" else Color(1.0, 0.94, 0.70, 0.98)))
 			shortcut_label.add_theme_color_override("font_shadow_color", Color(0.01, 0.03, 0.02, 0.94))
 		shortcut_label.add_theme_constant_override("shadow_offset_y", 1)
 		shortcut_label.tooltip_text = "快捷键 %s" % shortcut_hint
@@ -780,7 +781,7 @@ func sync_action_button_hover_press_art(button: Button, hovered: bool, pressed: 
 			focus_ring.modulate = Color(1.0, 0.92, 0.56, 0.52 if pressed else 0.42)
 		elif win_idle_glow:
 			focus_ring.visible = true
-			focus_ring.modulate = Color(1.0, 0.88, 0.46, 0.40)
+			focus_ring.modulate = Color(1.0, 0.90, 0.46, 0.72)
 		else:
 			var pending_dark_outline := has_pending_claim_window() and role in ["peng", "pass"] and not (str(button.get_meta("guofeng_button_face_key", "")) in CLAIM_LACQUER_FACE_KEYS.values())
 			focus_ring.visible = pending_dark_outline
@@ -805,15 +806,15 @@ func sync_action_button_focus_art(button: Button, focused: bool) -> void:
 	var lacquer_focus_plate := lacquer_face and focused and group == ""
 	var lacquer_group_paper_focus := lacquer_face and focused and group != ""
 	if lacquer_face:
-		var light_face := face_key_meta in CLAIM_LACQUER_LIGHT_FACE_KEYS
+		var light_face := face_key_meta in CLAIM_LACQUER_LIGHT_FACE_KEYS and not (role == "chi" and face_key_meta == "claim_btn_celadon_lacquer_gpt")
 		on_ink = false if lacquer_group_paper_focus else (lacquer_focus_plate or not light_face)
 		if on_ink:
-			text_color = Color(0.99, 0.96, 0.88, 1.0)
+			text_color = Color(0.99, 0.96, 0.88, 1.0) if (focused or role != "chi") else Color(0.88, 0.92, 0.84, 1.0)
 			button.add_theme_color_override("font_shadow_color", Color(0.02, 0.04, 0.03, 0.92))
 			button.add_theme_constant_override("shadow_offset_x", 0)
 			button.add_theme_constant_override("shadow_offset_y", 1)
 		else:
-			text_color = Color(0.06, 0.16, 0.11) if lacquer_group_paper_focus else (Color(0.03, 0.10, 0.06) if role == "chi" else Color(0.04, 0.14, 0.09))
+			text_color = Color(0.06, 0.16, 0.11) if lacquer_group_paper_focus else Color(0.04, 0.14, 0.09)
 			button.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.0))
 			button.add_theme_constant_override("shadow_offset_x", 0)
 			button.add_theme_constant_override("shadow_offset_y", 0)
@@ -882,7 +883,15 @@ func sync_action_button_focus_art(button: Button, focused: bool) -> void:
 		apply_claim_lacquer_edge_filter(focus_plate)
 		var lacquer_focus_edges := focus_plate.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
 		if lacquer_focus_edges != null:
-			lacquer_focus_edges.self_modulate = Color(1.08, 1.06, 1.0, 1.0) if (lacquer_focus_plate and focused) else Color.WHITE
+			# Pass 8: lift focused jade/chi lacquer to luminous emerald-gold (luma ~0.40) so focused
+			# 吃2-4 unmistakably outshines muted pine-celadon unfocused 吃 (luma ~0.27) while keeping
+			# ButtonFocusPlate.modulate == WHITE and >=5.5:1 ivory text contrast.
+			if lacquer_focus_plate and focused and role == "chi":
+				lacquer_focus_edges.self_modulate = Color(1.48, 1.62, 1.30, 1.0)
+			elif lacquer_focus_plate and focused:
+				lacquer_focus_edges.self_modulate = Color(1.18, 1.16, 1.06, 1.0)
+			else:
+				lacquer_focus_edges.self_modulate = Color.WHITE
 		focus_plate.modulate = Color(1.0, 1.0, 1.0, 1.0 if focused else 0.0)
 		var base_face := button.get_node_or_null("GptButtonFacePlate") as TextureRect
 		if base_face != null and focus_plate.get_index() < base_face.get_index():
@@ -930,7 +939,7 @@ func sync_action_button_focus_art(button: Button, focused: bool) -> void:
 			var win_idle_glow := role == "win" and not button.disabled and not high_contrast_enabled
 			var hovered_unfocused := bool(button.get_meta("action_button_hovered", false)) and not button.disabled
 			focus_ring.visible = focused or pending_dark_outline or win_idle_glow or hovered_unfocused
-			focus_ring.modulate = Color(1.0, 0.90, 0.48, 0.98 if focused else (0.62 if pending_dark_outline else (0.42 if hovered_unfocused else 0.40)))
+			focus_ring.modulate = Color(1.0, 0.92, 0.50, 1.0 if focused else (0.62 if pending_dark_outline else (0.46 if hovered_unfocused else 0.72)))
 	var focus_marker := button.find_child("ActionButtonFocusMarker", true, false) as Label
 	if focus_marker != null:
 		var suppress_settlement_dot := button.name == "NextHandPrimaryButton" or role == "next"
@@ -948,7 +957,7 @@ func sync_action_button_focus_art(button: Button, focused: bool) -> void:
 	if shortcut_label != null:
 		style_guofeng_label(shortcut_label, on_ink)
 		if on_ink:
-			shortcut_label.add_theme_color_override("font_color", Color(0.99, 0.94, 0.78, 1.0))
+			shortcut_label.add_theme_color_override("font_color", Color(0.99, 0.94, 0.78, 1.0) if (focused or role != "chi") else Color(0.88, 0.92, 0.84, 0.96))
 		elif is_danger and not focused and not has_cinnabar_face:
 			shortcut_label.add_theme_color_override("font_color", Color(0.62, 0.16, 0.13, 1.0))
 		else:
@@ -1935,7 +1944,7 @@ func draw_actions(parent: Control) -> void:
 						configure_guofeng_button_slice(sec_face, true, CLAIM_LACQUER_SLICE_MARGIN, 0.20, sec_ivory_tex, false)
 						apply_claim_lacquer_edge_filter(sec_face)
 						sec_btn.set_meta("guofeng_button_face_key", "hud_btn_ivory_rosewood_gpt")
-						var sec_tint: Color = Color(0.96, 0.94, 0.89, 0.84) if sec_btn.disabled else Color(0.99, 0.97, 0.93, 1.0)
+						var sec_tint: Color = Color(0.94, 0.92, 0.88, 0.92) if sec_btn.disabled else Color(0.99, 0.97, 0.93, 1.0)
 						var sec_edges := sec_face.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
 						if sec_edges != null:
 							sec_edges.self_modulate = sec_tint
@@ -1945,10 +1954,12 @@ func draw_actions(parent: Control) -> void:
 						sec_btn.add_theme_color_override("font_hover_color", Color(0.08, 0.15, 0.11))
 						sec_btn.add_theme_color_override("font_pressed_color", Color(0.08, 0.15, 0.11))
 						sec_btn.add_theme_color_override("font_focus_color", Color(0.97, 0.93, 0.78))
-						sec_btn.add_theme_color_override("font_disabled_color", Color(0.28, 0.24, 0.20, 0.94))
+						sec_btn.add_theme_color_override("font_disabled_color", Color(0.28, 0.30, 0.27, 1.0))
 					else:
 						var sec_edges := sec_face.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
-						var hc_sec_tint := (Color(0.92, 0.90, 0.85, 0.86) if sec_btn.disabled else Color(1.0, 0.99, 0.95, 1.0)) if high_contrast_enabled else Color(0.80, 0.80, 0.76, 0.92)
+						# Pass 8: keep 960x540 large_contrast disabled Replay/secondary plaques fully opaque
+						# with deep legible ink so dark dock never bleeds into olive-grey.
+						var hc_sec_tint: Color = (Color(0.96, 0.95, 0.91, 1.0) if sec_btn.disabled else Color(1.0, 0.99, 0.95, 1.0)) if high_contrast_enabled else Color(0.84, 0.84, 0.80, 0.94)
 						if sec_edges != null:
 							sec_edges.self_modulate = hc_sec_tint
 						else:
@@ -1959,7 +1970,7 @@ func draw_actions(parent: Control) -> void:
 							sec_btn.add_theme_color_override("font_hover_color", Color(0.02, 0.08, 0.05, 1.0))
 							sec_btn.add_theme_color_override("font_pressed_color", Color(0.02, 0.08, 0.05, 1.0))
 							sec_btn.add_theme_color_override("font_focus_color", Color(0.99, 0.97, 0.88, 1.0))
-							sec_btn.add_theme_color_override("font_disabled_color", Color(0.24, 0.22, 0.18, 0.95))
+							sec_btn.add_theme_color_override("font_disabled_color", Color(0.10, 0.14, 0.11, 1.0))
 			prepare_ended_action_overflow(parent)
 			var ended_action_buttons: Array[Button] = draw_action_dock(parent, disconnected, int(pending_claim_window_snapshot), int(pending_danger_discard_snapshot), action_viewport_size, action_content_size)
 			finalize_action_bar_layout(ended_action_buttons, action_viewport_size, action_content_size)
@@ -11997,7 +12008,9 @@ func draw_danger_discard_confirmation_art(parent: Control, tile: String, report:
 	)
 	# The real dock owns actions and shortcuts. This small card only names the
 	# target and risk, with three complete text lines beside the unchanged tile.
-	var background = add_optional_gpt_illustration_texture(panel, "danger_gpt_discard", rect_full(0.014, 0.030, 0.986, 0.970), 0.14 if alert_plaque_tex != null else 0.24, false)
+	# Pass 8: keep DangerWarningTexture mounted for offline_smoke_test contract (L1754)
+	# while suppressing the legacy opaque 1254x1254 slab visually whenever the carved lacquer plaque is active.
+	var background = add_optional_gpt_illustration_texture(panel, "danger_gpt_discard", rect_full(0.014, 0.030, 0.986, 0.970), 0.0 if alert_plaque_tex != null else 0.14, false)
 	if background != null:
 		background.name = "DangerWarningTexture"
 		background.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
@@ -13197,23 +13210,20 @@ func sync_discard_river_inlay_pager_clearance(river_art: Control, owner_overlay:
 	var base_margins: Vector2i = river_mat.get_meta("river_mat_base_margins", Vector2i(40, 36))
 	if river_mat is NinePatchRect:
 		var patch_mat := river_mat as NinePatchRect
-		var min_unscaled_w: float = float(base_margins.x * 2 + 6)
-		var min_unscaled_h: float = float(base_margins.y * 2 + 4)
+		# Pass 8: scale DiscardRiverInlayFrame NinePatch proportionally across 960/1280/1920
+		# (matching MeldAreaInlayMat) so ornate corner frets never bloat on compact/side rivers.
+		var min_unscaled_w: float = float(base_margins.x * 2 + 12)
+		var min_unscaled_h: float = float(base_margins.y * 2 + 10)
 		patch_mat.patch_margin_left = base_margins.x
 		patch_mat.patch_margin_right = base_margins.x
 		patch_mat.patch_margin_top = base_margins.y
 		patch_mat.patch_margin_bottom = base_margins.y
-		if desired_w < min_unscaled_w or desired_h < min_unscaled_h:
-			var mat_scale: float = clampf(minf(desired_w / maxf(1.0, min_unscaled_w), desired_h / maxf(1.0, min_unscaled_h)), 0.25, 1.0)
-			patch_mat.set_anchors_preset(Control.PRESET_TOP_LEFT)
-			patch_mat.position = Vector2(mat_left, mat_top)
-			patch_mat.scale = Vector2(mat_scale, mat_scale)
-			patch_mat.size = Vector2(desired_w / mat_scale, desired_h / mat_scale)
-		else:
-			patch_mat.scale = Vector2.ONE
-			patch_mat.set_anchors_preset(Control.PRESET_TOP_LEFT)
-			patch_mat.position = Vector2(mat_left, mat_top)
-			patch_mat.size = Vector2(desired_w, desired_h)
+		var mat_scale_cap: float = 0.90 if resolved_vp.y >= 900.0 else 0.72
+		var mat_scale: float = clampf(minf(desired_w / maxf(1.0, min_unscaled_w), desired_h / maxf(1.0, min_unscaled_h)), 0.25, mat_scale_cap)
+		patch_mat.set_anchors_preset(Control.PRESET_TOP_LEFT)
+		patch_mat.position = Vector2(mat_left, mat_top)
+		patch_mat.scale = Vector2(mat_scale, mat_scale)
+		patch_mat.size = Vector2(desired_w / mat_scale, desired_h / mat_scale)
 	else:
 		river_mat.scale = Vector2.ONE
 		river_mat.set_anchors_preset(Control.PRESET_TOP_LEFT)
@@ -14271,29 +14281,42 @@ func draw_game_top_hud(parent: Control) -> void:
 		if ribbon_tex == null:
 			ribbon_tex = optional_gpt_illustration_texture("menu_card_readable_gpt")
 		if ribbon_tex != null:
+			var compact_online_ribbon: bool = mode == "online_game"
+			# Pass 8: host scaled NinePatchRect so 288x49 cartouche endcaps stay crisp across 960/1280/1920.
+			var ribbon_box := Control.new()
+			ribbon_box.name = "TopHudPhaseSilkBox"
+			ribbon_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			ribbon_box.show_behind_parent = true
+			if cartouche_tex != null:
+				apply_rect(ribbon_box, rect_full(0.01, -0.04, 0.99, 1.04) if compact_online_ribbon else rect_full(0.10, -0.02, 0.90, 1.02))
+			else:
+				apply_rect(ribbon_box, rect_full(0.04, -0.06, 0.96, 1.06) if compact_online_ribbon else rect_full(0.14, -0.06, 0.86, 1.06))
+			status.add_child(ribbon_box)
+			var ribbon_scale: float = clampf(hud_viewport_snapshot.y / 1080.0, 0.50, 0.92)
 			var ribbon := NinePatchRect.new()
 			ribbon.name = "TopHudPhaseSilkRibbon"
 			ribbon.texture = ribbon_tex
-			var compact_online_ribbon: bool = mode == "online_game"
 			if cartouche_tex != null:
-				ribbon.patch_margin_left = 18 if compact_online_ribbon else 26
-				ribbon.patch_margin_right = 18 if compact_online_ribbon else 26
-				ribbon.patch_margin_top = 7
-				ribbon.patch_margin_bottom = 7
-				ribbon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-				ribbon.modulate = (Color(0.88, 0.78, 0.74, 0.98) if is_online_disconnected else Color(0.80, 0.85, 0.78, 0.98)) if using_dark_hud else (Color(1.0, 0.90, 0.78, 0.98) if is_online_disconnected else Color(1.0, 1.0, 1.0, 0.98))
-				apply_rect(ribbon, rect_full(0.01, -0.04, 0.99, 1.04) if compact_online_ribbon else rect_full(0.10, -0.02, 0.90, 1.02))
-			else:
-				ribbon.patch_margin_left = 42
-				ribbon.patch_margin_right = 42
+				ribbon.patch_margin_left = 30 if compact_online_ribbon else 36
+				ribbon.patch_margin_right = 30 if compact_online_ribbon else 36
 				ribbon.patch_margin_top = 12
 				ribbon.patch_margin_bottom = 12
+				ribbon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+				ribbon.modulate = (Color(0.88, 0.78, 0.74, 0.98) if is_online_disconnected else Color(0.80, 0.85, 0.78, 0.98)) if using_dark_hud else (Color(1.0, 0.90, 0.78, 0.98) if is_online_disconnected else Color(1.0, 1.0, 1.0, 0.98))
+			else:
+				ribbon.patch_margin_left = 48
+				ribbon.patch_margin_right = 48
+				ribbon.patch_margin_top = 14
+				ribbon.patch_margin_bottom = 14
+				ribbon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 				ribbon.modulate = Color(0.80, 0.85, 0.78, 0.96) if using_dark_hud else Color(1.0, 1.0, 1.0, 0.90)
-				apply_rect(ribbon, rect_full(0.04, -0.06, 0.96, 1.06) if compact_online_ribbon else rect_full(0.14, -0.06, 0.86, 1.06))
 			ribbon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			ribbon.show_behind_parent = true
-			status.add_child(ribbon)
-			var ribbon_shadow := attach_guofeng_elevation_shadow(ribbon, "TopHudPhaseCartoucheShadow", Vector4(6.0, 2.0, 6.0, 9.0), 0.36, null, false, true)
+			ribbon.set_anchors_preset(Control.PRESET_TOP_LEFT)
+			ribbon_box.add_child(ribbon)
+			_sync_scaled_direct_nine_patch_by_id(ribbon.get_instance_id(), ribbon_box.get_instance_id(), ribbon_scale, Vector4.ZERO)
+			ribbon_box.resized.connect(Callable(self, "_sync_scaled_direct_nine_patch_by_id").bind(ribbon.get_instance_id(), ribbon_box.get_instance_id(), ribbon_scale, Vector4.ZERO))
+			call_deferred("_sync_scaled_direct_nine_patch_by_id", ribbon.get_instance_id(), ribbon_box.get_instance_id(), ribbon_scale, Vector4.ZERO)
+			var ribbon_shadow := attach_guofeng_elevation_shadow(ribbon_box, "TopHudPhaseCartoucheShadow", Vector4(6.0, 2.0, 6.0, 9.0), 0.36, null, false, true)
 			if ribbon_shadow != null:
 				ribbon_shadow.modulate = Color(0.04, 0.08, 0.06, 0.42) if using_dark_hud else Color(0.24, 0.14, 0.08, 0.36)
 	status.set_meta("compact_lane", "phase_and_connection_before_wall")
@@ -14828,10 +14851,26 @@ func draw_hand(parent: Control) -> void:
 	apply_rect(state_badge, rect_full(0.850, header_top, 0.970, header_bottom))
 	state_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	style_guofeng_label(state_badge)
-	state_badge.add_theme_color_override("font_color", Color(0.99, 0.96, 0.86, 1.0))
+	var hand_is_tenpai_or_win: bool = hand_state_text.contains("听") or hand_state_text.contains("胡") or tray_detail_text.contains("听牌") or tray_detail_text.contains("自摸")
+	state_badge.add_theme_color_override("font_color", Color(1.0, 0.90, 0.46, 1.0) if (hand_is_tenpai_or_win and not high_contrast_enabled) else Color(0.99, 0.96, 0.86, 1.0))
 	state_badge.add_theme_color_override("font_shadow_color", Color(0.01, 0.03, 0.02, 0.88))
 	state_badge.add_theme_constant_override("shadow_offset_y", 1)
 	state_badge.add_theme_font_override("font", ui_heading_font())
+	if hand_is_tenpai_or_win and not high_contrast_enabled:
+		var tenpai_plaque_tex: Texture2D = guofeng_battle_tenpai_badge_texture()
+		if tenpai_plaque_tex != null:
+			var tenpai_plaque := TextureRect.new()
+			tenpai_plaque.name = "HandStateTenpaiPlaque"
+			tenpai_plaque.texture = tenpai_plaque_tex
+			tenpai_plaque.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			tenpai_plaque.stretch_mode = TextureRect.STRETCH_SCALE
+			tenpai_plaque.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+			tenpai_plaque.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			tenpai_plaque.show_behind_parent = true
+			tenpai_plaque.modulate = Color(1.0, 1.0, 1.0, 0.96)
+			apply_rect(tenpai_plaque, rect_full(-0.14, -0.10, 1.12, 1.10))
+			state_badge.add_child(tenpai_plaque)
+			state_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	configure_clipped_label(state_badge)
 	fit_label_font_size(state_badge, maxf(40.0, hand_tray_size.x * 0.12), accessibility_font_size(14 if wide_hand_rail else 12), 11)
 	set_ui_full_text(state_badge, tray_detail_text, "手牌状态：" + hand_state_text)
@@ -15274,13 +15313,27 @@ func draw_hand(parent: Control) -> void:
 				danger_underline.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 				danger_underline.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 				danger_underline.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				danger_underline.modulate = Color(1.0, 0.96, 0.90, 0.96)
+				danger_underline.z_index = 14
+				danger_underline.modulate = Color(1.0, 0.96, 0.90, 0.98)
 				apply_rect(danger_underline, rect_full(0.50, 0.0, 0.50, 0.0))
-				danger_underline.offset_left = -10.0
-				danger_underline.offset_right = 10.0
-				danger_underline.offset_top = -18.0
-				danger_underline.offset_bottom = 2.0
+				danger_underline.offset_left = -10.5
+				danger_underline.offset_right = 10.5
+				danger_underline.offset_top = -22.0
+				danger_underline.offset_bottom = -1.0
 				danger_mount.add_child(danger_underline)
+				# Pass 8: inscribe crisp ivory 危 glyph inside the carved cinnabar chop so it reads as an authored seal.
+				var warn_char := make_label(danger_underline, "危", 11, Color(1.0, 0.96, 0.86, 1.0), true)
+				warn_char.name = "HandDangerWarnChar"
+				warn_char.add_theme_font_override("font", ui_heading_font())
+				warn_char.add_theme_font_size_override("font_size", 11)
+				warn_char.add_theme_color_override("font_color", Color(1.0, 0.96, 0.86, 1.0))
+				warn_char.add_theme_color_override("font_shadow_color", Color(0.24, 0.02, 0.02, 0.95))
+				warn_char.add_theme_constant_override("shadow_offset_x", 0)
+				warn_char.add_theme_constant_override("shadow_offset_y", 1)
+				warn_char.add_theme_constant_override("outline_size", 0)
+				warn_char.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+				warn_char.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+				apply_rect(warn_char, rect_full(0.0, 0.0, 1.0, 1.0))
 			else:
 				danger_underline = add_optional_gpt_illustration_texture(danger_mount, "tile_select_aura_v2_gpt", rect_full(-0.08, -0.06, 1.08, 1.06), 0.78, false)
 				if danger_underline != null:
@@ -16084,8 +16137,10 @@ func draw_melds(parent: Control, render_context: Dictionary = {}) -> void:
 			var mat_lane_px_h: float = maxf(24.0, meld_content_size.y * float(meld_rect.size.y - meld_rect.position.y))
 			var base_m_x: int = 40 if using_w17_or_w18 else 36
 			var base_m_y: int = 40 if meld_mat_w18_tex != null else (36 if meld_mat_w17_tex != null else 30)
-			var mat_pad_x: float = 8.0 if vertical else 6.0
-			var pad_vec := Vector4(-mat_pad_x, 3.0 if seat == 0 else -4.0, -(pager_reserved_extent_px - 2.0) if (seat == 2 and has_pager) else mat_pad_x, 3.0 if seat == 0 else 5.0)
+			# Pass 8: trim MeldAreaInlayMat outer bleed (seat 2 bottom +5->+1, seats 1/3 top -4->-1, side 8->5)
+			# so action_seats_all_kongs gains clean vertical breathing room without touching WALL_LAYOUTS.
+			var mat_pad_x: float = 5.0 if vertical else 4.0
+			var pad_vec := Vector4(-mat_pad_x, 3.0 if seat == 0 else (-1.0 if vertical else -2.0), -(pager_reserved_extent_px - 2.0) if (seat == 2 and has_pager) else mat_pad_x, 3.0 if seat == 0 else (1.0 if seat == 2 else 3.0))
 			var mat_target_w: float = maxf(20.0, mat_lane_px_w + pad_vec.z - pad_vec.x)
 			var mat_target_h: float = maxf(20.0, mat_lane_px_h + pad_vec.w - pad_vec.y)
 			var mat_scale: float = clampf(minf(mat_target_w / maxf(1.0, float(base_m_x * 2 + 12)), mat_target_h / maxf(1.0, float(base_m_y * 2 + 10))), 0.24, 0.72 if meld_viewport_snapshot.y < 900.0 else 0.92)
@@ -17984,17 +18039,22 @@ func draw_pending_claim_timer_art(parent: Control, root_slot: bool = false) -> C
 			var jade_tex := guofeng_meter_fill_jade_texture()
 			var fill_tex := (jade_tex if jade_tex != null else cinnabar_tex) if use_jade_fill else (cinnabar_tex if cinnabar_tex != null else jade_tex)
 			if fill_tex != null:
+				# Pass 8: scale 512x64 timer fill NinePatch proportionally so rounded caps stay crisp at low ratios.
 				var fill_patch := NinePatchRect.new()
 				fill_patch.name = "PendingClaimTimeLacquer"
 				fill_patch.texture = fill_tex
-				fill_patch.patch_margin_left = 10
-				fill_patch.patch_margin_right = 10
-				fill_patch.patch_margin_top = 4
-				fill_patch.patch_margin_bottom = 4
+				fill_patch.patch_margin_left = 24
+				fill_patch.patch_margin_right = 24
+				fill_patch.patch_margin_top = 12
+				fill_patch.patch_margin_bottom = 12
 				fill_patch.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 				fill_patch.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				apply_rect(fill_patch, rect_full(0.0, 0.0, 1.0, 1.0))
+				fill_patch.set_anchors_preset(Control.PRESET_TOP_LEFT)
 				bar.add_child(fill_patch)
+				var fill_scale: float = 0.25
+				_sync_scaled_direct_nine_patch_by_id(fill_patch.get_instance_id(), bar.get_instance_id(), fill_scale, Vector4.ZERO)
+				bar.resized.connect(Callable(self, "_sync_scaled_direct_nine_patch_by_id").bind(fill_patch.get_instance_id(), bar.get_instance_id(), fill_scale, Vector4.ZERO))
+				call_deferred("_sync_scaled_direct_nine_patch_by_id", fill_patch.get_instance_id(), bar.get_instance_id(), fill_scale, Vector4.ZERO)
 			var total_init_sec: float = maxf(1.0, float(PENDING_CLAIM_TIMEOUT_MSEC) / 1000.0)
 			apply_pending_claim_timer_visual_state(bar, float(remaining_init), total_init_sec, timer_label)
 		else:
@@ -18453,13 +18513,16 @@ func draw_round_summary(parent: Control) -> void:
 				burst_tw.tween_property(win_burst, "self_modulate:a", 0.64, 1.8).from(0.84).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	var summary_elev_tex := guofeng_soft_elevation_shadow_texture()
 	if summary_elev_tex != null:
+		# Pass 8: clamp RoundSummaryPanelDropShadow margins dynamically via _sync_guofeng_elevation_shadow_margins_by_id.
 		var summary_shadow := NinePatchRect.new()
 		summary_shadow.name = "RoundSummaryPanelDropShadow"
 		summary_shadow.texture = summary_elev_tex
-		summary_shadow.patch_margin_left = 72
-		summary_shadow.patch_margin_right = 72
-		summary_shadow.patch_margin_top = 72
-		summary_shadow.patch_margin_bottom = 72
+		summary_shadow.draw_center = false
+		summary_shadow.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		summary_shadow.patch_margin_left = 18
+		summary_shadow.patch_margin_right = 18
+		summary_shadow.patch_margin_top = 18
+		summary_shadow.patch_margin_bottom = 18
 		summary_shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		summary_shadow.modulate = Color(1.0, 1.0, 1.0, 0.68)
 		apply_rect(summary_shadow, rect_full(panel_left, panel_top, panel_right, panel_bottom))
@@ -18468,6 +18531,9 @@ func draw_round_summary(parent: Control) -> void:
 		summary_shadow.offset_right = 24.0
 		summary_shadow.offset_bottom = 28.0
 		modal_input_shield.add_child(summary_shadow)
+		var summary_shadow_id: int = summary_shadow.get_instance_id()
+		summary_shadow.resized.connect(Callable(self, "_sync_guofeng_elevation_shadow_margins_by_id").bind(summary_shadow_id))
+		call_deferred("_sync_guofeng_elevation_shadow_margins_by_id", summary_shadow_id)
 	else:
 		var summary_shadow_tex := optional_gpt_illustration_texture("table_tile_back_celadon_gpt")
 		if summary_shadow_tex != null:
@@ -18634,6 +18700,12 @@ func draw_round_summary(parent: Control) -> void:
 				var b_raw: float = maxf(b_step * 2.0, st_y - actual_body_top - (5.0 if large_text_enabled else 8.0))
 				var b_snapped: float = maxf(b_step * 2.0, floorf(b_raw / maxf(1.0, b_step)) * b_step)
 				layout["body"] = Rect2(old_body_rect.position.x, actual_body_top, old_body_rect.size.x, b_snapped)
+		if not high_contrast_enabled:
+			var detail_split_rect: Rect2 = layout["body"]
+			var detail_split := add_optional_gpt_illustration_texture(panel, "quiet_gold_accent", rect_full(0.0, 0.0, 0.0, 0.0), 0.34, false)
+			if detail_split != null:
+				detail_split.name = "RoundSummaryDetailDivider"
+				place_round_summary_control(detail_split, Rect2(detail_split_rect.position.x, detail_split_rect.position.y - 3.0, detail_split_rect.size.x, 1.0))
 	else:
 		var result := make_label(panel, "牌墙已空 · 荒庄" if round_result_kind == "wall_draw" else "本局已结束", 20, Color.WHITE, true)
 		result.name = "RoundSummaryResultLabel"
@@ -18728,6 +18800,9 @@ func draw_round_summary(parent: Control) -> void:
 	var body_status := make_label(panel, "结算说明 · 可滚动", body_status_fs, Color.WHITE, false)
 	body_status.name = "RoundSummaryBodyStatus"
 	style_guofeng_label(body_status)
+	if not high_contrast_enabled:
+		# Pass 8: calm muted status ink (sRGB luma 0.2165 <= 0.24, outline_size=0) separating caption from body prose.
+		body_status.add_theme_color_override("font_color", Color(0.18, 0.23, 0.19, 1.0))
 	place_round_summary_control(body_status, layout["status"])
 	fit_label_font_size(body_status, (layout["status"] as Rect2).size.x, accessibility_font_size(body_status_fs), 11)
 	body_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -18941,6 +19016,9 @@ func draw_round_summary_rank_header(parent: Control, _compact_summary: bool) -> 
 		var label := make_label(header, str(column[0]), hdr_fs, Color.WHITE, false)
 		label.name = "RoundSummaryRankHeader_%s" % str(column[0])
 		style_guofeng_label(label)
+		if not high_contrast_enabled:
+			# Pass 8: warm antique bronze-ink header (sRGB luma 0.2199 <= 0.24, outline_size=0) for table scannability.
+			label.add_theme_color_override("font_color", Color(0.24, 0.22, 0.16, 1.0))
 		apply_rect(label, rect_full(float(column[1]), 0.0, float(column[2]), 1.0))
 		label.horizontal_alignment = int(column[3])
 		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -19004,6 +19082,12 @@ func draw_round_summary_rank_row(parent: Control, seat: int, rank: int) -> void:
 		var zebra_bg := add_optional_gpt_illustration_texture(row, "quiet_gold_accent", rect_full(0.0, 0.0, 1.0, 1.0), 0.07, false)
 		if zebra_bg != null:
 			zebra_bg.name = "RoundSummaryRowTint_%d" % seat
+	if not is_winner_row and rank < 4 and not high_contrast_enabled:
+		var row_hairline := add_optional_gpt_illustration_texture(row, "quiet_gold_accent", rect_full(0.025, 1.0, 0.975, 1.0), 0.24, false)
+		if row_hairline != null:
+			row_hairline.name = "RoundSummaryRankRowDivider_%d" % seat
+			row_hairline.offset_top = 1.0
+			row_hairline.offset_bottom = 2.0
 	var delta := round_summary_score_delta(seat)
 	var is_deal_in_payer := round_result_kind != "wall_draw" and not bool(last_win_score.get("self_draw", false)) and seat != offline_last_winner and seat == last_discard_seat and delta < 0
 	var seat_tag := "%s%s" % [seat_wind_label(seat), "庄" if seat == dealer_seat else ""]
@@ -20067,7 +20151,8 @@ func draw_seat(parent: Control, seat: int, rect: Rect2, side: String, seat_threa
 	if dealer != null:
 		var dealer_lane_w := panel_size.x * (dealer.anchor_right - dealer.anchor_left)
 		var dealer_lane_h := panel_size.y * (dealer.anchor_bottom - dealer.anchor_top)
-		var seal_max_fs := clampi(int(floorf(minf(dealer_lane_w, dealer_lane_h) * 0.64)), 10, dealer.get_theme_font_size("font_size"))
+		# Pass 8: slightly tighter 0.58 clamp keeps 庄 dead-centered inside the carved vermilion chop rim.
+		var seal_max_fs := clampi(int(floorf(minf(dealer_lane_w, dealer_lane_h) * 0.58)), 10, dealer.get_theme_font_size("font_size"))
 		dealer.add_theme_font_size_override("font_size", seal_max_fs)
 		dealer.add_theme_color_override("font_color", Color(1.0, 0.969, 0.894, 1.0))
 		dealer.add_theme_color_override("font_shadow_color", Color(0.24, 0.02, 0.02, 0.96))
@@ -20083,7 +20168,7 @@ func draw_seat(parent: Control, seat: int, rect: Rect2, side: String, seat_threa
 		var turn_marker := add_optional_gpt_illustration_texture(panel, "quiet_gold_accent", turn_marker_rect, 1.0, false)
 		if turn_marker != null:
 			turn_marker.name = "SeatCurrentTurnMarker_%d" % seat
-			turn_marker.self_modulate = Color(1.0, 0.88, 0.50, 0.82) if active_jade_glow_tex != null else Color(1.0, 0.88, 0.48, 0.94)
+			turn_marker.self_modulate = Color(1.0, 0.88, 0.50, 0.54) if active_jade_glow_tex != null else Color(1.0, 0.88, 0.48, 0.94)
 			turn_marker.set_meta("active_seat", seat)
 		name.add_theme_color_override("font_color", Color(1.0, 0.90, 0.52))
 		status.add_theme_color_override("font_color", Color(1.0, 0.90, 0.52))
@@ -22217,7 +22302,8 @@ func draw_table_log(parent: Control) -> void:
 	ledger_panel.set_meta("latest_event_policy", "latest_record_is_visible_before_archive_route")
 	ledger_panel.set_meta("table_log_render_signature", log_signature)
 	parent.add_child(ledger_panel)
-	attach_guofeng_elevation_shadow(ledger_panel, "TableLogLedgerDropShadow", Vector4(10.0, 6.0, 12.0, 14.0), 0.48)
+	# Pass 8: trim lower shadow bleed (14->8px) so TableLogLedger clears upper left wall cleanly in action_seats_all_kongs.
+	attach_guofeng_elevation_shadow(ledger_panel, "TableLogLedgerDropShadow", Vector4(10.0, 6.0, 12.0, 8.0), 0.46)
 	var using_dark_ledger := not high_contrast_enabled and _battle_dark_jade_plaque_texture() != null
 	if using_dark_ledger:
 		# Round 2 (R2-B1): tight rectangular dark-jade outer bezel (14/10) + quiet antique-celadon
@@ -24096,12 +24182,22 @@ func draw_win_detail_section(parent: Control, score_data: Dictionary, viewport_s
 		style_guofeng_label(limit)
 		limit.add_theme_color_override("font_color", Color(0.54, 0.09, 0.07, 1.0))
 		limit.add_theme_font_override("font", ui_heading_font())
-		var limit_frame_key := "guofeng_card_frame_gpt" if optional_gpt_illustration_texture("guofeng_card_frame_gpt") != null else "quiet_gold_accent"
-		var limit_seal_bg := add_optional_gpt_illustration_texture(limit, limit_frame_key, rect_full(0.0, 0.0, 1.0, 1.0), 0.92, false)
+		var limit_cinnabar_tex: Texture2D = optional_gpt_illustration_texture("yaku_chip_cinnabar_gold_gpt") if not high_contrast_enabled else null
+		var limit_frame_key: String = "yaku_chip_cinnabar_gold_gpt" if limit_cinnabar_tex != null else ("guofeng_card_frame_gpt" if optional_gpt_illustration_texture("guofeng_card_frame_gpt") != null else "quiet_gold_accent")
+		var limit_seal_bg := add_optional_gpt_illustration_texture(limit, limit_frame_key, rect_full(0.0, 0.0, 1.0, 1.0), 0.96, false)
 		if limit_seal_bg != null:
 			limit_seal_bg.name = "WinDetailLimitBg"
-			if limit_frame_key == "guofeng_card_frame_gpt":
-				configure_guofeng_button_slice(limit_seal_bg, true, 104, 0.08)
+			if limit_cinnabar_tex != null:
+				# Pass 8: crisp cinnabar-gold yaku chip at 0.18 scale (replaces 0.08 pink-tinted card frame).
+				configure_guofeng_button_slice(limit_seal_bg, true, 36, 0.18, limit_cinnabar_tex, false)
+				apply_claim_lacquer_edge_filter(limit_seal_bg)
+				var limit_edges := limit_seal_bg.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
+				if limit_edges != null:
+					limit_edges.patch_margin_top = 16
+					limit_edges.patch_margin_bottom = 16
+					limit_edges.self_modulate = Color.WHITE
+			elif limit_frame_key == "guofeng_card_frame_gpt":
+				configure_guofeng_button_slice(limit_seal_bg, true, 104, 0.165)
 				limit_seal_bg.self_modulate = Color(0.95, 0.76, 0.70, 0.92)
 			else:
 				limit_seal_bg.self_modulate = Color(0.82, 0.30, 0.20, 0.26)
@@ -24671,9 +24767,10 @@ func make_action_button(text: String, color: Color, callback: Callable, claim_ch
 				apply_claim_lacquer_edge_filter(action_face)
 				var lacquer_edges := action_face.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
 				if role == "chi" and lacquer_key == "claim_btn_celadon_lacquer_gpt":
-					# Pass 7.1 (B6): deepen unfocused celadon into antique sage-jade so focused emerald 吃 clearly leads.
+					# Pass 8: deepen unfocused celadon into muted pine-celadon (luma ~0.27) so focused
+					# luminous emerald-gold 吃2-4 (luma ~0.40) unmistakably leads the luminance hierarchy.
 					if lacquer_edges != null:
-						lacquer_edges.self_modulate = Color(0.56, 0.67, 0.61, 1.0)
+						lacquer_edges.self_modulate = Color(0.24, 0.34, 0.30, 1.0)
 				elif role == "pass" and lacquer_key == "hud_btn_ivory_rosewood_gpt":
 					if lacquer_edges != null:
 						lacquer_edges.self_modulate = Color(0.90, 0.88, 0.82, 1.0)
@@ -25821,12 +25918,14 @@ func make_setting_row(parent: Control, title: String, status: String, button: Bu
 			toggle_face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			toggle_face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			toggle_face.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-			toggle_face.modulate = Color.WHITE
+			# Pass 8: desaturate & mute OFF toggle capsule so OFF unmistakably reads inactive vs luminous emerald ON.
+			var toggle_tint: Color = Color(1.04, 1.06, 1.0, 1.0) if setting_state_str == "on" else Color(0.64, 0.67, 0.66, 0.86)
+			toggle_face.modulate = toggle_tint
 			toggle_face.self_modulate = Color.WHITE
 			# Pass 3: align toggle capsule flush-right with selector/action buttons in the same column.
 			apply_rect(toggle_face, rect_full(0.28, 0.12, 1.00, 0.88))
 			button.set_meta("guofeng_button_face_key", toggle_key)
-			button.set_meta("guofeng_button_base_modulate", Color.WHITE)
+			button.set_meta("guofeng_button_base_modulate", toggle_tint)
 			for tcol in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color", "font_disabled_color", "font_outline_color", "font_shadow_color"]:
 				button.add_theme_color_override(tcol, Color(0.0, 0.0, 0.0, 0.0))
 
@@ -26242,6 +26341,19 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 				var hover_lift: float = 3.0 if highlighted else 6.0
 				g_tw.tween_property(button, "offset_top", base_t - hover_lift, 0.11).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 				g_tw.tween_property(button, "offset_bottom", base_b - hover_lift, 0.11).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+				# Pass 8: counter-offset TileContactShadow downward & soften alpha so the shadow stays grounded on the rack.
+				var hover_shadow := button.get_node_or_null("TileContactShadow") as Control
+				if hover_shadow != null and is_instance_valid(hover_shadow):
+					if not hover_shadow.has_meta("tile_shadow_base_top"):
+						hover_shadow.set_meta("tile_shadow_base_top", hover_shadow.offset_top)
+						hover_shadow.set_meta("tile_shadow_base_bottom", hover_shadow.offset_bottom)
+						hover_shadow.set_meta("tile_shadow_base_alpha", hover_shadow.modulate.a)
+					var sh_base_t: float = float(hover_shadow.get_meta("tile_shadow_base_top"))
+					var sh_base_b: float = float(hover_shadow.get_meta("tile_shadow_base_bottom"))
+					var sh_base_a: float = float(hover_shadow.get_meta("tile_shadow_base_alpha"))
+					g_tw.tween_property(hover_shadow, "offset_top", sh_base_t + hover_lift * 0.75, 0.11).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+					g_tw.tween_property(hover_shadow, "offset_bottom", sh_base_b + hover_lift * 0.75, 0.11).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+					g_tw.tween_property(hover_shadow, "modulate:a", sh_base_a * 0.80, 0.11).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 				if frame != null and is_instance_valid(frame):
 					for aux_name: String in ["TileRecentDiscardMarker", "TileStatusRoute"]:
 						var aux_node := frame.get_node_or_null(aux_name) as Control
@@ -26269,6 +26381,11 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 				var base_b := float(button.get_meta("tile_base_offset_bottom"))
 				g_tw.tween_property(button, "offset_top", base_t, 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 				g_tw.tween_property(button, "offset_bottom", base_b, 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+				var exit_shadow := button.get_node_or_null("TileContactShadow") as Control
+				if exit_shadow != null and is_instance_valid(exit_shadow) and exit_shadow.has_meta("tile_shadow_base_top"):
+					g_tw.tween_property(exit_shadow, "offset_top", float(exit_shadow.get_meta("tile_shadow_base_top")), 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+					g_tw.tween_property(exit_shadow, "offset_bottom", float(exit_shadow.get_meta("tile_shadow_base_bottom")), 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+					g_tw.tween_property(exit_shadow, "modulate:a", float(exit_shadow.get_meta("tile_shadow_base_alpha")), 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 				if frame != null and is_instance_valid(frame):
 					for aux_name: String in ["TileRecentDiscardMarker", "TileStatusRoute"]:
 						var aux_node := frame.get_node_or_null(aux_name) as Control
@@ -26295,6 +26412,11 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 			p_tw.set_parallel(true)
 			p_tw.tween_property(button, "offset_top", base_t - press_lift, 0.05).set_ease(Tween.EASE_OUT)
 			p_tw.tween_property(button, "offset_bottom", base_b - press_lift, 0.05).set_ease(Tween.EASE_OUT)
+			var press_shadow := button.get_node_or_null("TileContactShadow") as Control
+			if press_shadow != null and is_instance_valid(press_shadow) and press_shadow.has_meta("tile_shadow_base_top"):
+				p_tw.tween_property(press_shadow, "offset_top", float(press_shadow.get_meta("tile_shadow_base_top")) + press_lift * 0.75, 0.05).set_ease(Tween.EASE_OUT)
+				p_tw.tween_property(press_shadow, "offset_bottom", float(press_shadow.get_meta("tile_shadow_base_bottom")) + press_lift * 0.75, 0.05).set_ease(Tween.EASE_OUT)
+				p_tw.tween_property(press_shadow, "modulate:a", float(press_shadow.get_meta("tile_shadow_base_alpha")) * 0.92, 0.05).set_ease(Tween.EASE_OUT)
 			if frame != null and is_instance_valid(frame):
 				for aux_name: String in ["TileRecentDiscardMarker", "TileStatusRoute"]:
 					var aux_node := frame.get_node_or_null(aux_name) as Control
@@ -26319,6 +26441,12 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 			u_tw.set_parallel(true)
 			u_tw.tween_property(button, "offset_top", base_t - restore_lift, 0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 			u_tw.tween_property(button, "offset_bottom", base_b - restore_lift, 0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			var up_shadow := button.get_node_or_null("TileContactShadow") as Control
+			if up_shadow != null and is_instance_valid(up_shadow) and up_shadow.has_meta("tile_shadow_base_top"):
+				var up_alpha_mul: float = 0.80 if restore_lift > 0.0 else 1.0
+				u_tw.tween_property(up_shadow, "offset_top", float(up_shadow.get_meta("tile_shadow_base_top")) + restore_lift * 0.75, 0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+				u_tw.tween_property(up_shadow, "offset_bottom", float(up_shadow.get_meta("tile_shadow_base_bottom")) + restore_lift * 0.75, 0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+				u_tw.tween_property(up_shadow, "modulate:a", float(up_shadow.get_meta("tile_shadow_base_alpha")) * up_alpha_mul, 0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 			if frame != null and is_instance_valid(frame):
 				for aux_name: String in ["TileRecentDiscardMarker", "TileStatusRoute"]:
 					var aux_node := frame.get_node_or_null(aux_name) as Control

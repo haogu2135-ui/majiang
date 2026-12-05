@@ -5807,6 +5807,7 @@ func ensure_update_dialog() -> void:
 	)
 	update_primary_button.name = "UpdatePrimaryButton"
 	update_primary_button.set_meta("status_hierarchy", "next_step_cta")
+	update_primary_button.set_meta("guofeng_button_tier", "primary")
 	update_primary_button.focus_mode = Control.FOCUS_ALL
 	update_primary_button.custom_minimum_size = Vector2(roundf(144.0 * modal_scale), maxf(UI_MIN_TOUCH_TARGET, roundf(44.0 * modal_scale)))
 	style_guofeng_secondary_action(update_primary_button, true)
@@ -5820,6 +5821,7 @@ func ensure_update_dialog() -> void:
 	update_secondary_button.tooltip_text = "关闭更新（Esc）"
 	update_secondary_button.set_meta("accessible_name", "关闭更新")
 	update_secondary_button.set_meta("ui_navigation_role", "page_back")
+	update_secondary_button.set_meta("guofeng_button_tier", "nav")
 	update_secondary_button.focus_mode = Control.FOCUS_ALL
 	update_secondary_button.custom_minimum_size = Vector2(roundf(144.0 * modal_scale), maxf(UI_MIN_TOUCH_TARGET, roundf(44.0 * modal_scale)))
 	# Ensure the chamfer-matched focus plate exists BEFORE apply_guofeng_button_face runs,
@@ -5835,6 +5837,8 @@ func ensure_update_dialog() -> void:
 				update_secondary_button.move_child(sec_focus, 0)
 				configure_guofeng_button_slice(sec_focus, true, 96, 0.125, sec_focus_tex, false)
 	style_guofeng_secondary_action(update_secondary_button, false)
+	if not large_text_enabled:
+		attach_guofeng_button_icon(update_secondary_button, "x", Color(0.46, 0.14, 0.11, 0.88), 14.0, false, 11.0)
 	update_secondary_button.add_theme_font_size_override("font_size", upd_btn_fs)
 	row.add_child(update_secondary_button)
 	update_primary_button.focus_neighbor_left = update_secondary_button.get_path()
@@ -10571,12 +10575,13 @@ func add_rule_section(parent: VBoxContainer, title_text: String, lines: Array, s
 	var line_font_size := accessibility_font_size(body_size)
 	var use_goal_tile_column := section_index == 0 and section_viewport.x >= 1200.0 and not large_text_enabled
 	var use_special_tile_column := section_index == 4 and section_viewport.x >= 1200.0 and not large_text_enabled
+	var use_controls_keycap_column := section_index == 5 and section_viewport.x >= 1100.0 and not large_text_enabled
 	var use_fan_card_grid := section_index == 2 and not large_text_enabled
 	var use_group_subcards := section_index in [0, 1, 3, 4, 5] and not large_text_enabled and section_viewport.x >= 1100.0
 	var content_px_w := safe_content_pixel_size().x
 	var rules_panel_w := minf(content_px_w * 0.88, 1440.0 if section_viewport.x >= 1600.0 else 1120.0) if use_jiangnan_secondary_composition(section_viewport) else content_px_w * 0.96
 	var section_inner_w := maxf(240.0, rules_panel_w * 0.884)
-	var col_width_frac := 0.601 if use_goal_tile_column else (0.501 if use_special_tile_column else 0.952)
+	var col_width_frac := 0.581 if use_goal_tile_column else (0.501 if use_special_tile_column else (0.491 if use_controls_keycap_column else 0.952))
 	var text_width := maxf(160.0, section_inner_w * col_width_frac - 8.0)
 	if use_fan_card_grid:
 		text_width = maxf(160.0, (section_inner_w * 0.952 - 14.0) * 0.5 - 32.0)
@@ -10591,9 +10596,9 @@ func add_rule_section(parent: VBoxContainer, title_text: String, lines: Array, s
 	elif section_index == 3 and use_group_subcards:
 		group_titles = {0: "面子与将牌说明"}
 	elif section_index == 4:
-		group_titles = {0: "特殊和牌结构", 2: "花色与字牌大牌"}
+		group_titles = {0: "特殊胡牌结构", 2: "花色与字牌大牌"}
 	elif section_index == 5:
-		group_titles = {0: "出牌与响应快捷键", 2: "续局与规则档案"}
+		group_titles = {0: "出牌与响应快捷键", 2: "续局与玩法切换"}
 	var subcard_extra_h := float(group_titles.size()) * (30.0 if wide_typography else 26.0) if use_group_subcards else 0.0
 	var required_text_height := (30.0 if wide_typography else 28.0) + float(group_titles.size()) * (26.0 + line_gap) + subcard_extra_h
 	var rule_font := ui_cjk_font()
@@ -10633,11 +10638,13 @@ func add_rule_section(parent: VBoxContainer, title_text: String, lines: Array, s
 	required_text_height += 48.0 if wide_typography else 42.0
 	if use_special_tile_column:
 		required_text_height = maxf(required_text_height, 448.0 if wide_typography else 342.0)
+	if use_controls_keycap_column:
+		required_text_height = maxf(required_text_height, 368.0 if wide_typography else 306.0)
 	section.custom_minimum_size.y = maxf(136.0, required_text_height)
 	var vbox = VBoxContainer.new()
 	vbox.anchor_left = 0.024
 	vbox.anchor_top = 0.0 if use_group_subcards else 0.045
-	vbox.anchor_right = 0.625 if use_goal_tile_column else (0.525 if use_special_tile_column else 0.976)
+	vbox.anchor_right = 0.605 if use_goal_tile_column else (0.525 if use_special_tile_column else (0.515 if use_controls_keycap_column else 0.976))
 	vbox.anchor_bottom = 1.0 if use_group_subcards else 0.965
 	if use_group_subcards:
 		vbox.offset_top = 10.0
@@ -10665,7 +10672,7 @@ func add_rule_section(parent: VBoxContainer, title_text: String, lines: Array, s
 		fan_grid.add_theme_constant_override("h_separation", 14 if wide_typography else 10)
 		fan_grid.add_theme_constant_override("v_separation", 10 if wide_typography else 8)
 		vbox.add_child(fan_grid)
-		var fan_tags := ["基础和牌", "花牌与杠", "情境加番", "经典大牌", "牌型加番", "吊车与三元", "风牌与四喜"]
+		var fan_tags := ["基础胡牌", "花牌与杠", "情境加番", "经典大牌", "牌型加番", "吊车与三元", "风牌与四喜"]
 		var fan_card_key := "guofeng_card_frame_gpt" if optional_gpt_illustration_texture("guofeng_card_frame_gpt") != null else "button_face_jiangnan_gpt"
 		for line_index in range(lines.size()):
 			var line = lines[line_index]
@@ -10775,14 +10782,14 @@ func add_rule_section(parent: VBoxContainer, title_text: String, lines: Array, s
 				g_rule.name = "RuleSectionSubCardRule_%d_%d" % [section_index, g_idx]
 				g_rule.texture = subcard_gold_tex
 				g_rule.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-				g_rule.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+				g_rule.stretch_mode = TextureRect.STRETCH_SCALE
 				g_rule.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 				g_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 				g_rule.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-				g_rule.custom_minimum_size = Vector2(0.0, 9.0)
+				g_rule.custom_minimum_size = Vector2(0.0, 8.0)
 				g_rule.modulate = Color(1.0, 0.96, 0.84, 0.78)
 				sub_box.add_child(g_rule)
-				computed_inner_h += float(sub_box_sep) + 9.0
+				computed_inner_h += float(sub_box_sep) + 8.0
 			for line_index in range(start_i, end_i):
 				var line = lines[line_index]
 				var line_label = make_label(sub_box, str(line), body_size, Color(0.11, 0.23, 0.18), false)
@@ -10832,6 +10839,9 @@ func add_rule_section(parent: VBoxContainer, title_text: String, lines: Array, s
 
 	if use_special_tile_column:
 		add_rules_special_hands_showcase(section)
+
+	if use_controls_keycap_column:
+		add_rules_controls_keycap_showcase(section)
 
 	if section_index == 3:
 		add_rules_tile_examples(vbox)
@@ -10909,7 +10919,7 @@ func add_rules_special_hands_showcase(section: Control) -> void:
 			var tile := make_tile_view(str(group_tiles[t_idx]), tile_sz, false, Callable(), false)
 			tile.name = "RuleSpecialHandTile_%s_%d" % [str(group["key"]), t_idx]
 			row.add_child(tile)
-	var summary := make_label(showcase_box, "示意展示核心牌组结构；实际需满足 14 张成和", 13 if wide_rules else 11, Color.WHITE, false)
+	var summary := make_label(showcase_box, "示意展示核心牌组结构；实际需满足14张成胡", 13 if wide_rules else 11, Color.WHITE, false)
 	summary.name = "RuleSpecialHandSummary"
 	summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	summary.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -10917,14 +10927,164 @@ func add_rules_special_hands_showcase(section: Control) -> void:
 	style_guofeng_label(summary)
 
 
+func add_rules_controls_keycap_showcase(section: Control) -> void:
+	# Pass 8: Structured Guofeng keycap pill showcase for Ch. 6 (游戏操作) using authored bitmap pills.
+	var wide_rules: bool = effective_viewport_size().x >= 1600.0
+	var deck := make_layout_host(rect_full(0.535, 0.0, 0.978, 0.0))
+	deck.name = "RuleControlsKeycapDeck"
+	deck.offset_top = 48.0 if wide_rules else 44.0
+	deck.offset_bottom = (352.0 if wide_rules else 296.0)
+	section.add_child(deck)
+	var deck_key: String = "guofeng_card_frame_gpt" if optional_gpt_illustration_texture("guofeng_card_frame_gpt") != null else "button_face_jiangnan_gpt"
+	var deck_frame: TextureRect = add_optional_gpt_illustration_texture(deck, deck_key, rect_full(0.0, 0.0, 1.0, 1.0), 1.0, false)
+	if deck_frame != null:
+		deck_frame.name = "RuleControlsKeycapFrame"
+		if not high_contrast_enabled and apply_guofeng_silk_card_plate(deck_frame, 0.34, Color(1.0, 0.99, 0.96, 1.0)):
+			pass
+		else:
+			deck_frame.self_modulate = Color(0.99, 0.97, 0.92) if not high_contrast_enabled else guofeng_high_contrast_card_tint()
+			configure_guofeng_button_slice(deck_frame, true, 104 if deck_key == "guofeng_card_frame_gpt" else 96, 0.20 if deck_key == "guofeng_card_frame_gpt" else 0.125)
+	if not high_contrast_enabled:
+		attach_guofeng_elevation_shadow(deck, "RuleControlsKeycapShadow", Vector4(8.0, 4.0, 10.0, 12.0), 0.24, null, false, false)
+	var pad := MarginContainer.new()
+	pad.name = "RuleControlsKeycapPad"
+	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pad.set_anchors_preset(Control.PRESET_FULL_RECT)
+	pad.add_theme_constant_override("margin_left", 16)
+	pad.add_theme_constant_override("margin_right", 16)
+	pad.add_theme_constant_override("margin_top", 12)
+	pad.add_theme_constant_override("margin_bottom", 12)
+	deck.add_child(pad)
+	var deck_box := VBoxContainer.new()
+	deck_box.name = "RuleControlsKeycapBox"
+	configure_passive_container(deck_box)
+	deck_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	deck_box.add_theme_constant_override("separation", 10 if wide_rules else 7)
+	pad.add_child(deck_box)
+	var heading: Label = make_label(deck_box, "快捷操作一览", 17 if wide_rules else 15, Color(0.54, 0.13, 0.10), true)
+	heading.name = "RuleControlsKeycapTitle"
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	heading.add_theme_font_override("font", ui_heading_font())
+	style_guofeng_label(heading)
+	heading.add_theme_color_override("font_color", Color(0.54, 0.13, 0.10))
+	heading.set_meta("preserve_semantic_color", true)
+	if not high_contrast_enabled and guofeng_overall_section_rule_gold_texture() != null:
+		var k_rule := TextureRect.new()
+		k_rule.name = "RuleControlsKeycapDivider"
+		k_rule.texture = guofeng_overall_section_rule_gold_texture()
+		k_rule.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		k_rule.stretch_mode = TextureRect.STRETCH_SCALE
+		k_rule.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		k_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		k_rule.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		k_rule.custom_minimum_size = Vector2(0.0, 8.0)
+		k_rule.modulate = Color(1.0, 0.96, 0.84, 0.80)
+		deck_box.add_child(k_rule)
+	var keycap_tex: Texture2D = load_pass8_optional_art("ui_keycap_pill_ivory_gold_gpt", "res://assets/illustrations/ui_keycap_pill_ivory_gold_gpt.png") if not high_contrast_enabled else null
+	if keycap_tex == null:
+		keycap_tex = optional_gpt_illustration_texture("hud_btn_ivory_rosewood_gpt")
+	if keycap_tex == null:
+		keycap_tex = optional_gpt_illustration_texture("button_face_jiangnan_gpt")
+	var keycap_groups: Array = [
+		{
+			"key": "discard",
+			"title": "出牌",
+			"items": [
+				{"cap": "1-0 / QWER", "desc": "选牌", "w": 92.0 if wide_rules else 76.0},
+				{"cap": "← / →", "desc": "切换", "w": 62.0 if wide_rules else 52.0},
+				{"cap": "回车/空格", "desc": "出牌", "w": 84.0 if wide_rules else 70.0},
+			],
+		},
+		{
+			"key": "claim",
+			"title": "响应",
+			"items": [
+				{"cap": "H", "desc": "胡", "w": 30.0 if wide_rules else 26.0},
+				{"cap": "G", "desc": "杠", "w": 30.0 if wide_rules else 26.0},
+				{"cap": "P", "desc": "碰", "w": 30.0 if wide_rules else 26.0},
+				{"cap": "C", "desc": "吃", "w": 30.0 if wide_rules else 26.0},
+				{"cap": "X", "desc": "过", "w": 30.0 if wide_rules else 26.0},
+			],
+		},
+		{
+			"key": "system",
+			"title": "系统",
+			"items": [
+				{"cap": "Esc", "desc": "关闭 / 返回", "w": 46.0 if wide_rules else 40.0},
+				{"cap": "Tab", "desc": "焦点切换", "w": 46.0 if wide_rules else 40.0},
+			],
+		},
+	]
+	var pill_h: float = 30.0 if wide_rules else 26.0
+	var cap_fs: int = 13 if wide_rules else 11
+	var desc_fs: int = 14 if wide_rules else 12
+	for grp_val in keycap_groups:
+		var grp: Dictionary = grp_val as Dictionary
+		var grp_box := VBoxContainer.new()
+		grp_box.name = "RuleControlsKeycapGroup_%s" % str(grp.get("key", ""))
+		configure_passive_container(grp_box)
+		grp_box.add_theme_constant_override("separation", 5 if wide_rules else 3)
+		deck_box.add_child(grp_box)
+		var grp_lbl: Label = make_label(grp_box, str(grp.get("title", "")), 14 if wide_rules else 12, Color(0.10, 0.24, 0.17), true)
+		grp_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		style_guofeng_label(grp_lbl)
+		grp_lbl.add_theme_color_override("font_color", Color(0.08, 0.28, 0.18))
+		grp_lbl.set_meta("preserve_semantic_color", true)
+		var row := HBoxContainer.new()
+		row.name = "RuleControlsKeycapRow_%s" % str(grp.get("key", ""))
+		configure_passive_container(row)
+		row.add_theme_constant_override("separation", 8 if wide_rules else 6)
+		grp_box.add_child(row)
+		var items: Array = grp.get("items", []) as Array
+		for item_idx in range(items.size()):
+			var item: Dictionary = items[item_idx] as Dictionary
+			var pair := HBoxContainer.new()
+			pair.name = "RuleControlsKeycapItem_%s_%d" % [str(grp.get("key", "")), item_idx]
+			configure_passive_container(pair)
+			pair.add_theme_constant_override("separation", 4)
+			row.add_child(pair)
+			var pill_host := Control.new()
+			pill_host.name = "RuleControlsKeycapPill_%s_%d" % [str(grp.get("key", "")), item_idx]
+			pill_host.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			pill_host.custom_minimum_size = Vector2(float(item.get("w", 40.0)), pill_h)
+			pair.add_child(pill_host)
+			if keycap_tex != null:
+				var pill_img := TextureRect.new()
+				pill_img.name = "RuleControlsKeycapSurface_%s_%d" % [str(grp.get("key", "")), item_idx]
+				pill_img.texture = keycap_tex
+				pill_img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				pill_img.stretch_mode = TextureRect.STRETCH_SCALE
+				pill_img.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				apply_rect(pill_img, rect_full(0.0, 0.0, 1.0, 1.0))
+				pill_host.add_child(pill_img)
+				configure_guofeng_button_slice(pill_img, true, 24, 0.22, keycap_tex, false)
+				var p_edges: NinePatchRect = pill_img.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
+				if p_edges != null:
+					p_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+					p_edges.self_modulate = Color(1.0, 0.99, 0.95, 0.98)
+			var cap_lbl: Label = make_label(pill_host, str(item.get("cap", "")), cap_fs, Color(0.11, 0.23, 0.18), true)
+			apply_rect(cap_lbl, rect_full(0.04, 0.0, 0.96, 1.0))
+			cap_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			cap_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			style_guofeng_label(cap_lbl)
+			cap_lbl.add_theme_color_override("font_color", Color(0.10, 0.22, 0.16))
+			cap_lbl.set_meta("preserve_semantic_color", true)
+			var desc_lbl: Label = make_label(pair, str(item.get("desc", "")), desc_fs, Color(0.16, 0.26, 0.20), false)
+			desc_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			desc_lbl.custom_minimum_size = Vector2(0.0, pill_h)
+			style_guofeng_label(desc_lbl)
+			desc_lbl.add_theme_color_override("font_color", Color(0.16, 0.26, 0.20))
+			desc_lbl.set_meta("preserve_semantic_color", true)
+
+
 func add_rules_goal_hand_showcase(section: Control) -> void:
 	# Pure 2D assets/tiles diagram of a standard 4-meld + 1-pair winning hand.
 	# Uses distinct node names from Chapter 4's RulePatternExampleGroup_* smoke contract.
 	var wide_rules := effective_viewport_size().x >= 1600.0
-	var tile_sz := Vector2(44, 60) if wide_rules else Vector2(32, 44)
-	var card := make_layout_host(rect_full(0.648, 0.0, 0.978, 0.0))
+	var tile_sz := Vector2(48, 66) if wide_rules else Vector2(36, 50)
+	var card := make_layout_host(rect_full(0.624, 0.0, 0.978, 0.0))
 	card.offset_top = 12.0
-	card.offset_bottom = 508.0 if wide_rules else 390.0
+	card.offset_bottom = 532.0 if wide_rules else 418.0
 	card.name = "RuleGoalHandShowcase"
 	section.add_child(card)
 	var card_key := "guofeng_card_frame_gpt" if optional_gpt_illustration_texture("guofeng_card_frame_gpt") != null else "button_face_jiangnan_gpt"
@@ -10939,8 +11099,8 @@ func add_rules_goal_hand_showcase(section: Control) -> void:
 	apply_rect(showcase_box, rect_full(0.05, 0.0, 0.95, 1.0))
 	showcase_box.offset_top = 16.0
 	showcase_box.offset_bottom = -14.0
-	showcase_box.add_theme_constant_override("separation", 12 if wide_rules else 9)
-	showcase_box.alignment = BoxContainer.ALIGNMENT_BEGIN
+	showcase_box.add_theme_constant_override("separation", 14 if wide_rules else 11)
+	showcase_box.alignment = BoxContainer.ALIGNMENT_CENTER
 	card.add_child(showcase_box)
 	var heading := make_label(showcase_box, "胡牌牌型示意 · 四面子一将", 18 if wide_rules else 15, Color.WHITE, true)
 	heading.name = "RuleGoalHandShowcaseTitle"
@@ -10958,11 +11118,12 @@ func add_rules_goal_hand_showcase(section: Control) -> void:
 		row.name = "RuleGoalHandGroup_" + str(group["key"])
 		configure_passive_container(row)
 		row.alignment = BoxContainer.ALIGNMENT_CENTER
-		row.add_theme_constant_override("separation", 8 if wide_rules else 6)
+		row.add_theme_constant_override("separation", 10 if wide_rules else 7)
 		showcase_box.add_child(row)
 		var cap := make_label(row, str(group["caption"]), 16 if wide_rules else 14, Color.WHITE, true)
 		cap.custom_minimum_size = Vector2(56 if wide_rules else 46, tile_sz.y)
 		cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		cap.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		style_guofeng_label(cap)
 		for t_idx in range((group["tiles"] as Array).size()):
 			var tile := make_tile_view(str((group["tiles"] as Array)[t_idx]), tile_sz, false, Callable(), false)
@@ -10974,7 +11135,7 @@ func add_rules_goal_hand_showcase(section: Control) -> void:
 			pad_slot.custom_minimum_size = tile_sz
 			pad_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			row.add_child(pad_slot)
-	var summary := make_label(showcase_box, "4 组面子（顺子/刻子）+ 1 对将牌 = 14 张和牌", 14 if wide_rules else 12, Color.WHITE, false)
+	var summary := make_label(showcase_box, "4组面子（顺子/刻子）+ 1对将牌 = 14张胡牌", 14 if wide_rules else 12, Color.WHITE, false)
 	summary.name = "RuleGoalHandSummary"
 	summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	style_guofeng_label(summary)
@@ -11032,11 +11193,11 @@ func add_rules_tile_examples(parent: VBoxContainer) -> void:
 			ex_rule.name = "RulePatternExampleHeadingRule"
 			ex_rule.texture = guofeng_overall_section_rule_gold_texture()
 			ex_rule.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			ex_rule.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			ex_rule.stretch_mode = TextureRect.STRETCH_SCALE
 			ex_rule.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 			ex_rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			ex_rule.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			ex_rule.custom_minimum_size = Vector2(0.0, 9.0)
+			ex_rule.custom_minimum_size = Vector2(0.0, 8.0)
 			ex_rule.modulate = Color(1.0, 0.96, 0.84, 0.80)
 			card_box.add_child(ex_rule)
 		example_host = card_box
@@ -11044,7 +11205,7 @@ func add_rules_tile_examples(parent: VBoxContainer) -> void:
 		{"key": "sequence", "title": "顺子", "tiles": ["1W", "2W", "3W"], "cue": "同花色连续三张 · 上家弃牌可吃"},
 		{"key": "triplet", "title": "刻子", "tiles": ["1B", "1B", "1B"], "cue": "三张完全相同 · 任一家弃牌可碰"},
 		{"key": "quad", "title": "杠子", "tiles": ["5T", "5T", "5T", "5T"], "cue": "四张相同开杠 · 补牌且额外加1番"},
-		{"key": "pair", "title": "将牌", "tiles": ["E", "E"], "cue": "任意两张相同 · 成和必备一对"},
+		{"key": "pair", "title": "将牌", "tiles": ["E", "E"], "cue": "任意两张相同 · 成胡必备一对"},
 	]:
 		var line := HBoxContainer.new()
 		line.name = "RulePatternExampleGroup_" + example.key
@@ -11079,6 +11240,8 @@ func add_rules_tile_examples(parent: VBoxContainer) -> void:
 
 func stat_row_short_label(label_text: String) -> String:
 	match label_text:
+		"胜场":
+			return "胜局"
 		"累计净分":
 			return "净分"
 		"总手牌数":
@@ -11088,9 +11251,9 @@ func stat_row_short_label(label_text: String) -> String:
 	return label_text
 
 
-func add_stat_row(parent: VBoxContainer, label_text: String, value_text: String, row_height: float = 52.0) -> void:
-	# r215: GPT chrome conversion
-	var row = Control.new()
+func add_stat_row(parent: Control, label_text: String, value_text: String, row_height: float = 52.0) -> void:
+	# Pass 8: Flat editorial xuan-paper ledger row (no button-like raised shadow).
+	var row := Control.new()
 	row.name = "StatsRow_%s" % label_text
 	row.custom_minimum_size = Vector2(0, row_height)
 	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -11100,18 +11263,26 @@ func add_stat_row(parent: VBoxContainer, label_text: String, value_text: String,
 	row.set_meta("metric_label_contract", "short_title_visible_full_title_in_detail")
 	mark_ui_optimization(row, "F-606")
 	parent.add_child(row)
-	attach_guofeng_elevation_shadow(row, "StatsRowShadow_%s" % label_text, Vector4(8.0, 4.0, 10.0, 11.0), 0.24, null, false, true)
-	var plate_key := "guofeng_card_frame_gpt" if optional_gpt_illustration_texture("guofeng_card_frame_gpt") != null else "button_face_jiangnan_gpt"
-	var stats_row_plate := add_optional_gpt_illustration_texture(row, plate_key, rect_full(0.0, 0.0, 1.0, 1.0), 1.0, false)
+	var ledger_tex: Texture2D = load_pass8_optional_art("stats_ledger_row_plaque_gpt", "res://assets/illustrations/stats_ledger_row_plaque_gpt.png") if not high_contrast_enabled else null
+	var plate_key: String = "guofeng_card_frame_gpt" if optional_gpt_illustration_texture("guofeng_card_frame_gpt") != null else "button_face_jiangnan_gpt"
+	var stats_row_plate: TextureRect = add_optional_gpt_illustration_texture(row, plate_key, rect_full(0.0, 0.0, 1.0, 1.0), 1.0, false)
 	if stats_row_plate != null:
 		stats_row_plate.name = "StatsRowGptPlate"
-		stats_row_plate.self_modulate = Color(0.99, 0.97, 0.92)
-		configure_guofeng_button_slice(stats_row_plate, true, 104 if plate_key == "guofeng_card_frame_gpt" else 96, 0.22 if plate_key == "guofeng_card_frame_gpt" else 0.125)
-	var compact_row := row_height < 48.0
-	var wide_row := row_height >= 68.0 or effective_viewport_size().x >= 1600.0
-	var label_font_size := 22 if wide_row else (16 if compact_row else 18)
-	var value_font_size := (21 if value_text.length() > 8 else 25) if wide_row else (17 if value_text.length() > 8 else (19 if compact_row else 21))
-	var label = make_label(row, stat_row_short_label(label_text), label_font_size, Color(0.96, 0.92, 0.80), true)  # r392
+		if ledger_tex != null:
+			stats_row_plate.self_modulate = Color.WHITE
+			configure_guofeng_button_slice(stats_row_plate, true, 32, 0.25, ledger_tex, false)
+			var ledger_edges: NinePatchRect = stats_row_plate.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
+			if ledger_edges != null:
+				ledger_edges.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+				ledger_edges.self_modulate = Color(1.0, 0.995, 0.97, 0.96)
+		else:
+			stats_row_plate.self_modulate = Color(0.99, 0.97, 0.92)
+			configure_guofeng_button_slice(stats_row_plate, true, 104 if plate_key == "guofeng_card_frame_gpt" else 96, 0.22 if plate_key == "guofeng_card_frame_gpt" else 0.125)
+	var compact_row: bool = row_height < 48.0
+	var wide_row: bool = row_height >= 68.0 or effective_viewport_size().x >= 1600.0
+	var label_font_size: int = 20 if wide_row else (16 if compact_row else 18)
+	var value_font_size: int = (21 if value_text.length() > 8 else 25) if wide_row else (17 if value_text.length() > 8 else (19 if compact_row else 21))
+	var label: Label = make_label(row, stat_row_short_label(label_text), label_font_size, Color(0.96, 0.92, 0.80), true)  # r392
 	style_guofeng_label(label)
 	label.name = "StatsRowLabel_%s" % label_text
 	apply_rect(label, rect_full(0.040, 0.120, 0.215 if wide_row else 0.245, 0.880))
@@ -11125,16 +11296,16 @@ func add_stat_row(parent: VBoxContainer, label_text: String, value_text: String,
 	mark_ui_optimization(label, "F-474")
 	mark_ui_optimization(label, "F-086")
 
-	var numeric_value := stat_row_numeric_value(value_text)
-	var metric_fraction := clampf(stat_row_metric_fraction(label_text, value_text), 0.0, 1.0)
+	var numeric_value: float = stat_row_numeric_value(value_text)
+	var metric_fraction: float = clampf(stat_row_metric_fraction(label_text, value_text), 0.0, 1.0)
 	if is_zero_approx(numeric_value):
 		metric_fraction = 0.0
 	elif numeric_value < 0.0:
 		metric_fraction = clampf(absf(numeric_value) / 30000.0, 0.08, 1.0)
-	var stat_rail_tex := guofeng_meter_rail_texture()
-	var stat_fill_tex := guofeng_meter_fill_jade_texture()
-	var stat_rail_key := "overall_meter_bronze_rail_gpt" if optional_gpt_illustration_texture("overall_meter_bronze_rail_gpt") != null else ("ui_meter_guofeng_rail_gpt" if stat_rail_tex != null else "battle_ink_plaque_20261112")
-	var meter_rail := add_optional_gpt_illustration_texture(row, stat_rail_key, rect_full(0.295, 0.5, 0.675, 0.5), 1.0, false)
+	var stat_rail_tex: Texture2D = guofeng_meter_rail_texture()
+	var stat_fill_tex: Texture2D = guofeng_meter_fill_jade_texture()
+	var stat_rail_key: String = "overall_meter_bronze_rail_gpt" if optional_gpt_illustration_texture("overall_meter_bronze_rail_gpt") != null else ("ui_meter_guofeng_rail_gpt" if stat_rail_tex != null else "battle_ink_plaque_20261112")
+	var meter_rail: TextureRect = add_optional_gpt_illustration_texture(row, stat_rail_key, rect_full(0.295, 0.5, 0.675, 0.5), 1.0, false)
 	if meter_rail != null:
 		meter_rail.name = "StatsRowMetricRail_%s" % label_text
 		meter_rail.clip_contents = true
@@ -11143,17 +11314,17 @@ func add_stat_row(parent: VBoxContainer, label_text: String, value_text: String,
 		meter_rail.offset_bottom = 7.0
 		var meter_fill: TextureRect = null
 		if metric_fraction > 0.001:
-			var fill_key := "overall_meter_jade_fill_gpt" if optional_gpt_illustration_texture("overall_meter_jade_fill_gpt") != null else ("ui_meter_guofeng_fill_jade_gpt" if stat_fill_tex != null else ("menu_card_readable_gpt" if optional_gpt_illustration_texture("menu_card_readable_gpt") != null else "quiet_gold_accent"))
-			var fill_right := clampf(metric_fraction, 0.04, 0.992)
+			var fill_key: String = "overall_meter_jade_fill_gpt" if optional_gpt_illustration_texture("overall_meter_jade_fill_gpt") != null else ("ui_meter_guofeng_fill_jade_gpt" if stat_fill_tex != null else ("menu_card_readable_gpt" if optional_gpt_illustration_texture("menu_card_readable_gpt") != null else "quiet_gold_accent"))
+			var fill_right: float = clampf(metric_fraction, 0.04, 0.992)
 			meter_fill = add_optional_gpt_illustration_texture(meter_rail, fill_key, rect_full(0.008, 0.14, fill_right, 0.86), 1.0, false)
 			if meter_fill != null:
 				meter_fill.name = "StatsRowMetricFill_%s" % label_text
 		if stat_rail_tex != null and not high_contrast_enabled:
-			var fill_tint := Color(1.0, 0.58, 0.52, 1.0) if numeric_value < 0.0 else (Color(1.0, 0.92, 0.58, 1.0) if label_text == "单局最佳" else Color.WHITE)
+			var fill_tint: Color = Color(1.0, 0.58, 0.52, 1.0) if numeric_value < 0.0 else (Color(1.0, 0.92, 0.58, 1.0) if label_text == "单局最佳" else Color.WHITE)
 			_skin_guofeng_meter_bar(meter_rail, meter_fill, stat_rail_tex, stat_fill_tex, fill_tint)
 		else:
 			configure_guofeng_button_slice(meter_rail, true, 32, 0.125)
-			var meter_rail_edges := meter_rail.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
+			var meter_rail_edges: NinePatchRect = meter_rail.get_node_or_null("AuthoredBitmapEdges") as NinePatchRect
 			if meter_rail_edges != null:
 				meter_rail_edges.self_modulate = Color(1.0, 1.0, 1.0, 0.30)
 			else:
@@ -11167,17 +11338,28 @@ func add_stat_row(parent: VBoxContainer, label_text: String, value_text: String,
 					meter_fill.self_modulate = Color(0.14, 0.48, 0.34, 1.0)
 	# The signed value already communicates direction. Keep the semantic detail in
 	# the accessible description instead of spending scarce value-column width.
-	var display_value_text := value_text.replace("万 分", "万分").replace("亿 分", "亿分")
-	var value = make_label(row, display_value_text, value_font_size, Color(1.00, 0.94, 0.68), true)
+	var display_value_text: String = value_text.replace("万 分", "万分").replace("亿 分", "亿分")
+	var value: Label = make_label(row, display_value_text, value_font_size, Color(1.00, 0.94, 0.68), true)
 	style_guofeng_label(value)
-	if numeric_value < 0.0:
+	# Pass 8 semantic numeral ink (all relative_luma <= 0.24 for readable_paper_ink contract).
+	if not high_contrast_enabled:
+		if numeric_value < 0.0:
+			value.set_meta("preserve_semantic_color", true)
+			value.add_theme_color_override("font_color", Color(0.50, 0.10, 0.08))
+		elif label_text == "单局最佳" and numeric_value > 0.0:
+			value.set_meta("preserve_semantic_color", true)
+			value.add_theme_color_override("font_color", Color(0.42, 0.20, 0.04))
+		elif (label_text == "累计净分" and numeric_value > 0.0) or (label_text == "胜率" and numeric_value >= 50.0):
+			value.set_meta("preserve_semantic_color", true)
+			value.add_theme_color_override("font_color", Color(0.05, 0.28, 0.18))
+	elif numeric_value < 0.0:
 		value.add_theme_color_override("font_color", Color(0.54, 0.13, 0.10))
 	value.name = "StatsRowValueLabel_%s" % label_text
 	apply_rect(value, rect_full(0.735 if wide_row else 0.695, 0.120, 0.955, 0.880))
 	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	value.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	value.set_meta("stats_column", "value")
-	var value_detail := "负向 · 损失：%s" % value_text if numeric_value < 0.0 else ("零值：%s" % value_text if is_zero_approx(numeric_value) else value_text)
+	var value_detail: String = "负向 · 损失：%s" % value_text if numeric_value < 0.0 else ("零值：%s" % value_text if is_zero_approx(numeric_value) else value_text)
 	value.tooltip_text = value_detail
 	configure_clipped_label(value)
 	set_ui_full_text(value, value_detail, label_text + "数值")

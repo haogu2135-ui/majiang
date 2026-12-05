@@ -465,6 +465,10 @@ const GPT_ILLUSTRATION_ASSET_PATHS := {
 	"focus_ring_gold_hd_gpt": "res://assets/illustrations/focus_ring_gold_hd_gpt.png",
 	"fx_blossom_petal_rgba_gpt": "res://assets/illustrations/fx_blossom_petal_rgba_gpt.png",
 	"fx_kong_gold_burst_rgba_gpt": "res://assets/illustrations/fx_kong_gold_burst_rgba_gpt.png",
+	# Pass 8 Commercial AAA Polish — Track A RGBA assets
+	"ui_keycap_pill_ivory_gold_gpt": "res://assets/illustrations/ui_keycap_pill_ivory_gold_gpt.png",
+	"stats_ledger_row_plaque_gpt": "res://assets/illustrations/stats_ledger_row_plaque_gpt.png",
+	"battle_tenpai_badge_gpt": "res://assets/illustrations/battle_tenpai_badge_gpt.png",
 }
 # v1.0.159: 默认BGM改为《胡笳十八拍》，支持多个BGM切换
 const BGM_TRACKS := [
@@ -3741,6 +3745,30 @@ func _guofeng_chamfer_slice_params(texture: Texture2D, target_corner_px: float =
 	return {"margin": margin, "scale": scale}
 
 
+func _guofeng_button_tier_shadow_alpha(tier: String, ink_face: bool, is_danger: bool, hovered: bool, disabled: bool) -> float:
+	if disabled:
+		return 0.04 if tier in ["tab", "nav"] else 0.08
+	match tier:
+		"primary":
+			return 0.50 if hovered else 0.42
+		"tab":
+			if ink_face:
+				return 0.34 if hovered else 0.26
+			return 0.16 if hovered else 0.08
+		"nav":
+			return 0.22 if hovered else 0.14
+	if ink_face or is_danger:
+		return 0.44 if hovered else 0.36
+	return 0.32 if hovered else 0.24
+
+
+func style_guofeng_primary_action(button: Button, ink_face: bool = true) -> void:
+	if button == null or not is_instance_valid(button):
+		return
+	button.set_meta("guofeng_button_tier", "primary")
+	apply_guofeng_button_face(button, ink_face)
+
+
 func sync_guofeng_button_face_state(button: Button) -> void:
 	if button == null or not is_instance_valid(button):
 		return
@@ -3755,25 +3783,29 @@ func sync_guofeng_button_face_state(button: Button) -> void:
 		return
 	var base_modulate: Color = button.get_meta("guofeng_button_base_modulate", Color.WHITE)
 	var ink_face: bool = str(button.get_meta("guofeng_button_face_key", "")) == "menu_ink_primary" or bool(button.get_meta("guofeng_chamfer_focus_ink", false))
+	var tier: String = str(button.get_meta("guofeng_button_tier", ""))
+	var is_danger: bool = bool(button.get_meta("ui_danger_action", false))
 	var drop_shadow := button.get_node_or_null("GuofengButtonDropShadow") as CanvasItem
 	if button.disabled:
 		if high_contrast_enabled:
 			face.modulate = Color(
-				base_modulate.r * (0.88 if ink_face else 0.95),
-				base_modulate.g * (0.90 if ink_face else 0.93),
-				base_modulate.b * (0.88 if ink_face else 0.87),
-				0.92
+				base_modulate.r * (0.90 if ink_face else 0.96),
+				base_modulate.g * (0.92 if ink_face else 0.94),
+				base_modulate.b * (0.90 if ink_face else 0.90),
+				0.96
 			)
 		elif ink_face:
-			face.modulate = Color(base_modulate.r * 0.86, base_modulate.g * 0.88, base_modulate.b * 0.84, 0.72)
+			# Pass 8: cool desaturated slate-jade disabled face (unmistakably distinct from enabled jade).
+			face.modulate = Color(base_modulate.r * 0.74, base_modulate.g * 0.78, base_modulate.b * 0.76, 0.84)
 		else:
-			face.modulate = Color(base_modulate.r * 0.84, base_modulate.g * 0.82, base_modulate.b * 0.76, 0.68)
+			# Pass 8: opaque-muted ivory disabled face so dark backdrops never bleed through text contrast.
+			face.modulate = Color(base_modulate.r * 0.88, base_modulate.g * 0.86, base_modulate.b * 0.81, 0.88)
 		if drop_shadow != null and not high_contrast_enabled:
-			drop_shadow.modulate.a = 0.06
+			drop_shadow.modulate.a = _guofeng_button_tier_shadow_alpha(tier, ink_face, is_danger, false, true)
 	else:
 		face.modulate = base_modulate
 		if drop_shadow != null and not high_contrast_enabled:
-			drop_shadow.modulate.a = 0.36 if ink_face else 0.24
+			drop_shadow.modulate.a = _guofeng_button_tier_shadow_alpha(tier, ink_face, is_danger, false, false)
 	if button.has_meta("guofeng_chamfer_focus_enabled") and bool(button.get_meta("guofeng_chamfer_focus_enabled")):
 		sync_guofeng_button_focus_visual(button, button.has_focus())
 
@@ -3781,8 +3813,13 @@ func sync_guofeng_button_face_state(button: Button) -> void:
 func sync_guofeng_button_hover_visual(button: Button, hovered: bool) -> void:
 	if button == null or not is_instance_valid(button):
 		return
+	var is_top_hud: bool = button.has_meta("layout_role") and str(button.get_meta("layout_role")) == "top_hud_action"
 	if button.disabled or not hovered:
 		sync_guofeng_button_face_state(button)
+		if is_top_hud:
+			var hud_char := button.find_child("TopHudButtonCharLabel", true, false) as Label
+			if hud_char != null and not button.has_focus():
+				style_guofeng_label(hud_char, false)
 		return
 	var face := button.get_node_or_null("GptButtonFacePlate") as TextureRect
 	if face == null:
@@ -3794,16 +3831,30 @@ func sync_guofeng_button_hover_visual(button: Button, hovered: bool) -> void:
 		return
 	var base_modulate: Color = button.get_meta("guofeng_button_base_modulate", Color.WHITE)
 	var ink_face: bool = str(button.get_meta("guofeng_button_face_key", "")) == "menu_ink_primary" or bool(button.get_meta("guofeng_chamfer_focus_ink", false))
-	var lift := Color(1.07, 1.06, 1.02, 1.0) if ink_face else Color(1.04, 1.03, 0.99, 1.0)
+	var tier: String = str(button.get_meta("guofeng_button_tier", ""))
+	var is_danger: bool = bool(button.get_meta("ui_danger_action", false))
+	var lift: Color
+	if tier == "primary":
+		lift = Color(1.09, 1.07, 1.01, 1.0)
+	elif tier == "tab" and not ink_face:
+		lift = Color(1.03, 1.02, 0.99, 1.0)
+	elif tier == "nav":
+		lift = Color(1.04, 1.03, 0.98, 1.0)
+	else:
+		lift = Color(1.07, 1.06, 1.02, 1.0) if ink_face else Color(1.04, 1.03, 0.99, 1.0)
 	face.modulate = Color(
 		clampf(base_modulate.r * lift.r, 0.0, 1.20),
 		clampf(base_modulate.g * lift.g, 0.0, 1.20),
 		clampf(base_modulate.b * lift.b, 0.0, 1.18),
 		base_modulate.a
 	)
+	if is_top_hud and not button.has_focus():
+		var hud_char := button.find_child("TopHudButtonCharLabel", true, false) as Label
+		if hud_char != null:
+			hud_char.add_theme_color_override("font_color", Color(0.05, 0.16, 0.11, 1.0) if not high_contrast_enabled else Color(0.01, 0.05, 0.03, 1.0))
 	var drop_shadow := button.get_node_or_null("GuofengButtonDropShadow") as CanvasItem
 	if drop_shadow != null and not high_contrast_enabled:
-		drop_shadow.modulate.a = 0.44 if ink_face else 0.32
+		drop_shadow.modulate.a = _guofeng_button_tier_shadow_alpha(tier, ink_face, is_danger, true, false)
 
 
 func mark_guofeng_danger_button(button: Button, filled_cinnabar: bool = false) -> void:
@@ -3928,8 +3979,9 @@ func sync_guofeng_button_focus_visual(button: Button, focused: bool) -> bool:
 				focus_plate.modulate = Color(1.25, 1.04, 0.28, 1.0) if is_dark_face else Color(1.18, 0.66, 0.06, 1.0)
 				pad = 4.0
 			else:
-				focus_plate.modulate = Color(0.98, 0.80, 0.28, 1.0) if is_dark_face else Color(0.90, 0.60, 0.14, 1.0)
-				pad = 2.5
+				# Pass 8: tighter 1.5px chamfer inset with warm imperial-gold glow (avoids bezel jump).
+				focus_plate.modulate = Color(1.06, 0.86, 0.34, 1.0) if is_dark_face else Color(0.96, 0.68, 0.18, 1.0)
+				pad = 1.5
 		elif high_contrast_enabled:
 			# Chamfer-matched high-contrast idle border (eliminates 90-deg corner spikes).
 			if button.disabled:
@@ -3971,8 +4023,8 @@ func apply_guofeng_button_face(button: Button, ink_face: bool = false) -> void:
 	var danger_paper_color := Color(0.52, 0.09, 0.07) if high_contrast_enabled else Color(0.60, 0.14, 0.11)
 	var text_color := danger_ivory_color if filled_danger_visual else (danger_paper_color if is_danger_action else (ink_text_color if ink_face else paper_ink_color))
 	var hover_text_color := Color(1.0, 0.99, 0.92) if filled_danger_visual else (Color(0.42, 0.06, 0.05) if is_danger_action else (Color(1.0, 0.99, 0.90) if ink_face else Color(0.05, 0.16, 0.11)))
-	var disabled_ink_color := Color(0.86, 0.85, 0.76) if high_contrast_enabled else Color(0.80, 0.79, 0.69)
-	var disabled_paper_color := Color(0.16, 0.22, 0.18) if high_contrast_enabled else Color(0.42, 0.43, 0.39)
+	var disabled_ink_color := Color(0.86, 0.85, 0.76) if high_contrast_enabled else Color(0.70, 0.72, 0.66)
+	var disabled_paper_color := Color(0.14, 0.20, 0.16) if high_contrast_enabled else Color(0.34, 0.38, 0.35)
 	var disabled_text_color := disabled_ink_color if (ink_face or filled_danger_visual) else (Color(0.50, 0.26, 0.23) if is_danger_action else disabled_paper_color)
 	var base_face_modulate := Color.WHITE
 	if is_danger_action and danger_cinnabar_tex == null:
@@ -4022,7 +4074,8 @@ func apply_guofeng_button_face(button: Button, ink_face: bool = false) -> void:
 		if not is_lobby_connect:
 			face.self_modulate = Color.WHITE
 		if button != null and not is_menu_quick and button.get_node_or_null("GuofengButtonDropShadow") == null:
-			var btn_shadow_alpha := 0.20 if button.disabled else (0.36 if (ink_face or filled_danger_visual) else 0.24)
+			var btn_tier: String = str(button.get_meta("guofeng_button_tier", ""))
+			var btn_shadow_alpha: float = _guofeng_button_tier_shadow_alpha(btn_tier, ink_face, filled_danger_visual, false, button.disabled)
 			attach_guofeng_elevation_shadow(button, "GuofengButtonDropShadow", Vector4(10.0, 5.0, 11.0, 13.0), btn_shadow_alpha, null, false, true)
 	button.set_meta("guofeng_button_base_modulate", base_face_modulate)
 	button.set_meta("guofeng_button_font_color", text_color)
@@ -4067,6 +4120,7 @@ func apply_guofeng_button_face(button: Button, ink_face: bool = false) -> void:
 	button.add_theme_constant_override("outline_size", 0)
 	button.add_theme_constant_override("shadow_offset_x", 0)
 	button.add_theme_constant_override("shadow_offset_y", 0)
+	button.add_theme_constant_override("h_separation", 6)
 	button.set_meta("guofeng_chamfer_focus_enabled", use_chamfer_focus_halo)
 	button.set_meta("guofeng_chamfer_focus_ink", ink_face or filled_danger_visual)
 	if focus_plate != null:
@@ -4513,7 +4567,13 @@ func play_touch_button_down_by_id(button_id: int) -> void:
 	button.set_meta("touch_press_tween", tw)
 	tw.set_parallel(true)
 	tw.tween_property(button, "scale", Vector2(0.96, 0.96), 0.08).from(Vector2(1.0, 1.0)).set_ease(Tween.EASE_OUT)
-	tw.tween_property(button, "modulate", Color(0.92, 0.92, 0.92, 1.0), 0.08).from(Color(1, 1, 1, 1))
+	# Pass 8: modulate GptButtonFacePlate instead of whole button.modulate so label text stays crisp.
+	var press_face := button.get_node_or_null("GptButtonFacePlate") as TextureRect
+	if press_face != null:
+		var press_base: Color = press_face.modulate
+		tw.tween_property(press_face, "modulate", Color(press_base.r * 0.92, press_base.g * 0.91, press_base.b * 0.88, press_base.a), 0.08)
+	else:
+		tw.tween_property(button, "modulate", Color(0.92, 0.92, 0.92, 1.0), 0.08).from(Color(1, 1, 1, 1))
 	var flash = make_fullrect_overlay(Color(GOLD_GLOW.r, GOLD_GLOW.g, GOLD_GLOW.b, 0.22), "ui_soft_flash")
 	flash.name = "TouchButtonGptFlash"
 	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -4524,6 +4584,12 @@ func play_touch_button_down_by_id(button_id: int) -> void:
 	fl_tw.set_parallel(true)
 	fl_tw.tween_property(flash, "modulate:a", 0.0, 0.16).from(0.22)
 	fl_tw.tween_callback(Callable(self, "queue_free_node_by_id").bind(flash.get_instance_id())).set_delay(0.18)
+
+func sync_guofeng_button_hover_by_id(button_id: int) -> void:
+	var button := node_from_instance_id(button_id) as Button
+	if button != null and is_instance_valid(button):
+		sync_guofeng_button_hover_visual(button, button.is_hovered())
+
 
 func play_touch_button_up_by_id(button_id: int) -> void:
 	var button = node_from_instance_id(button_id) as Button
@@ -4538,12 +4604,17 @@ func play_touch_button_up_by_id(button_id: int) -> void:
 	if not ui_motion_enabled():
 		button.scale = Vector2.ONE
 		button.modulate = Color.WHITE
+		sync_guofeng_button_hover_visual(button, button.is_hovered())
 		return
 	var tw := button.create_tween()
 	button.set_meta("touch_press_tween", tw)
 	tw.set_parallel(true)
 	tw.tween_property(button, "scale", Vector2(1.0, 1.0), 0.12).from(Vector2(0.96, 0.96)).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
-	tw.tween_property(button, "modulate", Color(1, 1, 1, 1), 0.12).from(Color(0.92, 0.92, 0.92, 1.0))
+	var release_face := button.get_node_or_null("GptButtonFacePlate") as TextureRect
+	if release_face != null:
+		tw.tween_callback(Callable(self, "sync_guofeng_button_hover_by_id").bind(button_id)).set_delay(0.02)
+	else:
+		tw.tween_property(button, "modulate", Color(1, 1, 1, 1), 0.12).from(Color(0.92, 0.92, 0.92, 1.0))
 
 func connect_immediate_button_action(button: Button, callback: Callable) -> void:
 	if button == null or not callback.is_valid():
@@ -5863,6 +5934,19 @@ func guofeng_overall_page_header_scroll_texture() -> Texture2D:
 
 func guofeng_overall_toast_scroll_plaque_texture() -> Texture2D:
 	return optional_gpt_illustration_texture("overall_toast_scroll_plaque_gpt")
+
+
+# Pass 8 Commercial AAA Polish — Track A RGBA texture accessors.
+func guofeng_keycap_pill_ivory_gold_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("ui_keycap_pill_ivory_gold_gpt")
+
+
+func guofeng_stats_ledger_row_plaque_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("stats_ledger_row_plaque_gpt")
+
+
+func guofeng_battle_tenpai_badge_texture() -> Texture2D:
+	return optional_gpt_illustration_texture("battle_tenpai_badge_gpt")
 
 
 func guofeng_overall_menu_footer_rosewood_texture() -> Texture2D:
@@ -8154,6 +8238,10 @@ func load_assets() -> void:
 	var mic_ink_icon := optional_gpt_illustration_texture("icon_mic_ink_gpt")
 	if mic_ink_icon != null:
 		optional_gpt_illustration_textures["voice_gpt_channel"] = mic_ink_icon
+	else:
+		var lucide_voice_tex := lucide_icon_texture("volume-2")
+		if lucide_voice_tex != null:
+			optional_gpt_illustration_textures["voice_gpt_channel"] = lucide_voice_tex
 
 	# 着色器材质加载
 	if not bool(get_meta("assets_visuals_loaded", false)):

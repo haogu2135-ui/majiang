@@ -91,11 +91,11 @@ func online_recovery_status_text() -> String:
 	var viewport_size := effective_viewport_size()
 	var compact := viewport_size.x <= 960.0 or viewport_size.y <= 560.0
 	if online_recovery_connecting():
-		return "断线·连接中" if compact else "断线 · 连接中 · 第%d次" % maxi(online_reconnect_attempts, 1)
+		return "断线 · 连接中" if compact else "断线 · 连接中 · 第%d次" % maxi(online_reconnect_attempts, 1)
 	var remaining := maxi(0, int(ceil(float(online_next_reconnect_msec - Time.get_ticks_msec()) / 1000.0)))
 	if remaining > 0:
-		return "断线·%d秒后重连" % remaining if compact else "断线 · %d秒后可重连" % remaining
-	return "断线·重连" if compact else "断线 · 可立即重连"
+		return "断线 · %d秒后重连" % remaining if compact else "断线 · %d秒后可重连" % remaining
+	return "断线 · 重连" if compact else "断线 · 可立即重连"
 
 func online_recovery_phase_text() -> String:
 	if online_recovery_connecting():
@@ -135,7 +135,7 @@ func online_recovery_view_model(now_msec: int = -1) -> Dictionary:
 	var compact := viewport_size.x <= 960.0 or viewport_size.y <= 560.0
 	var phase_text := "正在连接 · 第%d次" % attempt if reconnecting else ("等待重试 · %d秒后可重连" % remaining_seconds if cooldown else "可立即重连")
 	var button_text := "连接中 · 第%d次" % attempt if reconnecting else ("%d秒后可重连" % remaining_seconds if cooldown else "立即重连 · 第%d次" % attempt)
-	var status_text := ("断线·连接中" if compact else "断线 · 连接中 · 第%d次" % attempt) if reconnecting else (("断线·%d秒后重连" % remaining_seconds if compact else "断线 · %d秒后可重连" % remaining_seconds) if cooldown else ("断线·重连" if compact else "断线 · 可立即重连"))
+	var status_text := ("断线 · 连接中" if compact else "断线 · 连接中 · 第%d次" % attempt) if reconnecting else (("断线 · %d秒后重连" % remaining_seconds if compact else "断线 · %d秒后可重连" % remaining_seconds) if cooldown else ("断线 · 重连" if compact else "断线 · 可立即重连"))
 	var reason := online_recovery_reason_text()
 	var detail := "%s；牌局暂时只读；第%d次恢复，%s；使用重连恢复当前牌局，或返回大厅" % [reason, attempt, ("约%d秒后可重试" % remaining_seconds if cooldown else "现在可以重试")]
 	return {
