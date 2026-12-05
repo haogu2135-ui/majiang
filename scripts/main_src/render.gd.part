@@ -15173,7 +15173,7 @@ func draw_hand(parent: Control) -> void:
 		# Pass 7.2 (B2): suppress guide/keyboard/suggested lifts whenever a danger confirmation target is active
 		# so strictly the single flagged tile lifts cleanly in hand_meld_danger.
 		var highlighted: bool = (should_highlight or guide_highlight or (keyboard_selected and pending_index < 0)) and not disconnected_hand_state
-		var report: Dictionary = pending_danger_discard_report if i == pending_index else (hand_reports.get(i, {}) if i == suggested_index else {})
+		var report: Dictionary = pending_danger_discard_report if i == pending_index else (hand_reports.get(i, {}) if (pending_index < 0 and i == suggested_index) else {})
 		var risk = hand_tile_report_risk_text(report) if assist_enabled and clickable else ""
 		var is_drawn_tile_marker := i == stable_drawn_index
 		var is_drawn_tile := should_animate_drawn_tile and stable_drawn_index >= 0 and i == stable_drawn_index

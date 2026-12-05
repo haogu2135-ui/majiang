@@ -28483,7 +28483,7 @@ func draw_hand(parent: Control) -> void:
 		# Pass 7.2 (B2): suppress guide/keyboard/suggested lifts whenever a danger confirmation target is active
 		# so strictly the single flagged tile lifts cleanly in hand_meld_danger.
 		var highlighted: bool = (should_highlight or guide_highlight or (keyboard_selected and pending_index < 0)) and not disconnected_hand_state
-		var report: Dictionary = pending_danger_discard_report if i == pending_index else (hand_reports.get(i, {}) if i == suggested_index else {})
+		var report: Dictionary = pending_danger_discard_report if i == pending_index else (hand_reports.get(i, {}) if (pending_index < 0 and i == suggested_index) else {})
 		var risk = hand_tile_report_risk_text(report) if assist_enabled and clickable else ""
 		var is_drawn_tile_marker := i == stable_drawn_index
 		var is_drawn_tile := should_animate_drawn_tile and stable_drawn_index >= 0 and i == stable_drawn_index
@@ -42517,7 +42517,7 @@ func polish_settings_overlay_walnut_frame() -> void:
 				var status_avail_w: float = maxf(160.0, settings_panel.size.x * (1.0 - rule_status.anchor_left) + rule_status.offset_right - 4.0) if settings_panel.size.x > 10.0 else 0.0
 				if status_avail_w > 100.0:
 					fit_label_font_size(rule_status, status_avail_w, rule_status.get_theme_font_size("font_size"), 11)
-			band_bottom_px = clampf(rule_status.offset_bottom + 15.0, 56.0, nav.offset_top - 2.0)
+			band_bottom_px = maxf(56.0, nav.offset_top - 2.0)
 		header_band.anchor_bottom = 0.0
 		header_band.offset_bottom = band_bottom_px
 		if overview_art != null and overview_art.offset_top < band_bottom_px + 2.0:
@@ -42539,20 +42539,24 @@ func polish_settings_overlay_walnut_frame() -> void:
 			var mid_off: float = (rule_hdr_btn.offset_right + close_hdr_btn.offset_left) * 0.5
 			var hdr_vdiv := TextureRect.new()
 			hdr_vdiv.name = "SettingsHeaderGroupDivider"
-			hdr_vdiv.texture = hdr_vdiv_tex
+			var vdiv_sz: Vector2 = hdr_vdiv_tex.get_size()
+			var shaft_atlas := AtlasTexture.new()
+			shaft_atlas.atlas = hdr_vdiv_tex
+			shaft_atlas.region = Rect2(maxf(0.0, floorf(vdiv_sz.x * 0.5) - 1.0), 14.0, minf(2.0, vdiv_sz.x), maxf(16.0, vdiv_sz.y - 28.0))
+			hdr_vdiv.texture = shaft_atlas
 			hdr_vdiv.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			hdr_vdiv.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			hdr_vdiv.stretch_mode = TextureRect.STRETCH_SCALE
 			hdr_vdiv.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 			hdr_vdiv.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			hdr_vdiv.modulate = Color(0.42, 0.30, 0.14, 0.82)
+			hdr_vdiv.modulate = Color(0.55, 0.42, 0.22, 0.96)
 			hdr_vdiv.anchor_left = 1.0
 			hdr_vdiv.anchor_right = 1.0
 			hdr_vdiv.anchor_top = 0.0
 			hdr_vdiv.anchor_bottom = 0.0
-			hdr_vdiv.offset_left = mid_off - 6.0
-			hdr_vdiv.offset_right = mid_off + 6.0
-			hdr_vdiv.offset_top = close_hdr_btn.offset_top + 6.0
-			hdr_vdiv.offset_bottom = close_hdr_btn.offset_bottom - 6.0
+			hdr_vdiv.offset_left = mid_off - 1.5
+			hdr_vdiv.offset_right = mid_off + 1.5
+			hdr_vdiv.offset_top = close_hdr_btn.offset_top + 7.0
+			hdr_vdiv.offset_bottom = close_hdr_btn.offset_bottom - 7.0
 			settings_panel.add_child(hdr_vdiv)
 	if close_hdr_btn != null:
 		close_hdr_btn.set_meta("guofeng_button_tier", "nav")
@@ -46651,7 +46655,7 @@ func _show_rules_screen_impl() -> void:
 			var ch_title := sec_node.find_child("RuleSectionTitle_%d" % ch_idx, true, false) as Control
 			var ch_vbox := ch_title.get_parent() as VBoxContainer if ch_title != null else null
 			if ch_vbox != null and ch_vbox.get_node_or_null("RuleChapterHeadingRule_%d" % ch_idx) == null:
-				var ch_rule_h: float = 16.0 if (ch_idx == 5 and not wide_rules) else (20.0 if wide_rules else 18.0)
+				var ch_rule_h: float = 14.0 if (ch_idx == 5 and not wide_rules) else (20.0 if wide_rules else 18.0)
 				var ch_rule := TextureRect.new()
 				ch_rule.name = "RuleChapterHeadingRule_%d" % ch_idx
 				ch_rule.texture = rules_gold_tex
@@ -47015,12 +47019,12 @@ func normalize_rules_section_heights(content_scroll: ScrollContainer) -> void:
 		var keycap_deck: Control = section.find_child("RuleControlsKeycapDeck", true, false) as Control
 		var keycap_box: VBoxContainer = section.find_child("RuleControlsKeycapBox", true, false) as VBoxContainer
 		if keycap_deck != null and keycap_box != null:
-			var deck_top: float = 60.0 if rules_vp.x >= 1600.0 else 50.0
-			var deck_min_h: float = maxf(ceilf(keycap_box.get_combined_minimum_size().y) + 28.0, 260.0 if rules_vp.x >= 1600.0 else 228.0)
-			var left_sync_h: float = maxf(deck_min_h, section.custom_minimum_size.y - deck_top - 14.0)
+			var deck_top: float = 60.0 if rules_vp.x >= 1600.0 else 46.0
+			var deck_min_h: float = maxf(ceilf(keycap_box.get_combined_minimum_size().y) + 24.0, 260.0 if rules_vp.x >= 1600.0 else 224.0)
+			var left_sync_h: float = maxf(deck_min_h, section.custom_minimum_size.y - deck_top - 12.0)
 			keycap_deck.offset_top = deck_top
-			keycap_deck.offset_bottom = deck_top + minf(left_sync_h, deck_min_h + 40.0)
-			section_min_height = maxf(section_min_height, keycap_deck.offset_bottom + 14.0)
+			keycap_deck.offset_bottom = deck_top + minf(left_sync_h, deck_min_h + 36.0)
+			section_min_height = maxf(section_min_height, keycap_deck.offset_bottom + 12.0)
 		if section.custom_minimum_size.y < section_min_height:
 			section.custom_minimum_size.y = section_min_height
 		section.set_meta("section_height_policy", "content_measured_min_136px")
@@ -47199,25 +47203,45 @@ func sync_rules_guide_state(content_scroll: ScrollContainer, guide: Control, for
 			label.add_theme_color_override("font_color", Color(1.0, 0.99, 0.92) if active else (Color(0.06, 0.26, 0.17) if is_read else Color(0.14, 0.22, 0.18)))
 		var state_label := step_ref.get("state", null) as Label
 		var read_icon := step.find_child("RulesGuideStepIcon_%d" % i, true, false) as TextureRect
+		var state_text := "%02d 当前" % (i + 1) if active else ("%02d 已读" % (i + 1) if is_read else "%02d 待读" % (i + 1))
+		if state_label != null:
+			state_label.text = state_text
+			set_ui_full_text(state_label, state_text, "规则导航状态：" + state_text)
+			state_label.set_meta("rules_step_state", state_text)
+			style_guofeng_label(state_label, active)
+			state_label.modulate = Color.WHITE
+			state_label.set_meta("preserve_semantic_color", true)
+			var state_color: Color = Color(1.0, 0.96, 0.78) if active else (Color(0.05, 0.28, 0.18) if is_read else Color(0.22, 0.24, 0.20))
+			state_label.add_theme_color_override("font_color", state_color)
+			mark_ui_optimization(state_label, "F-226")
 		if is_read and not high_contrast_enabled and state_label != null:
 			if read_icon == null:
-				read_icon = add_lucide_icon(step, "check", rect_full(0.06, 0.0, 0.19, 0.0), Color(0.06, 0.34, 0.20, 0.96))
+				read_icon = add_lucide_icon(step, "check", rect_full(0.5, 0.0, 0.5, 0.0), Color(0.06, 0.34, 0.20, 0.96))
 				if read_icon != null:
 					read_icon.name = "RulesGuideStepIcon_%d" % i
 					read_icon.z_index = 2
+			var st_font: Font = state_label.get_theme_font("font")
+			var st_fs: int = state_label.get_theme_font_size("font_size")
+			var st_w: float = ceilf(st_font.get_string_size(state_text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, st_fs).x) if st_font != null else 48.0
+			var icon_w: float = clampf(state_label.offset_bottom - state_label.offset_top - 2.0, 10.0, 14.0)
+			var icon_gap: float = 3.0
+			var pair_w: float = icon_w + icon_gap + st_w
+			var start_x: float = -floorf(pair_w * 0.5)
 			if read_icon != null:
 				read_icon.visible = true
-				read_icon.anchor_left = 0.14
-				read_icon.anchor_right = 0.25
+				read_icon.anchor_left = 0.5
+				read_icon.anchor_right = 0.5
 				read_icon.anchor_top = 0.0
 				read_icon.anchor_bottom = 0.0
-				read_icon.offset_left = 0.0
-				read_icon.offset_right = 0.0
+				read_icon.offset_left = start_x
+				read_icon.offset_right = start_x + icon_w
 				read_icon.offset_top = state_label.offset_top + 1.0
 				read_icon.offset_bottom = state_label.offset_bottom - 1.0
 				read_icon.modulate = Color.WHITE
-			state_label.anchor_left = 0.27
-			state_label.anchor_right = 0.94
+			state_label.anchor_left = 0.5
+			state_label.anchor_right = 0.5
+			state_label.offset_left = start_x + icon_w + icon_gap
+			state_label.offset_right = start_x + pair_w + 4.0
 			state_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		else:
 			if read_icon != null:
@@ -47229,18 +47253,9 @@ func sync_rules_guide_state(content_scroll: ScrollContainer, guide: Control, for
 			if state_label != null:
 				state_label.anchor_left = 0.03
 				state_label.anchor_right = 0.97
+				state_label.offset_left = 0.0
+				state_label.offset_right = 0.0
 				state_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		if state_label != null:
-			var state_text := "%02d 当前" % (i + 1) if active else ("%02d 已读" % (i + 1) if is_read else "%02d 待读" % (i + 1))
-			state_label.text = state_text
-			set_ui_full_text(state_label, state_text, "规则导航状态：" + state_text)
-			state_label.set_meta("rules_step_state", state_text)
-			style_guofeng_label(state_label, active)
-			state_label.modulate = Color.WHITE
-			state_label.set_meta("preserve_semantic_color", true)
-			var state_color: Color = Color(1.0, 0.96, 0.78) if active else (Color(0.05, 0.28, 0.18) if is_read else Color(0.22, 0.24, 0.20))
-			state_label.add_theme_color_override("font_color", state_color)
-			mark_ui_optimization(state_label, "F-226")
 		var focus_marker := step.find_child("RulesGuideStepFocusMarker_%d" % i, true, false) as Label
 		if focus_marker != null:
 			style_guofeng_label(focus_marker, active)
@@ -68448,7 +68463,7 @@ func add_rule_section(parent: VBoxContainer, title_text: String, lines: Array, s
 	var content_px_w := safe_content_pixel_size().x
 	var rules_panel_w := minf(content_px_w * 0.88, 1440.0 if section_viewport.x >= 1600.0 else 1120.0) if use_jiangnan_secondary_composition(section_viewport) else content_px_w * 0.96
 	var section_inner_w := maxf(240.0, rules_panel_w * 0.884)
-	var col_width_frac := 0.581 if use_goal_tile_column else (0.501 if use_special_tile_column else (0.506 if use_controls_keycap_column else 0.952))
+	var col_width_frac := 0.581 if use_goal_tile_column else (0.501 if use_special_tile_column else (0.538 if use_controls_keycap_column else 0.952))
 	var text_width := maxf(160.0, section_inner_w * col_width_frac - 8.0)
 	if use_fan_card_grid:
 		text_width = maxf(160.0, (section_inner_w * 0.952 - 14.0) * 0.5 - 32.0)
@@ -68506,12 +68521,12 @@ func add_rule_section(parent: VBoxContainer, title_text: String, lines: Array, s
 	if use_special_tile_column:
 		required_text_height = maxf(required_text_height, 448.0 if wide_typography else 342.0)
 	if use_controls_keycap_column:
-		required_text_height = maxf(required_text_height, 368.0 if wide_typography else 310.0)
+		required_text_height = maxf(required_text_height, 368.0 if wide_typography else 296.0)
 	section.custom_minimum_size.y = maxf(136.0, required_text_height)
 	var vbox = VBoxContainer.new()
 	vbox.anchor_left = 0.024
 	vbox.anchor_top = 0.0 if use_group_subcards else 0.045
-	vbox.anchor_right = 0.605 if use_goal_tile_column else (0.525 if use_special_tile_column else (0.530 if use_controls_keycap_column else 0.976))
+	vbox.anchor_right = 0.605 if use_goal_tile_column else (0.525 if use_special_tile_column else (0.562 if use_controls_keycap_column else 0.976))
 	vbox.anchor_bottom = 1.0 if use_group_subcards else 0.965
 	if use_group_subcards:
 		vbox.offset_top = 6.0 if use_controls_keycap_column else 10.0
@@ -68645,7 +68660,7 @@ func add_rule_section(parent: VBoxContainer, title_text: String, lines: Array, s
 			group_title.add_theme_color_override("font_color", Color(0.54, 0.13, 0.10))
 			var computed_inner_h := 26.0
 			if subcard_gold_tex != null:
-				var g_rule_h: float = 16.0 if (use_controls_keycap_column and not wide_typography) else (20.0 if wide_typography else 18.0)
+				var g_rule_h: float = 14.0 if (use_controls_keycap_column and not wide_typography) else (20.0 if wide_typography else 18.0)
 				var g_rule := TextureRect.new()
 				g_rule.name = "RuleSectionSubCardRule_%d_%d" % [section_index, g_idx]
 				g_rule.texture = subcard_gold_tex
@@ -68798,10 +68813,10 @@ func add_rules_special_hands_showcase(section: Control) -> void:
 func add_rules_controls_keycap_showcase(section: Control) -> void:
 	# Pass 8: Structured Guofeng keycap pill showcase for Ch. 6 (游戏操作) using authored bitmap pills.
 	var wide_rules: bool = effective_viewport_size().x >= 1600.0
-	var deck := make_layout_host(rect_full(0.548, 0.0, 0.978, 0.0))
+	var deck := make_layout_host(rect_full(0.576, 0.0, 0.978, 0.0))
 	deck.name = "RuleControlsKeycapDeck"
-	deck.offset_top = 56.0 if wide_rules else 48.0
-	deck.offset_bottom = (376.0 if wide_rules else 318.0)
+	deck.offset_top = 56.0 if wide_rules else 44.0
+	deck.offset_bottom = (376.0 if wide_rules else 306.0)
 	section.add_child(deck)
 	var deck_key: String = "guofeng_card_frame_gpt" if optional_gpt_illustration_texture("guofeng_card_frame_gpt") != null else "button_face_jiangnan_gpt"
 	var deck_frame: TextureRect = add_optional_gpt_illustration_texture(deck, deck_key, rect_full(0.0, 0.0, 1.0, 1.0), 1.0, false)
@@ -68818,8 +68833,8 @@ func add_rules_controls_keycap_showcase(section: Control) -> void:
 	pad.name = "RuleControlsKeycapPad"
 	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pad.set_anchors_preset(Control.PRESET_FULL_RECT)
-	pad.add_theme_constant_override("margin_left", 16 if wide_rules else 14)
-	pad.add_theme_constant_override("margin_right", 16 if wide_rules else 14)
+	pad.add_theme_constant_override("margin_left", 16 if wide_rules else 12)
+	pad.add_theme_constant_override("margin_right", 16 if wide_rules else 12)
 	pad.add_theme_constant_override("margin_top", 12 if wide_rules else 10)
 	pad.add_theme_constant_override("margin_bottom", 12 if wide_rules else 10)
 	deck.add_child(pad)
@@ -68858,9 +68873,9 @@ func add_rules_controls_keycap_showcase(section: Control) -> void:
 			"key": "discard",
 			"title": "出牌",
 			"items": [
-				{"cap": "1-0 / QWER", "desc": "选牌", "w": 112.0 if wide_rules else 94.0},
-				{"cap": "← / →", "desc": "切换", "w": 66.0 if wide_rules else 54.0},
-				{"cap": "回车/空格", "desc": "出牌", "w": 92.0 if wide_rules else 74.0},
+				{"cap": "1-0 / QWER", "desc": "选牌", "w": 112.0 if wide_rules else 90.0},
+				{"cap": "← / →", "desc": "切换", "w": 66.0 if wide_rules else 50.0},
+				{"cap": "回车/空格", "desc": "出牌", "w": 92.0 if wide_rules else 70.0},
 			],
 		},
 		{
@@ -68903,7 +68918,7 @@ func add_rules_controls_keycap_showcase(section: Control) -> void:
 		var row := HBoxContainer.new()
 		row.name = "RuleControlsKeycapRow_%s" % str(grp.get("key", ""))
 		configure_passive_container(row)
-		row.add_theme_constant_override("separation", 10 if wide_rules else 8)
+		row.add_theme_constant_override("separation", 10 if wide_rules else 7)
 		grp_box.add_child(row)
 		var items: Array = grp.get("items", []) as Array
 		for item_idx in range(items.size()):
@@ -68911,7 +68926,7 @@ func add_rules_controls_keycap_showcase(section: Control) -> void:
 			var pair := HBoxContainer.new()
 			pair.name = "RuleControlsKeycapItem_%s_%d" % [str(grp.get("key", "")), item_idx]
 			configure_passive_container(pair)
-			pair.add_theme_constant_override("separation", 5 if wide_rules else 4)
+			pair.add_theme_constant_override("separation", 5 if wide_rules else 3)
 			row.add_child(pair)
 			var item_w: float = float(item.get("w", 40.0))
 			var pill_host := Control.new()
