@@ -255,7 +255,7 @@ func connect_online() -> void:
 	sent_hello = false
 	online_resume_join_sent = false
 	var err = tcp.connect_to_host(host, DEFAULT_PORT)
-	set_status("正在连接 %s ..." % online_connection_endpoint_text())
+	set_status("正在连接 %s…" % online_connection_endpoint_text())
 	refresh_online_lobby_state()
 	if err != OK:
 		tcp.disconnect_from_host()

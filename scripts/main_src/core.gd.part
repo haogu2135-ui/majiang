@@ -5464,7 +5464,7 @@ func setup_update_downloader() -> void:
 
 func start_update_download() -> void:
 	if update_state == "checking":
-		update_message = "正在检查更新 manifest..."
+		update_message = "正在检查更新 manifest…"
 		ensure_update_dialog()
 		refresh_update_dialog()
 		return
@@ -5484,7 +5484,7 @@ func start_update_download() -> void:
 	next_update_progress_msec = 0
 	update_state = "checking"
 	update_request_mode = "manifest"
-	update_message = "正在检查更新 manifest..."
+	update_message = "正在检查更新 manifest…"
 	update_request.download_file = ""
 	ensure_update_dialog()
 	refresh_update_dialog()
@@ -5513,7 +5513,7 @@ func begin_update_download(url: String, version: String, notes: String = "") -> 
 	next_update_progress_msec = 0
 	update_state = "downloading"
 	update_request_mode = "download"
-	update_message = "正在下载 v%s 升级包..." % update_remote_version
+	update_message = "正在下载 v%s 升级包…" % update_remote_version
 	update_request.download_file = update_file_path
 	ensure_update_dialog()
 	refresh_update_dialog()
@@ -5724,15 +5724,17 @@ func ensure_update_dialog() -> void:
 	title.set_meta("version_semantics", "当前版本与远端版本分列；远端版本不得替代当前版本")
 	apply_rect(title, rect_full(0.07, 0.036, 0.93, 0.126))
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	draw_update_dialog_stage_map(panel)
+	var stage_map: Control = draw_update_dialog_stage_map(panel)
+	if stage_map != null:
+		apply_rect(stage_map, rect_full(0.08, 0.404 if large_text_enabled else 0.376, 0.92, 0.512 if large_text_enabled else 0.488))
 	var status_fs := 21 if update_vp.x >= 1600.0 else 18
 	update_status_label = make_label(panel, "", status_fs, Color(0.10, 0.22, 0.16), false)
 	update_status_label.name = "UpdateStatusLabel"
 	update_status_label.set_meta("status_hierarchy", "primary_fixed_line")
 	update_status_label.set_meta("error_is_self_describing", true)
-	# Reserve a second compact line for network/error states. Keep top-aligned in
-	# large-text mode so wrapped lines always clear the progress rail below.
-	apply_rect(update_status_label, rect_full(0.07, 0.160, 0.93, 0.302))
+	# Reserve a second compact line for network/error states while reclaiming
+	# dead void above the progress rail so release notes fit >=5 unclipped lines.
+	apply_rect(update_status_label, rect_full(0.07, 0.158, 0.93, 0.284 if large_text_enabled else 0.248))
 	update_status_label.vertical_alignment = VERTICAL_ALIGNMENT_TOP if large_text_enabled else VERTICAL_ALIGNMENT_CENTER
 	update_status_label.tooltip_text = update_message
 	configure_wrapped_label(update_status_label, paper_width * 0.86, 0.0, 4.0)
@@ -5746,8 +5748,8 @@ func ensure_update_dialog() -> void:
 	update_progress.add_theme_stylebox_override("background", StyleBoxEmpty.new())
 	update_progress.add_theme_stylebox_override("fill", StyleBoxEmpty.new())
 	panel.add_child(update_progress)
-	var progress_track_rect := rect_full(0.072, 0.326 if large_text_enabled else 0.322, 0.928, 0.362 if large_text_enabled else 0.360)
-	var progress_fill_rect := rect_full(0.08, 0.328, 0.92, 0.354)
+	var progress_track_rect := rect_full(0.072, 0.298 if large_text_enabled else 0.264, 0.928, 0.334 if large_text_enabled else 0.300)
+	var progress_fill_rect := rect_full(0.08, 0.302 if large_text_enabled else 0.268, 0.92, 0.328 if large_text_enabled else 0.296)
 	apply_rect(update_progress, progress_track_rect)
 	var meter_rail_tex := guofeng_meter_rail_texture()
 	var meter_fill_tex := guofeng_meter_fill_jade_texture()
@@ -5771,10 +5773,27 @@ func ensure_update_dialog() -> void:
 	update_progress_label.name = "UpdateProgressLabel"
 	update_progress_label.set_meta("status_hierarchy", "progress_percent_line")
 	update_progress_label.clip_contents = true
-	apply_rect(update_progress_label, rect_full(0.08, 0.372, 0.92, 0.432))
+	apply_rect(update_progress_label, rect_full(0.08, 0.340 if large_text_enabled else 0.308, 0.92, 0.394 if large_text_enabled else 0.364))
 	if compact_update_dialog:
 		update_progress_label.tooltip_text = update_progress_text()
-	draw_update_release_notes_art(panel)
+	var notes_art: Control = draw_update_release_notes_art(panel)
+	if notes_art != null:
+		apply_rect(notes_art, rect_full(0.08, 0.522 if large_text_enabled else 0.498, 0.92, 0.826))
+		var notes_card_ctrl := notes_art.get_node_or_null("UpdateReleaseNotesCardSurface") as Control
+		if notes_card_ctrl != null:
+			apply_rect(notes_card_ctrl, rect_full(0.0, 0.0, 0.98, 0.80))
+		var notes_scroll_ctrl := notes_art.get_node_or_null("UpdateReleaseNotesScroll") as Control
+		if notes_scroll_ctrl != null:
+			apply_rect(notes_scroll_ctrl, rect_full(0.045, 0.085, 0.875, 0.755))
+		var notes_gutter_ctrl := notes_art.get_node_or_null("UpdateReleaseNotesScrollGutter") as Control
+		if notes_gutter_ctrl != null:
+			apply_rect(notes_gutter_ctrl, rect_full(0.896, 0.065, 0.924, 0.755))
+		var notes_hit_ctrl := notes_art.get_node_or_null("UpdateReleaseNotesScrollHitTarget") as Control
+		if notes_hit_ctrl != null:
+			apply_rect(notes_hit_ctrl, rect_full(0.88, 0.0, 0.98, 0.80))
+		var notes_status_ctrl := notes_art.get_node_or_null("UpdateReleaseNotesStatus") as Control
+		if notes_status_ctrl != null:
+			apply_rect(notes_status_ctrl, rect_full(0.0, 0.815, 0.98, 1.0))
 
 	var row = HBoxContainer.new()
 	configure_passive_container(row)
@@ -10905,7 +10924,7 @@ func add_rules_goal_hand_showcase(section: Control) -> void:
 	var tile_sz := Vector2(44, 60) if wide_rules else Vector2(32, 44)
 	var card := make_layout_host(rect_full(0.648, 0.0, 0.978, 0.0))
 	card.offset_top = 12.0
-	card.offset_bottom = 492.0 if wide_rules else 376.0
+	card.offset_bottom = 508.0 if wide_rules else 390.0
 	card.name = "RuleGoalHandShowcase"
 	section.add_child(card)
 	var card_key := "guofeng_card_frame_gpt" if optional_gpt_illustration_texture("guofeng_card_frame_gpt") != null else "button_face_jiangnan_gpt"
@@ -10920,7 +10939,7 @@ func add_rules_goal_hand_showcase(section: Control) -> void:
 	apply_rect(showcase_box, rect_full(0.05, 0.0, 0.95, 1.0))
 	showcase_box.offset_top = 16.0
 	showcase_box.offset_bottom = -14.0
-	showcase_box.add_theme_constant_override("separation", 10 if wide_rules else 7)
+	showcase_box.add_theme_constant_override("separation", 12 if wide_rules else 9)
 	showcase_box.alignment = BoxContainer.ALIGNMENT_BEGIN
 	card.add_child(showcase_box)
 	var heading := make_label(showcase_box, "胡牌牌型示意 · 四面子一将", 18 if wide_rules else 15, Color.WHITE, true)

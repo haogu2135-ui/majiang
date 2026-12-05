@@ -293,6 +293,15 @@ const GPT_ILLUSTRATION_ASSET_PATHS := {
 	"battle_action_call_seal_gpt": "res://assets/illustrations/battle_action_call_seal_gpt.png",
 	"table_battle_alert_plaque_gpt": "res://assets/illustrations/table_battle_alert_plaque_gpt.png",
 	"river_last_discard_ring_gpt": "res://assets/illustrations/river_last_discard_ring_gpt.png",
+	"ui_progress_guofeng_jade_gold_gpt": "res://assets/illustrations/ui_progress_guofeng_jade_gold_gpt.png",
+	"fx_kong_gold_burst_rgba_gpt": "res://assets/illustrations/fx_kong_gold_burst_rgba_gpt.png",
+	"focus_ring_gold_hd_gpt": "res://assets/illustrations/focus_ring_gold_hd_gpt.png",
+	"fx_call_peng_rgba_gpt": "res://assets/illustrations/fx_call_peng_rgba_gpt.png",
+	"fx_call_hu_rgba_gpt": "res://assets/illustrations/fx_call_hu_rgba_gpt.png",
+	"fx_call_zimo_rgba_gpt": "res://assets/illustrations/fx_call_zimo_rgba_gpt.png",
+	"settlement_crest_ron_gpt": "res://assets/illustrations/settlement_crest_ron_gpt.png",
+	"settlement_crest_zimo_gpt": "res://assets/illustrations/settlement_crest_zimo_gpt.png",
+	"settlement_crest_draw_gpt": "res://assets/illustrations/settlement_crest_draw_gpt.png",
 	"loading_emblem_halo_gpt": "res://assets/illustrations/loading_emblem_halo_gpt.png",
 	"loading_scene_gpt_backdrop": "res://assets/illustrations/loading_scene_gpt_backdrop.png",
 	"daily_login_gpt_calendar": "res://assets/illustrations/daily_login_gpt_calendar.png",
@@ -3664,9 +3673,11 @@ func sync_guofeng_button_slice(plate_id: int) -> void:
 	var plate_size := plate.size
 	if not is_finite(plate_size.x) or not is_finite(plate_size.y):
 		return
+	# Pass 7 (B5.4): snap scaled NinePatchRect inner target to exact parent bounds
+	# (ceil/floor guarded) so thin outer right/bottom hairlines never clip off by 0.5px.
 	var target_size := Vector2(
-		maxf(0.0, plate_size.x) / edges.scale.x,
-		maxf(0.0, plate_size.y) / edges.scale.y
+		floorf(maxf(0.0, plate_size.x) / edges.scale.x),
+		floorf(maxf(0.0, plate_size.y) / edges.scale.y)
 	)
 	if is_finite(target_size.x) and is_finite(target_size.y):
 		edges.size = target_size
@@ -3686,10 +3697,15 @@ func configure_guofeng_button_slice(plate: TextureRect, preserve_edges: bool, so
 	var resolved_scale: float = bitmap_scale
 	var active_chamfer_tex: Texture2D = optional_gpt_illustration_texture("button_face_jiangnan_active_gpt")
 	var danger_chamfer_tex: Texture2D = optional_gpt_illustration_texture("button_face_danger_cinnabar_gpt")
+	var card_frame_tex: Texture2D = optional_gpt_illustration_texture("guofeng_card_frame_gpt")
 	if (source == active_chamfer_tex or source == danger_chamfer_tex) and source_margin == 96 and is_equal_approx(bitmap_scale, 0.125):
 		var unified: Dictionary = _guofeng_chamfer_slice_params(source)
 		resolved_margin = int(unified.get("margin", 100))
 		resolved_scale = float(unified.get("scale", 0.155))
+	elif source == card_frame_tex and resolved_scale < 0.165:
+		# Pass 7 (B5.4): guofeng_card_frame_gpt has a 6px dark outer rim; keeping
+		# scale >= 0.165 guarantees a closed >=1px hairline on all 4 sides including right edge.
+		resolved_scale = 0.165
 	var safe_scale := maxf(0.01, resolved_scale if is_finite(resolved_scale) else 0.125)
 	if edges == null:
 		edges = NinePatchRect.new()
@@ -3736,6 +3752,8 @@ func sync_guofeng_button_face_state(button: Button) -> void:
 	var action_role := str(button.get_meta("action_role", ""))
 	if action_role in ["chi", "peng", "gang", "win", "pass", "safe", "advice", "voice", "menu", "next", "replay", "refresh", "action"]:
 		face.modulate = Color.WHITE
+		if button.has_meta("action_button_hovered"):
+			button.set_meta("action_button_hovered", false)
 		return
 	var base_modulate: Color = button.get_meta("guofeng_button_base_modulate", Color.WHITE)
 	var ink_face: bool = str(button.get_meta("guofeng_button_face_key", "")) == "menu_ink_primary" or bool(button.get_meta("guofeng_chamfer_focus_ink", false))
@@ -3773,6 +3791,8 @@ func sync_guofeng_button_hover_visual(button: Button, hovered: bool) -> void:
 		return
 	var action_role := str(button.get_meta("action_role", ""))
 	if action_role in ["chi", "peng", "gang", "win", "pass", "safe", "advice", "voice", "menu", "next", "replay", "refresh", "action"]:
+		# Pass 7 (B6): tactile warm-gold hover luminance lift on battle/settlement action buttons.
+		face.modulate = Color(1.06, 1.04, 0.99, 1.0)
 		return
 	var base_modulate: Color = button.get_meta("guofeng_button_base_modulate", Color.WHITE)
 	var ink_face: bool = str(button.get_meta("guofeng_button_face_key", "")) == "menu_ink_primary" or bool(button.get_meta("guofeng_chamfer_focus_ink", false))
@@ -5362,8 +5382,20 @@ func guofeng_meter_rail_texture() -> Texture2D:
 	return optional_gpt_illustration_texture("ui_meter_guofeng_rail_gpt")
 
 
+func guofeng_meter_fill_jade_key() -> String:
+	if not high_contrast_enabled:
+		if optional_gpt_illustration_texture("ui_progress_guofeng_jade_gold_gpt") != null:
+			return "ui_progress_guofeng_jade_gold_gpt"
+		if optional_gpt_illustration_texture("overall_meter_jade_fill_gpt") != null:
+			return "overall_meter_jade_fill_gpt"
+	return "ui_meter_guofeng_fill_jade_gpt"
+
+
 func guofeng_meter_fill_jade_texture() -> Texture2D:
 	if not high_contrast_enabled:
+		var p7_fill := optional_gpt_illustration_texture("ui_progress_guofeng_jade_gold_gpt")
+		if p7_fill != null:
+			return p7_fill
 		var w20_fill := optional_gpt_illustration_texture("overall_meter_jade_fill_gpt")
 		if w20_fill != null:
 			return w20_fill
@@ -6139,6 +6171,23 @@ func guofeng_soft_elevation_shadow_texture() -> Texture2D:
 	return optional_gpt_illustration_texture("ui_soft_elevation_shadow_gpt")
 
 
+func _sync_guofeng_elevation_shadow_margins_by_id(shadow_id: int) -> void:
+	var nine_shadow := node_from_instance_id(shadow_id) as NinePatchRect
+	if nine_shadow == null or not is_instance_valid(nine_shadow):
+		return
+	var sz: Vector2 = nine_shadow.size
+	if not is_finite(sz.x) or not is_finite(sz.y) or sz.x <= 1.0 or sz.y <= 1.0:
+		return
+	# Pass 7 (B5.2): clamp 72px NinePatch margins proportionally on compact targets (<144px)
+	# so Godot never expands the shadow minimum size past ActionDock/TopHud/HandTray/SeatPanel.
+	var mx: int = clampi(int(floorf(sz.x * 0.44)), 8, 72)
+	var my: int = clampi(int(floorf(sz.y * 0.44)), 8, 72)
+	nine_shadow.patch_margin_left = mx
+	nine_shadow.patch_margin_right = mx
+	nine_shadow.patch_margin_top = my
+	nine_shadow.patch_margin_bottom = my
+
+
 func attach_guofeng_elevation_shadow(target: Control, shadow_name: String, spread_ltrb: Vector4 = Vector4(12.0, 8.0, 14.0, 18.0), alpha: float = 0.54, host_parent: Control = null, insert_before_target: bool = false, compact_stretch: bool = false) -> Control:
 	if target == null:
 		return null
@@ -6146,6 +6195,7 @@ func attach_guofeng_elevation_shadow(target: Control, shadow_name: String, sprea
 	if shadow_tex == null:
 		return null
 	var shadow: Control
+	var nine_shadow: NinePatchRect = null
 	if compact_stretch:
 		var tex_shadow := TextureRect.new()
 		tex_shadow.texture = shadow_tex
@@ -6154,14 +6204,16 @@ func attach_guofeng_elevation_shadow(target: Control, shadow_name: String, sprea
 		tex_shadow.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		shadow = tex_shadow
 	else:
-		var nine_shadow := NinePatchRect.new()
+		nine_shadow = NinePatchRect.new()
 		nine_shadow.texture = shadow_tex
 		nine_shadow.draw_center = false
 		nine_shadow.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-		nine_shadow.patch_margin_left = 72
-		nine_shadow.patch_margin_right = 72
-		nine_shadow.patch_margin_top = 72
-		nine_shadow.patch_margin_bottom = 72
+		# Start with safe compact margins so NinePatchRect never enforces a 144x144 min-size
+		# before the first layout pass; resized callback upgrades cleanly up to 72px.
+		nine_shadow.patch_margin_left = 18
+		nine_shadow.patch_margin_right = 18
+		nine_shadow.patch_margin_top = 18
+		nine_shadow.patch_margin_bottom = 18
 		shadow = nine_shadow
 	shadow.name = shadow_name
 	shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -6187,6 +6239,10 @@ func attach_guofeng_elevation_shadow(target: Control, shadow_name: String, sprea
 		shadow.offset_bottom = spread_ltrb.w
 		target.add_child(shadow)
 		target.move_child(shadow, 0)
+	if nine_shadow != null:
+		var shadow_id: int = nine_shadow.get_instance_id()
+		nine_shadow.resized.connect(Callable(self, "_sync_guofeng_elevation_shadow_margins_by_id").bind(shadow_id))
+		call_deferred("_sync_guofeng_elevation_shadow_margins_by_id", shadow_id)
 	return shadow
 
 
