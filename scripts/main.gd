@@ -28783,7 +28783,8 @@ func refresh_same_tile_link_highlights(active_tile: String) -> void:
 			old_marker.queue_free()
 		if normalized == "" or aura_tex == null:
 			continue
-		if node.get_meta("latest_discard_visual_owner", false) == true or node.name.begins_with("RecentDiscardTile_"):
+		var latest_owner_meta = node.get_meta("latest_discard_visual_owner", false)
+		if (typeof(latest_owner_meta) == TYPE_BOOL and latest_owner_meta) or node.name.begins_with("RecentDiscardTile_"):
 			continue
 		var node_tile := normalize_tile_code(str(node.get_meta("normalized_tile_code", node.get_meta("discard_tile_code", ""))))
 		if node_tile != normalized:
