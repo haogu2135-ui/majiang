@@ -1773,6 +1773,20 @@ func _start_offline_impl() -> void:
 func start_new_offline_match() -> void:
 	if transition_active:
 		return
+	# A confirmed restart is a new runtime session. Drop transient response,
+	# danger, advisor, and archive state before the new deal so an old hand
+	# cannot leak an input target or timeout message into the first turn.
+	pending_claim_auto_pass_feedback = ""
+	pending_claim_auto_pass_feedback_until_msec = 0
+	offline_pending_claim.clear()
+	offline_pending_claim_deadline_msec = 0
+	clear_pending_danger_discard()
+	advisor_detail_open = false
+	table_log_archive_open = false
+	chat_panel_open = false
+	interactive_guide_active = false
+	interactive_guide_type = ""
+	interactive_guide_target_index = -1
 	reset_offline_progress()
 	offline_progress_loaded_state = false
 	start_offline()
