@@ -14670,6 +14670,9 @@ func draw_hand(parent: Control) -> void:
 	var hand_identity_signature := hand_render_snapshot_signature if hand_render_snapshot_valid else hand_render_identity_signature(hand)
 	var hand_state_signature := hand_render_snapshot_state_signature if hand_render_snapshot_valid else hand_visual_state_signature(hand)
 	var hand_identity_changed := hand_identity_signature != last_hand_render_signature
+	if hand_identity_changed:
+		hand_keyboard_selection = -1
+		hand_hovered_selection = -1
 	last_hand_render_signature = hand_identity_signature
 	var retained_tray := retained_battle_hand_tray
 	retained_battle_hand_tray = null

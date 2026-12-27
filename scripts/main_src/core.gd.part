@@ -1009,6 +1009,7 @@ func hand_keyboard_tile_selectable(index: int, hand: Array = []) -> bool:
 func normalized_hand_keyboard_selection(hand: Array) -> int:
 	if not can_self_discard() or hand.is_empty():
 		hand_keyboard_selection = -1
+		hand_hovered_selection = -1
 		return -1
 	if hand_keyboard_selection < 0:
 		return -1
@@ -1022,6 +1023,89 @@ func normalized_hand_keyboard_selection(hand: Array) -> int:
 			return index
 	hand_keyboard_selection = -1
 	return -1
+
+
+func hand_source_index_for_control(control: Control) -> int:
+	var current: Node = control
+	while current != null:
+		if current.has_meta("hand_source_index"):
+			return int(current.get_meta("hand_source_index", -1))
+		current = current.get_parent()
+	return -1
+
+
+func hand_link_tile() -> String:
+	var hand := get_self_hand()
+	var hovered := hand_hovered_selection
+	if hovered >= 0 and hovered < hand.size() and hand_keyboard_tile_selectable(hovered, hand):
+		return str(hand[hovered])
+	var selected := normalized_hand_keyboard_selection(hand)
+	if selected >= 0 and selected < hand.size():
+		return str(hand[selected])
+	return ""
+
+
+func same_tile_visible_count(tile: String) -> int:
+	var normalized := normalize_tile_code(tile)
+	if normalized == "":
+		return 0
+	var total := 0
+	if not players.is_empty() and typeof(players[0]) == TYPE_DICTIONARY:
+		total += count_tile(players[0].get("hand", []), normalized)
+	for player in players:
+		if typeof(player) != TYPE_DICTIONARY:
+			continue
+		total += count_tile(player.get("discards", []), normalized)
+		for meld in player.get("melds", []):
+			if typeof(meld) == TYPE_ARRAY:
+				total += count_tile(meld, normalized)
+	return total
+
+
+func set_hand_hovered_selection(index: int) -> void:
+	var hand := get_self_hand()
+	var next := index if index >= 0 and index < hand.size() and hand_keyboard_tile_selectable(index, hand) else -1
+	if hand_hovered_selection == next:
+		return
+	hand_hovered_selection = next
+	refresh_same_tile_link_highlights(hand_link_tile())
+
+
+func handle_hand_pointer_left(index: int, tile: String, callback: Callable) -> void:
+	var hand := get_self_hand()
+	if index < 0 or index >= hand.size() or str(hand[index]) != tile or not hand_keyboard_tile_selectable(index, hand):
+		return
+	if mode == "offline" and has_pending_danger_discard():
+		if index != pending_danger_discard_index:
+			clear_pending_danger_discard()
+			hand_keyboard_selection = -1
+		else:
+			if callback.is_valid():
+				callback.call()
+			return
+	if hand_keyboard_selection == index:
+		hand_hovered_selection = index
+		if callback.is_valid():
+			callback.call()
+		return
+	hand_keyboard_selection = index
+	hand_hovered_selection = index
+	set_status("已选%s · 再点或按Enter出牌 · 同牌可见%d张" % [tile_label(tile), same_tile_visible_count(tile)])
+	refresh_same_tile_link_highlights(tile)
+	request_game_render()
+
+
+func handle_hand_pointer_right(index: int = -1) -> bool:
+	var changed := has_pending_danger_discard() or hand_keyboard_selection >= 0 or hand_hovered_selection >= 0
+	if has_pending_danger_discard():
+		clear_pending_danger_discard()
+	hand_keyboard_selection = -1
+	hand_hovered_selection = -1
+	if changed:
+		set_status(current_status_text())
+		refresh_same_tile_link_highlights("")
+		request_game_render()
+	return changed
 
 
 func set_hand_keyboard_selection(index: int, announce: bool = true) -> bool:
@@ -1042,7 +1126,7 @@ func set_hand_keyboard_selection(index: int, announce: bool = true) -> bool:
 			return false
 	hand_keyboard_selection = next_index
 	if announce and next_index >= 0:
-		set_status("已选%s · Enter确认出牌" % tile_label(str(hand[next_index])))
+		set_status("已选%s · 再点或Enter出牌 · 同牌可见%d张" % [tile_label(str(hand[next_index])), same_tile_visible_count(str(hand[next_index]))])
 	request_game_render()
 	call_deferred("focus_hand_keyboard_control")
 	return true
@@ -3519,6 +3603,21 @@ func hand_tile_interaction_tooltip(tile: String, report: Dictionary = {}, hint_b
 	var reason := str(report.get("feed_text", report.get("reason_label", ""))).strip_edges()
 	if reason != "":
 		parts.append(reason)
+	if not report.is_empty():
+		var shanten := int(report.get("shanten", 8))
+		var preview := effective_tile_text(report, 4)
+		var remaining := int(report.get("wait_total_remaining", report.get("ukeire", 0))) if shanten <= 0 else int(report.get("ukeire", 0))
+		if preview != "":
+			parts.append("打出后%s · 剩余%d张" % [preview, remaining])
+		elif shanten <= 0:
+			parts.append("打出后听牌 · 剩余%d张" % remaining)
+		elif remaining <= 0:
+			parts.append("打出后无有效进张")
+		if bool(report.get("wait_discard_furiten", false)):
+			parts.append("振听，仅可自摸")
+		var visible_same_count := same_tile_visible_count(tile)
+		if visible_same_count > 0:
+			parts.append("同牌可见%d张" % visible_same_count)
 	return " · ".join(parts)
 
 func should_insert_hand_group_gap(hand: Array, index: int) -> bool:

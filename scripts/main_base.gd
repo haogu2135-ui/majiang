@@ -1270,6 +1270,7 @@ var pending_danger_discard_index = -1
 var pending_danger_discard_tile = ""
 var pending_danger_discard_report: Dictionary = {}
 var hand_keyboard_selection := -1
+var hand_hovered_selection := -1
 var last_game_keyboard_input_msec := 0
 var selected_room = ""
 var online_connection_host := DEFAULT_HOST
