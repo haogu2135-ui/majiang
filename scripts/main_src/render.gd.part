@@ -26047,6 +26047,7 @@ func draw_tile_external_marker(parent: Control, highlighted: bool, edge_tint: Co
 	marker.name = "TileRecentDiscardMarker"
 	marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	marker.z_index = 12
+	var compact_marker := is_zero_approx(vertical_lift) and is_zero_approx(top_extra) and is_zero_approx(bottom_extra)
 	apply_rect(marker, rect_full(0.0, 0.0, 1.0, 1.0))
 	if not is_zero_approx(vertical_lift):
 		marker.offset_top -= vertical_lift
@@ -26071,7 +26072,7 @@ func draw_tile_external_marker(parent: Control, highlighted: bool, edge_tint: Co
 		aura.self_modulate = Color(1.0, 0.90, 0.56, 0.96) if edge_tint == Color.WHITE else Color(edge_tint.r, edge_tint.g, edge_tint.b, 0.98)
 		# Ring peak sits at ~9.8% X / ~8.4% Y inset; anchor-aligned expansion hugs
 		# the exact tile silhouette across 960/1280/1920 while clearing the left rack end-cap.
-		apply_rect(aura, rect_full(-0.112, -0.096, 1.112, 1.104))
+		apply_rect(aura, rect_full(0.0, 0.0, 1.0, 1.0) if compact_marker else rect_full(-0.112, -0.096, 1.112, 1.104))
 		marker.add_child(aura)
 		return marker
 	if gold_aura_tex != null and edge_tint == Color.WHITE:
@@ -26084,16 +26085,18 @@ func draw_tile_external_marker(parent: Control, highlighted: bool, edge_tint: Co
 		aura.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		aura.self_modulate = Color(1.0, 0.94, 0.78, 0.86)
 		apply_rect(aura, rect_full(0.0, 0.0, 1.0, 1.0))
-		aura.offset_left = -3.8
-		aura.offset_top = -4.0
-		aura.offset_right = 3.8
-		aura.offset_bottom = 3.6
+		if not compact_marker:
+			aura.offset_left = -3.8
+			aura.offset_top = -4.0
+			aura.offset_right = 3.8
+			aura.offset_bottom = 3.6
 		marker.add_child(aura)
 		return marker
 	var gold_frame_tex := _guofeng_focus_ring_hd_texture()
 	if gold_frame_tex != null:
 		var rim_tint := Color(1.0, 0.90, 0.52, 0.98) if edge_tint == Color.WHITE else edge_tint
-		var rim := _attach_scaled_direct_nine_patch(marker, "TileGoldRimFrame", gold_frame_tex, 96.0, 6, rim_tint, false, Vector4(-3.5, -3.5, 3.5, 3.5))
+		var rim_pad := Vector4.ZERO if compact_marker else Vector4(-3.5, -3.5, 3.5, 3.5)
+		var rim := _attach_scaled_direct_nine_patch(marker, "TileGoldRimFrame", gold_frame_tex, 96.0, 6, rim_tint, false, rim_pad)
 		if rim != null:
 			rim.self_modulate = Color.WHITE
 		return marker
