@@ -3330,7 +3330,10 @@ func run() -> void:
 	scene.offline_turn_needs_draw = false
 	scene.players[0]["melds"] = [["E", "E", "E"]]
 	scene.players[0]["hand"] = ["1W", "1W", "1W", "1W", "2W", "2W", "2W", "2W", "E", "1T", "3T", "5T", "P"]
-	scene.wall = ["9B", "9B", "9B"]
+	scene.wall.clear()
+	scene.wall.append("9B")
+	scene.wall.append("9B")
+	scene.wall.append("9B")
 	var mixed_gang_candidates: Array = scene.self_gang_candidates(0)
 	check(mixed_gang_candidates.size() == 3 and str(mixed_gang_candidates[0].get("kind", "")) == "concealed" and str(mixed_gang_candidates[1].get("tile", "")) == "2W" and str(mixed_gang_candidates[2].get("kind", "")) == "added", "mixed concealed and added gang candidates enumerate in stable priority order")
 	var gang_signature_before: String = scene.offline_action_input_signature(scene.get_self_hand())

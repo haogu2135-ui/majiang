@@ -2106,6 +2106,7 @@ func draw_actions(parent: Control) -> void:
 			var gang_candidates := self_gang_candidates(0)
 			var multiple := gang_candidates.size() > 1
 			var first_gang_button_name := ""
+			var gang_buttons: Array[Button] = []
 			for candidate_index in range(gang_candidates.size()):
 				var candidate: Dictionary = gang_candidates[candidate_index]
 				var kind_key := str(candidate.get("kind", "concealed"))
@@ -2127,9 +2128,15 @@ func draw_actions(parent: Control) -> void:
 					button.name = "SelfGang_%s_%s" % [kind_key, tile]
 				if primary:
 					first_gang_button_name = str(button.name)
+				gang_buttons.append(button)
 				action_bar.add_child(button)
 			if multiple and first_gang_button_name != "":
 				action_bar.set_meta("multi_gang_default_focus", first_gang_button_name)
+			if gang_buttons.size() > 1:
+				for gang_index in range(gang_buttons.size()):
+					var gang_button := gang_buttons[gang_index]
+					set_action_focus_neighbor(gang_button, "left", gang_buttons[maxi(0, gang_index - 1)])
+					set_action_focus_neighbor(gang_button, "right", gang_buttons[mini(gang_buttons.size() - 1, gang_index + 1)])
 		if action_ai_assist_enabled and action_can_self_discard and not pending_danger_discard_snapshot:
 			var report_snapshot := ai_discard_reports_for_render()
 			var recommended_report = recommended_discard_report(report_snapshot)

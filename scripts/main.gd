@@ -15450,6 +15450,7 @@ func draw_actions(parent: Control) -> void:
 			var gang_candidates := self_gang_candidates(0)
 			var multiple := gang_candidates.size() > 1
 			var first_gang_button_name := ""
+			var gang_buttons: Array[Button] = []
 			for candidate_index in range(gang_candidates.size()):
 				var candidate: Dictionary = gang_candidates[candidate_index]
 				var kind_key := str(candidate.get("kind", "concealed"))
@@ -15471,9 +15472,15 @@ func draw_actions(parent: Control) -> void:
 					button.name = "SelfGang_%s_%s" % [kind_key, tile]
 				if primary:
 					first_gang_button_name = str(button.name)
+				gang_buttons.append(button)
 				action_bar.add_child(button)
 			if multiple and first_gang_button_name != "":
 				action_bar.set_meta("multi_gang_default_focus", first_gang_button_name)
+			if gang_buttons.size() > 1:
+				for gang_index in range(gang_buttons.size()):
+					var gang_button := gang_buttons[gang_index]
+					set_action_focus_neighbor(gang_button, "left", gang_buttons[maxi(0, gang_index - 1)])
+					set_action_focus_neighbor(gang_button, "right", gang_buttons[mini(gang_buttons.size() - 1, gang_index + 1)])
 		if action_ai_assist_enabled and action_can_self_discard and not pending_danger_discard_snapshot:
 			var report_snapshot := ai_discard_reports_for_render()
 			var recommended_report = recommended_discard_report(report_snapshot)
@@ -63364,6 +63371,7 @@ func finalize_action_bar_layout(button_snapshot = null, viewport_snapshot: Vecto
 			mark_ui_optimization(pending_tail_lane, "F-103")
 	var default_focus_name := action_bar_default_focus_name()
 	configure_button_focus_navigation(action_bar, default_focus_name, default_focus_name != "")
+	configure_self_gang_spatial_focus_navigation()
 	configure_pending_claim_spatial_focus_navigation()
 	configure_chat_action_focus_navigation()
 	if mode == "online_game" and online_game_disconnected():
@@ -63391,6 +63399,24 @@ func set_action_focus_neighbor(button: Button, direction: String, target: Button
 			button.focus_neighbor_top = target_path
 		"bottom":
 			button.focus_neighbor_bottom = target_path
+
+
+func configure_self_gang_spatial_focus_navigation() -> void:
+	if action_bar == null or not is_instance_valid(action_bar) or has_pending_claim_window():
+		return
+	var gang_buttons: Array[Button] = []
+	for button in action_bar_buttons():
+		if button != null and is_instance_valid(button) and button.visible and not button.disabled and button.has_meta("self_gang_candidate_index"):
+			gang_buttons.append(button)
+	if gang_buttons.size() <= 1:
+		return
+	gang_buttons.sort_custom(func(left: Button, right: Button) -> bool:
+		return int(left.get_meta("self_gang_candidate_index", 0)) < int(right.get_meta("self_gang_candidate_index", 0))
+	)
+	for index in range(gang_buttons.size()):
+		var button := gang_buttons[index]
+		set_action_focus_neighbor(button, "left", gang_buttons[maxi(0, index - 1)])
+		set_action_focus_neighbor(button, "right", gang_buttons[mini(gang_buttons.size() - 1, index + 1)])
 
 
 func configure_pending_claim_spatial_focus_navigation() -> void:
