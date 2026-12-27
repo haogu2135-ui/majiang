@@ -7094,8 +7094,8 @@ func _show_stats_screen_impl() -> void:
 	else:
 		var net_score_text: String = ("%+d分" % stats_total_score) if stats_total_score != 0 else "0分"
 		var best_score_text: String = ("+%d分" % stats_best_score) if stats_best_score > 0 else "0分"
-		add_stat_row(content, "总场次", "%d局" % stats_games_played, stats_row_height)
-		add_stat_row(content, "胜场", "%d局" % stats_games_won, stats_row_height)
+		add_stat_row(content, "总场次", "%d 局" % stats_games_played, stats_row_height)
+		add_stat_row(content, "胜场", "%d 局" % stats_games_won, stats_row_height)
 		add_stat_row(content, "胜率", "%.1f%%" % (stats_win_rate_display * 100.0), stats_row_height)
 		add_stat_row(content, "累计净分", net_score_text, stats_row_height)
 		if stats_selected_rule == "":
@@ -7103,7 +7103,7 @@ func _show_stats_screen_impl() -> void:
 			add_stat_row(content, "总手牌数", "%d手" % stats_total_hands, stats_row_height)
 		else:
 			add_stat_row(content, "累计番数", "%d番" % stats_fan_total, stats_row_height)
-			add_stat_row(content, "自摸局", "%d局" % stats_self_draws, stats_row_height)
+			add_stat_row(content, "自摸局", "%d 局" % stats_self_draws, stats_row_height)
 		_polish_stats_detail_rows_wave5(content, stats_source, stats_games_played, stats_games_won, two_col_stats_ledger)
 		mark_ui_optimization(filter_button, "F-401")
 		mark_ui_optimization(latest_button, "F-401")
