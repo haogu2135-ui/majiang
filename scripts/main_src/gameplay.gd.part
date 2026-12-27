@@ -2452,15 +2452,16 @@ func resolve_offline_discard_after_frame(from_seat: int, tile: String, request_g
 	if mode == "offline" and offline_phase == "await_discard" and (current_seat != 0 or offline_turn_needs_draw):
 		schedule_ai_until_human()
 
-func human_discard_by_tile(tile: String) -> void:
+func human_discard_by_tile(tile: String, preferred_index: int = -1) -> void:
 	tile = normalize_tile_code(tile)
 	if not can_self_discard() or tile == "":
 		return
-	var index = find_tile_in_hand(players[0]["hand"], tile)
+	var hand: Array = players[0]["hand"]
+	var index := preferred_index if preferred_index >= 0 and preferred_index < hand.size() and str(hand[preferred_index]) == tile else find_tile_in_hand(hand, tile)
 	if index < 0:
 		set_status("手牌中没有%s。" % tile_label(tile))
 		return
-	var report = discard_report_for_tile(tile)
+	var report = discard_report_for_tile(tile, index)
 	if not is_high_risk_discard_report(report):
 		clear_pending_danger_discard()
 	human_discard(index)

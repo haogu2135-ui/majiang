@@ -2034,9 +2034,10 @@ func draw_actions(parent: Control) -> void:
 				if alternative_tile == "":
 					continue
 				var selected_alternative_tile = alternative_tile
+				var selected_alternative_index := int(report.get("hand_index", -1))
 				var alternative_label := tile_label(selected_alternative_tile)
 				var alternative_button := make_action_button("改打%s" % alternative_label, safe_discard_button_color(report), func() -> void:
-					human_discard_by_tile(selected_alternative_tile)
+					human_discard_by_tile(selected_alternative_tile, selected_alternative_index)
 				)
 				alternative_button.name = "DangerDiscardAlternativeButton_%d" % alternative_index
 				alternative_button.set_meta("danger_action", "alternative")
@@ -2121,19 +2122,21 @@ func draw_actions(parent: Control) -> void:
 			var excluded_action_tiles: Array[String] = []
 			if recommended_tile != "":
 				var selected_recommended_tile = recommended_tile
+				var selected_recommended_index := int(recommended_report.get("hand_index", -1))
 				excluded_action_tiles.append(selected_recommended_tile)
 				if offer_safest and safest_tile != "" and safest_tile != recommended_tile:
 					var selected_safest_tile = safest_tile
+					var selected_safest_index := int(safest_report.get("hand_index", -1))
 					excluded_action_tiles.append(selected_safest_tile)
 					var safest_button = make_action_button(safest_discard_button_text(safest_report), safe_discard_button_color(safest_report), func() -> void:
-						human_discard_by_tile(selected_safest_tile)
+						human_discard_by_tile(selected_safest_tile, selected_safest_index)
 					)
 					safest_button.name = "SafestDiscardButton"
 					safest_button.tooltip_text = ai_discard_brief(safest_report)
 					action_bar.add_child(safest_button)
 				var recommended_button_text = safest_discard_button_text(recommended_report) if offer_safest and safest_tile == recommended_tile else recommended_discard_button_text(selected_recommended_tile)
 				var recommended_button = make_action_button(recommended_button_text, recommended_discard_button_color(recommended_report), func() -> void:
-					human_discard_by_tile(selected_recommended_tile)
+					human_discard_by_tile(selected_recommended_tile, selected_recommended_index)
 				)
 				recommended_button.name = "RecommendedDiscardButton"
 				recommended_button.tooltip_text = "直接打出%s · %s" % [tile_label(selected_recommended_tile), ai_discard_brief(recommended_report)]
@@ -2144,8 +2147,9 @@ func draw_actions(parent: Control) -> void:
 					if alternative_tile == "":
 						continue
 					var selected_action_tile = alternative_tile
+					var selected_action_index := int(report.get("hand_index", -1))
 					var alternative_button = make_action_button(alternative_discard_button_text(report), alternative_discard_button_color(report), func() -> void:
-						human_discard_by_tile(selected_action_tile)
+						human_discard_by_tile(selected_action_tile, selected_action_index)
 					)
 					alternative_button.name = "AlternativeDiscardButton_%s" % alternative_tile
 					alternative_button.tooltip_text = "备选出牌，直接打出%s · %s" % [tile_label(alternative_tile), ai_discard_brief(report)]
@@ -3293,8 +3297,11 @@ func refresh_advisor_recommendation_button(button: Button) -> void:
 	if can_self_discard():
 		var reports := ai_discard_reports_for_render()
 		if not reports.is_empty():
-			tile = str(reports[0].get("tile", ""))
-			hand_index = hand_tile_index_for_advice(get_self_hand(), tile)
+			var recommendation: Dictionary = reports[0]
+			tile = str(recommendation.get("tile", ""))
+			hand_index = int(recommendation.get("hand_index", -1))
+			if hand_index < 0 or hand_index >= get_self_hand().size() or str(get_self_hand()[hand_index]) != tile:
+				hand_index = hand_tile_index_for_advice(get_self_hand(), tile)
 	button.text = "定位推荐牌" if hand_index >= 0 else "暂无推荐"
 	button.disabled = hand_index < 0
 	button.tooltip_text = "定位到手牌中的推荐%s；分析仍保持只读" % tile_label(tile) if hand_index >= 0 else "当前没有可定位的推荐牌"
