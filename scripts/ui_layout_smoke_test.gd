@@ -5100,6 +5100,8 @@ func check_hand_tray_layout(scene, viewport_size: Vector2) -> void:
 	if hand == null:
 		return
 	var hand_rect = screen_rect(hand)
+	if viewport_size == Vector2(960, 540) and hand_tile_sample != null:
+		print("DEBUG_HAND ", hand_rect, " stage=", screen_rect(stage), " sample=", screen_rect(hand_tile_sample), " tiles=", screen_rect(hand_tiles))
 	var reading_labels: Array[Label] = []
 	for label_name in ["HandTrayStatusText", "HandTrayShortcutHint", "HandTrayStateBadge"]:
 		var reading_label := scene.find_child(label_name, true, false) as Label
