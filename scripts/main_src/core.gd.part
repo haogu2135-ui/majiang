@@ -1276,7 +1276,9 @@ func handle_game_keyboard_input(event: InputEvent) -> bool:
 	if not key_event.pressed or key_event.echo:
 		return false
 	var key := keyboard_event_key(key_event)
-	if key in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE] and game_keyboard_focus_is_action_button():
+	if offline_restart_confirming and mode == "offline":
+		return false
+	if (key in [KEY_ENTER, KEY_KP_ENTER] or (key == KEY_SPACE and not has_pending_claim_window())) and game_keyboard_focus_is_action_button():
 		return false
 	var hand_navigation_key := key in [KEY_LEFT, KEY_RIGHT] or key_event.is_action_pressed("ui_left") or key_event.is_action_pressed("ui_right")
 	if hand_navigation_key and game_keyboard_focus_is_action_button():
@@ -1325,13 +1327,12 @@ func handle_game_keyboard_input(event: InputEvent) -> bool:
 		return true
 	if key == KEY_G and mode == "offline" and can_self_discard():
 		var gang_tile := first_concealed_gang_tile(0)
-		if gang_tile == "":
-			gang_tile = first_added_gang_tile(0)
 		if gang_tile != "":
-			if count_tile(players[0]["hand"], gang_tile) >= 4:
-				human_concealed_gang(gang_tile)
-			else:
-				human_added_gang(gang_tile)
+			human_concealed_gang(gang_tile)
+			return true
+		gang_tile = first_added_gang_tile(0)
+		if gang_tile != "":
+			human_added_gang(gang_tile)
 			return true
 	if key == KEY_ENTER or key == KEY_KP_ENTER or key == KEY_SPACE:
 		var hand := get_self_hand()
@@ -5506,6 +5507,8 @@ func action_bar_default_focus_name() -> String:
 		return "OnlineReconnectGameButton"
 	if has_pending_claim_window():
 		return "PendingClaimPrimaryButton"
+	if mode == "offline" and is_instance_valid(action_bar) and not offline_restart_confirming and hand_keyboard_selection < 0:
+		return str(action_bar.get_meta("multi_gang_default_focus", ""))
 	if mode == "online_game" and online_retry_available:
 		return "OnlineRetrySyncButton"
 	if mode == "online_game" and online_waiting_for_server:
@@ -8622,41 +8625,38 @@ func should_ai_chi(seat: int, tile: String, choice: Dictionary) -> bool:
 	return bool(build_ai_claim_report(seat, "chi", tile, choice).get("allow", false))
 
 
-func first_concealed_gang_tile(seat: int) -> String:
-	if seat < 0 or seat >= players.size():
-		return ""
-	var counts := tile_counts(players[seat]["hand"])
-	for index in range(TILE_CODES.size()):
-		if int(counts[index]) >= 4:
-			return str(TILE_CODES[index])
-	return ""
+func concealed_gang_tiles(seat: int) -> Array[String]:
+	var tiles: Array[String] = []
+	if seat >= 0 and seat < players.size():
+		var counts := tile_counts(players[seat]["hand"])
+		for index in range(TILE_CODES.size()):
+			if int(counts[index]) >= 4:
+				tiles.append(TILE_CODES[index])
+	return tiles
 
-func first_added_gang_tile(seat: int) -> String:
+func added_gang_tiles(seat: int) -> Array[String]:
+	var tiles: Array[String] = []
 	if seat < 0 or seat >= players.size():
-		return ""
+		return tiles
 	var hand_counts := tile_counts(players[seat].get("hand", []))
 	var triplet_tiles: Dictionary = {}
-	for meld_value in players[seat].get("melds", []):
-		if typeof(meld_value) != TYPE_ARRAY:
-			continue
-		var meld: Array = meld_value as Array
-		if meld.size() != 3:
-			continue
-		var normalized := normalize_tile_code(str(meld[0]))
-		if normalized == "":
-			continue
-		var is_triplet := true
-		for meld_index in range(1, meld.size()):
-			if normalize_tile_code(str(meld[meld_index])) != normalized:
-				is_triplet = false
-				break
-		if is_triplet:
-			triplet_tiles[normalized] = true
+	for meld in players[seat].get("melds", []):
+		if meld is Array and meld.size() == 3:
+			var tile := normalize_tile_code(str(meld[0]))
+			if _is_triplet_meld_normalized(meld, tile):
+				triplet_tiles[tile] = true
 	for index in range(TILE_CODES.size()):
-		var normalized_tile := str(TILE_CODES[index])
-		if int(hand_counts[index]) > 0 and triplet_tiles.has(normalized_tile):
-			return normalized_tile
-	return ""
+		if int(hand_counts[index]) > 0 and triplet_tiles.has(TILE_CODES[index]):
+			tiles.append(TILE_CODES[index])
+	return tiles
+
+func first_concealed_gang_tile(seat: int) -> String:
+	var tiles := concealed_gang_tiles(seat)
+	return tiles[0] if not tiles.is_empty() else ""
+
+func first_added_gang_tile(seat: int) -> String:
+	var tiles := added_gang_tiles(seat)
+	return tiles[0] if not tiles.is_empty() else ""
 
 
 func is_valid_pending_chi_choice(choice: Dictionary) -> bool:
@@ -12392,7 +12392,7 @@ func update_action_dock_focus_label(button_id: int) -> void:
 	if bool(status_slot.get_meta("ui_action_status_priority", false)):
 		return
 	var next_text := "当前焦点 · %s" % button.text
-	var next_tooltip := "%s · %s" % [button.tooltip_text if button.tooltip_text != "" else button.text, action_button_shortcut_hint(button.text)]
+	var next_tooltip := button.tooltip_text if button.tooltip_text != "" else button.text
 	var focus_token := "%d|%s|%s" % [button.get_instance_id(), next_text, next_tooltip]
 	if str(status_slot.get_meta("action_focus_text_token", "")) == focus_token:
 		return

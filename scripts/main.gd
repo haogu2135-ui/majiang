@@ -14405,7 +14405,7 @@ func prepare_normal_action_groups() -> void:
 				var play_pad := StyleBoxEmpty.new()
 				play_pad.set_content_margin(SIDE_LEFT, 8)
 				play_pad.set_content_margin(SIDE_RIGHT, 8)
-				play_pad.set_content_margin(SIDE_TOP, 4)
+				play_pad.set_content_margin(SIDE_TOP, 12 if str(button.get_meta("action_shortcut", "")) != "" else 4)
 				play_pad.set_content_margin(SIDE_BOTTOM, 4)
 				for st in ["normal", "hover", "pressed", "focus", "disabled", "hover_pressed"]:
 					button.add_theme_stylebox_override(st, play_pad)
@@ -15427,16 +15427,24 @@ func draw_actions(parent: Control) -> void:
 			action_bar.add_child(make_action_button("自摸", Color(0.94, 0.42, 0.32), func() -> void:
 				human_self_win()
 			))
-		var gang_tile = first_concealed_gang_tile(0)
-		if action_can_self_discard and gang_tile != "":
-			action_bar.add_child(make_action_button("暗杠", Color(0.62, 0.54, 0.88), func() -> void:
-				human_concealed_gang(gang_tile)
-			))
-		var added_gang_tile = first_added_gang_tile(0)
-		if action_can_self_discard and added_gang_tile != "":
-			action_bar.add_child(make_action_button("补杠", Color(0.66, 0.58, 0.92), func() -> void:
-				human_added_gang(added_gang_tile)
-			))
+		if action_can_self_discard:
+			var concealed := concealed_gang_tiles(0)
+			var added := added_gang_tiles(0)
+			var multiple := concealed.size() + added.size() > 1
+			for kind in ["暗杠", "补杠"]:
+				var tiles := concealed if kind == "暗杠" else added
+				for tile in tiles:
+					var primary := tile == (concealed[0] if not concealed.is_empty() else added[0])
+					var label := str(kind) + (tile_label(tile) if tiles.size() > 1 else "")
+					var callback := human_concealed_gang if kind == "暗杠" else human_added_gang
+					var button := make_action_button(label, Color(0.62, 0.54, 0.88), callback.bind(tile), {}, primary)
+					button.tooltip_text = str(kind) + tile_label(tile) + (" · 快捷键 G" if primary else " · 点击或聚焦后按 Enter")
+					set_ui_full_text(button, button.tooltip_text, str(kind) + tile_label(tile))
+					if multiple:
+						button.name = "SelfGang_%s_%s" % ["concealed" if kind == "暗杠" else "added", tile]
+					action_bar.add_child(button)
+			if multiple:
+				action_bar.set_meta("multi_gang_default_focus", str(action_bar.get_child(0).name))
 		if action_ai_assist_enabled and action_can_self_discard and not pending_danger_discard_snapshot:
 			var report_snapshot := ai_discard_reports_for_render()
 			var recommended_report = recommended_discard_report(report_snapshot)
@@ -38113,7 +38121,7 @@ func make_achievement_row(key: String, index: int, viewport_snapshot: Vector2 = 
 	return row
 
 
-func make_action_button(text: String, color: Color, callback: Callable, claim_choice: Dictionary = {}) -> Button:
+func make_action_button(text: String, color: Color, callback: Callable, claim_choice: Dictionary = {}, primary_self_gang: bool = false) -> Button:
 	var guarded_callback := callback
 	if mode == "offline" and callback.is_valid():
 		var input_signature := offline_action_input_signature(get_self_hand())
@@ -38123,7 +38131,7 @@ func make_action_button(text: String, color: Color, callback: Callable, claim_ch
 			callback.call()
 	var button = make_base_button(text, guarded_callback)
 	var role: String = str(action_button_visual_role(text))
-	var shortcut_hint := action_button_shortcut_hint(text)
+	var shortcut_hint := "G" if primary_self_gang else action_button_shortcut_hint(text)
 	if role == "chi" and not claim_choice.is_empty():
 		var pending := pending_claim_display_model()
 		var keyboard_choices := ordered_pending_chi_choices(pending.get("chi_choices", []))
@@ -59278,7 +59286,9 @@ func handle_game_keyboard_input(event: InputEvent) -> bool:
 	if not key_event.pressed or key_event.echo:
 		return false
 	var key := keyboard_event_key(key_event)
-	if key in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE] and game_keyboard_focus_is_action_button():
+	if offline_restart_confirming and mode == "offline":
+		return false
+	if (key in [KEY_ENTER, KEY_KP_ENTER] or (key == KEY_SPACE and not has_pending_claim_window())) and game_keyboard_focus_is_action_button():
 		return false
 	var hand_navigation_key := key in [KEY_LEFT, KEY_RIGHT] or key_event.is_action_pressed("ui_left") or key_event.is_action_pressed("ui_right")
 	if hand_navigation_key and game_keyboard_focus_is_action_button():
@@ -59327,13 +59337,12 @@ func handle_game_keyboard_input(event: InputEvent) -> bool:
 		return true
 	if key == KEY_G and mode == "offline" and can_self_discard():
 		var gang_tile := first_concealed_gang_tile(0)
-		if gang_tile == "":
-			gang_tile = first_added_gang_tile(0)
 		if gang_tile != "":
-			if count_tile(players[0]["hand"], gang_tile) >= 4:
-				human_concealed_gang(gang_tile)
-			else:
-				human_added_gang(gang_tile)
+			human_concealed_gang(gang_tile)
+			return true
+		gang_tile = first_added_gang_tile(0)
+		if gang_tile != "":
+			human_added_gang(gang_tile)
 			return true
 	if key == KEY_ENTER or key == KEY_KP_ENTER or key == KEY_SPACE:
 		var hand := get_self_hand()
@@ -63508,6 +63517,8 @@ func action_bar_default_focus_name() -> String:
 		return "OnlineReconnectGameButton"
 	if has_pending_claim_window():
 		return "PendingClaimPrimaryButton"
+	if mode == "offline" and is_instance_valid(action_bar) and not offline_restart_confirming and hand_keyboard_selection < 0:
+		return str(action_bar.get_meta("multi_gang_default_focus", ""))
 	if mode == "online_game" and online_retry_available:
 		return "OnlineRetrySyncButton"
 	if mode == "online_game" and online_waiting_for_server:
@@ -66624,41 +66635,38 @@ func should_ai_chi(seat: int, tile: String, choice: Dictionary) -> bool:
 	return bool(build_ai_claim_report(seat, "chi", tile, choice).get("allow", false))
 
 
-func first_concealed_gang_tile(seat: int) -> String:
-	if seat < 0 or seat >= players.size():
-		return ""
-	var counts := tile_counts(players[seat]["hand"])
-	for index in range(TILE_CODES.size()):
-		if int(counts[index]) >= 4:
-			return str(TILE_CODES[index])
-	return ""
+func concealed_gang_tiles(seat: int) -> Array[String]:
+	var tiles: Array[String] = []
+	if seat >= 0 and seat < players.size():
+		var counts := tile_counts(players[seat]["hand"])
+		for index in range(TILE_CODES.size()):
+			if int(counts[index]) >= 4:
+				tiles.append(TILE_CODES[index])
+	return tiles
 
-func first_added_gang_tile(seat: int) -> String:
+func added_gang_tiles(seat: int) -> Array[String]:
+	var tiles: Array[String] = []
 	if seat < 0 or seat >= players.size():
-		return ""
+		return tiles
 	var hand_counts := tile_counts(players[seat].get("hand", []))
 	var triplet_tiles: Dictionary = {}
-	for meld_value in players[seat].get("melds", []):
-		if typeof(meld_value) != TYPE_ARRAY:
-			continue
-		var meld: Array = meld_value as Array
-		if meld.size() != 3:
-			continue
-		var normalized := normalize_tile_code(str(meld[0]))
-		if normalized == "":
-			continue
-		var is_triplet := true
-		for meld_index in range(1, meld.size()):
-			if normalize_tile_code(str(meld[meld_index])) != normalized:
-				is_triplet = false
-				break
-		if is_triplet:
-			triplet_tiles[normalized] = true
+	for meld in players[seat].get("melds", []):
+		if meld is Array and meld.size() == 3:
+			var tile := normalize_tile_code(str(meld[0]))
+			if _is_triplet_meld_normalized(meld, tile):
+				triplet_tiles[tile] = true
 	for index in range(TILE_CODES.size()):
-		var normalized_tile := str(TILE_CODES[index])
-		if int(hand_counts[index]) > 0 and triplet_tiles.has(normalized_tile):
-			return normalized_tile
-	return ""
+		if int(hand_counts[index]) > 0 and triplet_tiles.has(TILE_CODES[index]):
+			tiles.append(TILE_CODES[index])
+	return tiles
+
+func first_concealed_gang_tile(seat: int) -> String:
+	var tiles := concealed_gang_tiles(seat)
+	return tiles[0] if not tiles.is_empty() else ""
+
+func first_added_gang_tile(seat: int) -> String:
+	var tiles := added_gang_tiles(seat)
+	return tiles[0] if not tiles.is_empty() else ""
 
 
 func is_valid_pending_chi_choice(choice: Dictionary) -> bool:
@@ -70394,7 +70402,7 @@ func update_action_dock_focus_label(button_id: int) -> void:
 	if bool(status_slot.get_meta("ui_action_status_priority", false)):
 		return
 	var next_text := "当前焦点 · %s" % button.text
-	var next_tooltip := "%s · %s" % [button.tooltip_text if button.tooltip_text != "" else button.text, action_button_shortcut_hint(button.text)]
+	var next_tooltip := button.tooltip_text if button.tooltip_text != "" else button.text
 	var focus_token := "%d|%s|%s" % [button.get_instance_id(), next_text, next_tooltip]
 	if str(status_slot.get_meta("action_focus_text_token", "")) == focus_token:
 		return

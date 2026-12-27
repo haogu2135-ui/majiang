@@ -1080,7 +1080,7 @@ func prepare_normal_action_groups() -> void:
 				var play_pad := StyleBoxEmpty.new()
 				play_pad.set_content_margin(SIDE_LEFT, 8)
 				play_pad.set_content_margin(SIDE_RIGHT, 8)
-				play_pad.set_content_margin(SIDE_TOP, 4)
+				play_pad.set_content_margin(SIDE_TOP, 12 if str(button.get_meta("action_shortcut", "")) != "" else 4)
 				play_pad.set_content_margin(SIDE_BOTTOM, 4)
 				for st in ["normal", "hover", "pressed", "focus", "disabled", "hover_pressed"]:
 					button.add_theme_stylebox_override(st, play_pad)
@@ -2102,16 +2102,24 @@ func draw_actions(parent: Control) -> void:
 			action_bar.add_child(make_action_button("自摸", Color(0.94, 0.42, 0.32), func() -> void:
 				human_self_win()
 			))
-		var gang_tile = first_concealed_gang_tile(0)
-		if action_can_self_discard and gang_tile != "":
-			action_bar.add_child(make_action_button("暗杠", Color(0.62, 0.54, 0.88), func() -> void:
-				human_concealed_gang(gang_tile)
-			))
-		var added_gang_tile = first_added_gang_tile(0)
-		if action_can_self_discard and added_gang_tile != "":
-			action_bar.add_child(make_action_button("补杠", Color(0.66, 0.58, 0.92), func() -> void:
-				human_added_gang(added_gang_tile)
-			))
+		if action_can_self_discard:
+			var concealed := concealed_gang_tiles(0)
+			var added := added_gang_tiles(0)
+			var multiple := concealed.size() + added.size() > 1
+			for kind in ["暗杠", "补杠"]:
+				var tiles := concealed if kind == "暗杠" else added
+				for tile in tiles:
+					var primary := tile == (concealed[0] if not concealed.is_empty() else added[0])
+					var label := str(kind) + (tile_label(tile) if tiles.size() > 1 else "")
+					var callback := human_concealed_gang if kind == "暗杠" else human_added_gang
+					var button := make_action_button(label, Color(0.62, 0.54, 0.88), callback.bind(tile), {}, primary)
+					button.tooltip_text = str(kind) + tile_label(tile) + (" · 快捷键 G" if primary else " · 点击或聚焦后按 Enter")
+					set_ui_full_text(button, button.tooltip_text, str(kind) + tile_label(tile))
+					if multiple:
+						button.name = "SelfGang_%s_%s" % ["concealed" if kind == "暗杠" else "added", tile]
+					action_bar.add_child(button)
+			if multiple:
+				action_bar.set_meta("multi_gang_default_focus", str(action_bar.get_child(0).name))
 		if action_ai_assist_enabled and action_can_self_discard and not pending_danger_discard_snapshot:
 			var report_snapshot := ai_discard_reports_for_render()
 			var recommended_report = recommended_discard_report(report_snapshot)
@@ -24788,7 +24796,7 @@ func make_achievement_row(key: String, index: int, viewport_snapshot: Vector2 = 
 	return row
 
 
-func make_action_button(text: String, color: Color, callback: Callable, claim_choice: Dictionary = {}) -> Button:
+func make_action_button(text: String, color: Color, callback: Callable, claim_choice: Dictionary = {}, primary_self_gang: bool = false) -> Button:
 	var guarded_callback := callback
 	if mode == "offline" and callback.is_valid():
 		var input_signature := offline_action_input_signature(get_self_hand())
@@ -24798,7 +24806,7 @@ func make_action_button(text: String, color: Color, callback: Callable, claim_ch
 			callback.call()
 	var button = make_base_button(text, guarded_callback)
 	var role: String = str(action_button_visual_role(text))
-	var shortcut_hint := action_button_shortcut_hint(text)
+	var shortcut_hint := "G" if primary_self_gang else action_button_shortcut_hint(text)
 	if role == "chi" and not claim_choice.is_empty():
 		var pending := pending_claim_display_model()
 		var keyboard_choices := ordered_pending_chi_choices(pending.get("chi_choices", []))

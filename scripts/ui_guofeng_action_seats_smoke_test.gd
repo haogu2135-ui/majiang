@@ -203,6 +203,7 @@ func check_action_surfaces(scene: Node) -> void:
 func check_guofeng_battle_inputs(scene: Node, output_dir: String) -> void:
 	await check_table_chrome_lifecycle(scene, output_dir)
 	await check_normal_action_capacity(scene, output_dir)
+	await check_multi_self_gang(scene, output_dir)
 	await prepare_offline_reading_fixture(scene)
 	scene.players[1]["score"] = 32000
 	scene.players[2]["score"] = 23000
@@ -285,6 +286,14 @@ func check_guofeng_battle_inputs(scene: Node, output_dir: String) -> void:
 			await settle()
 			check(scene.offline_pending_claim.is_empty() and scene.players[0]["melds"].size() == 1 and scene.same_tile_list(scene.players[0]["melds"][0], choices[choice_index]["meld"]), "real %s input submits combination %d, not the C default" % [modalities[choice_index], choice_index])
 			await save_reading_capture(scene, output_dir, "action_chi_%d_%s" % [choice_index, modalities[choice_index]], action_seat_state(scene))
+	await prepare_offline_reading_fixture(scene)
+	set_offline_pending_claim_fixture(scene, "peng")
+	await settle()
+	var primary := scene.find_child("PendingClaimPrimaryButton", true, false) as Button
+	check(primary != null and primary.has_focus(), "pending response opens focused on the legal peng")
+	await send_key(KEY_SPACE, 0)
+	await settle()
+	check(scene.offline_pending_claim.is_empty() and scene.players[0]["melds"].is_empty(), "Space passes while the executable peng has focus")
 	await check_countdown_lifecycle(scene, output_dir)
 
 
@@ -744,3 +753,48 @@ func check_normal_action_capacity(scene: Node, output_dir: String) -> void:
 				scene.render_game()
 				await settle()
 				check(scene.find_child("NormalActionOverflowButton", true, false) != null, "cancelled restart restores the bounded primary and More actions")
+
+
+func check_multi_self_gang(scene: Node, output_dir: String) -> void:
+	for input in ["arrow", "mouse", "G"]:
+		await prepare_offline_reading_fixture(scene)
+		scene.hand_keyboard_selection = -1
+		scene.players[0]["hand"] = ["8W", "8W", "8W", "8W", "2W", "2W", "2W", "2W", "E", "3B", "9T"]
+		scene.players[0]["melds"] = [["E", "E", "E"]]
+		if input == "mouse":
+			scene.players[0]["hand"] = ["8W", "8W", "8W", "8W", "5B", "E", "3B", "9T"]
+			scene.players[0]["melds"].append(["5B", "5B", "5B"])
+		scene.ai_state_revision += 1
+		scene.clear_ai_report_cache()
+		scene.render_game()
+		await settle()
+		var expected := ["concealed_2W", "concealed_8W", "added_E"] if input != "mouse" else ["concealed_8W", "added_5B", "added_E"]
+		var targets: Array[Button] = []
+		var dock := scene.find_child("ActionButtonDock", true, false) as Control
+		for suffix in expected:
+			var button := scene.find_child("SelfGang_" + suffix, true, false) as Button
+			check(button != null and button.is_visible_in_tree(), "every legal multi-kong is directly selectable: " + suffix)
+			if button == null:
+				continue
+			check(button.get_meta("action_shortcut", "") == ("G" if targets.is_empty() else ""), "only first legal kong advertises G: " + suffix)
+			check(dock.get_global_rect().grow(1.0).encloses(button.get_global_rect()) and button.size.y >= 44.0, "multi-kong hit target stays inside the dock: " + suffix)
+			targets.append(button)
+		if targets.size() != expected.size():
+			continue
+		check(targets[0].has_focus(), "default focus selects the highest-priority executable kong")
+		var selected_tile := "2W"
+		match input:
+			"arrow":
+				await save_reading_capture(scene, output_dir, "action_multiple_kongs", action_seat_state(scene))
+				await send_key(KEY_RIGHT, 0)
+				check(targets[1].has_focus(), "right arrow focuses the second concealed kong")
+				await send_key(KEY_ENTER, 0)
+				selected_tile = "8W"
+			"mouse":
+				await activate_button(targets[2], "mouse")
+				selected_tile = "E"
+			"G":
+				targets[2].grab_focus()
+				await send_key(KEY_G, 0)
+		await settle()
+		check(scene.players[0]["melds"].has([selected_tile, selected_tile, selected_tile, selected_tile]), "%s submits the expected exact kong %s" % [input, selected_tile])
