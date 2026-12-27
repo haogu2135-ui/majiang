@@ -704,6 +704,21 @@ func handle_ui_cancel() -> bool:
 	if telemetry_sheet_open and ui_overlay_is_visible("TelemetryDataSheet"):
 		close_telemetry_data_sheet()
 		return true
+	var focused_control := get_viewport().gui_get_focus_owner()
+	if focused_control != null and is_instance_valid(focused_control):
+		var focused_name := str(focused_control.name)
+		if focused_name.begins_with("MeldLaneArchiveButton_") or focused_name.begins_with("DiscardRiverArchiveButton_"):
+			# Pager Esc is a reading-navigation escape. It must not fall through to
+			# the pending-claim pass action when a response window is also visible.
+			if has_pending_claim_window():
+				focus_named_control("PendingClaimPrimaryButton")
+			elif mode == "offline" and not get_self_hand().is_empty():
+				focus_hand_tile_control(clampi(hand_keyboard_selection if hand_keyboard_selection >= 0 else 0, 0, get_self_hand().size() - 1))
+			else:
+				var safe_focus := action_bar_default_focus_name()
+				if safe_focus != "":
+					focus_named_control(safe_focus)
+			return true
 	if settings_panel_open and ui_overlay_is_visible("SettingsPanel"):
 		if reset_progress_confirming:
 			reset_progress_confirming = false
@@ -863,6 +878,19 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel") and handle_ui_cancel():
 		get_viewport().set_input_as_handled()
 		return
+	# Right-click is the pointer equivalent of Esc while a reversible drawer or
+	# action surface owns focus. Hand tiles keep their existing right-click route
+	# so a context gesture never leaks into the table cancel path.
+	if event is InputEventMouseButton:
+		var mouse_event := event as InputEventMouseButton
+		if mouse_event.pressed and mouse_event.button_index == MOUSE_BUTTON_RIGHT:
+			var focus_owner := get_viewport().gui_get_focus_owner()
+			var drawer_open := toast_detail_panel != null or tutorial_panel != null or exit_confirm_panel != null or diagnostic_dialog_open or telemetry_sheet_open or settings_panel_open or chat_panel_open or advisor_detail_open or table_log_archive_open
+			var action_focus := focus_owner is Button and not game_keyboard_focus_is_hand_tile(focus_owner)
+			if drawer_open or action_focus:
+				if handle_ui_cancel():
+					get_viewport().set_input_as_handled()
+					return
 	if handle_toast_detail_reading_key(event):
 		get_viewport().set_input_as_handled()
 		return
@@ -8651,12 +8679,24 @@ func added_gang_tiles(seat: int) -> Array[String]:
 	return tiles
 
 func first_concealed_gang_tile(seat: int) -> String:
-	var tiles := concealed_gang_tiles(seat)
-	return tiles[0] if not tiles.is_empty() else ""
+	for candidate in self_gang_candidates(seat):
+		if str(candidate.get("kind", "")) == "concealed":
+			return str(candidate.get("tile", ""))
+	return ""
 
 func first_added_gang_tile(seat: int) -> String:
-	var tiles := added_gang_tiles(seat)
-	return tiles[0] if not tiles.is_empty() else ""
+	for candidate in self_gang_candidates(seat):
+		if str(candidate.get("kind", "")) == "added":
+			return str(candidate.get("tile", ""))
+	return ""
+
+func self_gang_candidates(seat: int) -> Array[Dictionary]:
+	var candidates: Array[Dictionary] = []
+	for tile in concealed_gang_tiles(seat):
+		candidates.append({"kind": "concealed", "tile": str(tile)})
+	for tile in added_gang_tiles(seat):
+		candidates.append({"kind": "added", "tile": str(tile)})
+	return candidates
 
 
 func is_valid_pending_chi_choice(choice: Dictionary) -> bool:

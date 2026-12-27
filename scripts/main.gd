@@ -8143,7 +8143,8 @@ func battle_action_bar_can_retain() -> bool:
 	return action_bar != null and is_instance_valid(action_bar) and action_bar.get_parent() == root_layer
 
 func offline_action_input_signature(hand: Array) -> String:
-	return "%s|%s|%d|%d|%d|%d|%d|%s|%d|%d" % [
+	var gang_candidates_signature := self_gang_candidates_signature()
+	return "%s|%s|%d|%d|%d|%d|%d|%s|%d|%d|%s" % [
 		hand_render_identity_signature(hand),
 		offline_phase,
 		get_current_seat(),
@@ -8154,12 +8155,21 @@ func offline_action_input_signature(hand: Array) -> String:
 		pending_danger_discard_tile,
 		1 if player_ai_assist_enabled() else 0,
 		1 if offline_restart_confirming else 0,
+		gang_candidates_signature,
 	]
+
+
+func self_gang_candidates_signature() -> String:
+	if mode != "offline" or players.is_empty():
+		return ""
+	var concealed := concealed_gang_tiles(0)
+	var added := added_gang_tiles(0)
+	return "暗:%s|补:%s" % [",".join(concealed), ",".join(added)]
 
 
 func battle_action_bar_state_signature() -> String:
 	var hand := get_self_hand()
-	return "%s|%s|%s|%s|%s|%d|%s|%s|%d|%d|%d|%d" % [
+	return "%s|%s|%s|%s|%s|%d|%s|%s|%d|%d|%d|%d|%s" % [
 		mode,
 		offline_phase,
 		active_rule_variant(),
@@ -8172,6 +8182,7 @@ func battle_action_bar_state_signature() -> String:
 		dealer_seat,
 		offline_hand_number,
 		1 if offline_dealer_repeat else 0,
+		self_gang_candidates_signature(),
 	]
 
 func battle_action_bar_identity_signature() -> String:
@@ -15428,23 +15439,33 @@ func draw_actions(parent: Control) -> void:
 				human_self_win()
 			))
 		if action_can_self_discard:
-			var concealed := concealed_gang_tiles(0)
-			var added := added_gang_tiles(0)
-			var multiple := concealed.size() + added.size() > 1
-			for kind in ["暗杠", "补杠"]:
-				var tiles := concealed if kind == "暗杠" else added
-				for tile in tiles:
-					var primary := tile == (concealed[0] if not concealed.is_empty() else added[0])
-					var label := str(kind) + (tile_label(tile) if tiles.size() > 1 else "")
-					var callback := human_concealed_gang if kind == "暗杠" else human_added_gang
-					var button := make_action_button(label, Color(0.62, 0.54, 0.88), callback.bind(tile), {}, primary)
-					button.tooltip_text = str(kind) + tile_label(tile) + (" · 快捷键 G" if primary else " · 点击或聚焦后按 Enter")
-					set_ui_full_text(button, button.tooltip_text, str(kind) + tile_label(tile))
-					if multiple:
-						button.name = "SelfGang_%s_%s" % ["concealed" if kind == "暗杠" else "added", tile]
-					action_bar.add_child(button)
-			if multiple:
-				action_bar.set_meta("multi_gang_default_focus", str(action_bar.get_child(0).name))
+			var gang_candidates := self_gang_candidates(0)
+			var multiple := gang_candidates.size() > 1
+			var first_gang_button_name := ""
+			for candidate_index in range(gang_candidates.size()):
+				var candidate: Dictionary = gang_candidates[candidate_index]
+				var kind_key := str(candidate.get("kind", "concealed"))
+				var kind_label := "暗杠" if kind_key == "concealed" else "补杠"
+				var tile := str(candidate.get("tile", ""))
+				var primary := candidate_index == 0
+				# A lone option keeps the compact historical label. Every multi-option
+				# row names the exact tile so mixed 暗杠/补杠 choices are unambiguous.
+				var label := kind_label + (tile_label(tile) if multiple else "")
+				var callback := human_concealed_gang if kind_key == "concealed" else human_added_gang
+				var button := make_action_button(label, Color(0.62, 0.54, 0.88), callback.bind(tile), {}, primary)
+				button.tooltip_text = kind_label + tile_label(tile) + (" · 快捷键 G" if primary else " · 点击或聚焦后按 Enter")
+				set_ui_full_text(button, button.tooltip_text, kind_label + tile_label(tile))
+				button.set_meta("self_gang_kind", kind_key)
+				button.set_meta("self_gang_tile", tile)
+				button.set_meta("self_gang_candidate_index", candidate_index)
+				button.set_meta("keyboard_visual_order", candidate_index)
+				if multiple:
+					button.name = "SelfGang_%s_%s" % [kind_key, tile]
+				if primary:
+					first_gang_button_name = str(button.name)
+				action_bar.add_child(button)
+			if multiple and first_gang_button_name != "":
+				action_bar.set_meta("multi_gang_default_focus", first_gang_button_name)
 		if action_ai_assist_enabled and action_can_self_discard and not pending_danger_discard_snapshot:
 			var report_snapshot := ai_discard_reports_for_render()
 			var recommended_report = recommended_discard_report(report_snapshot)
@@ -58873,6 +58894,19 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel") and handle_ui_cancel():
 		get_viewport().set_input_as_handled()
 		return
+	# Right-click is the pointer equivalent of Esc while a reversible drawer or
+	# action surface owns focus. Hand tiles keep their existing right-click route
+	# so a context gesture never leaks into the table cancel path.
+	if event is InputEventMouseButton:
+		var mouse_event := event as InputEventMouseButton
+		if mouse_event.pressed and mouse_event.button_index == MOUSE_BUTTON_RIGHT:
+			var focus_owner := get_viewport().gui_get_focus_owner()
+			var drawer_open := toast_detail_panel != null or tutorial_panel != null or exit_confirm_panel != null or diagnostic_dialog_open or telemetry_sheet_open or settings_panel_open or chat_panel_open or advisor_detail_open or table_log_archive_open
+			var action_focus := focus_owner is Button and not game_keyboard_focus_is_hand_tile(focus_owner)
+			if drawer_open or action_focus:
+				if handle_ui_cancel():
+					get_viewport().set_input_as_handled()
+					return
 	if handle_toast_detail_reading_key(event):
 		get_viewport().set_input_as_handled()
 		return
@@ -66661,12 +66695,24 @@ func added_gang_tiles(seat: int) -> Array[String]:
 	return tiles
 
 func first_concealed_gang_tile(seat: int) -> String:
-	var tiles := concealed_gang_tiles(seat)
-	return tiles[0] if not tiles.is_empty() else ""
+	for candidate in self_gang_candidates(seat):
+		if str(candidate.get("kind", "")) == "concealed":
+			return str(candidate.get("tile", ""))
+	return ""
 
 func first_added_gang_tile(seat: int) -> String:
-	var tiles := added_gang_tiles(seat)
-	return tiles[0] if not tiles.is_empty() else ""
+	for candidate in self_gang_candidates(seat):
+		if str(candidate.get("kind", "")) == "added":
+			return str(candidate.get("tile", ""))
+	return ""
+
+func self_gang_candidates(seat: int) -> Array[Dictionary]:
+	var candidates: Array[Dictionary] = []
+	for tile in concealed_gang_tiles(seat):
+		candidates.append({"kind": "concealed", "tile": str(tile)})
+	for tile in added_gang_tiles(seat):
+		candidates.append({"kind": "added", "tile": str(tile)})
+	return candidates
 
 
 func is_valid_pending_chi_choice(choice: Dictionary) -> bool:

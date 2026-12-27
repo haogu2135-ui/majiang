@@ -618,7 +618,8 @@ func battle_action_bar_can_retain() -> bool:
 	return action_bar != null and is_instance_valid(action_bar) and action_bar.get_parent() == root_layer
 
 func offline_action_input_signature(hand: Array) -> String:
-	return "%s|%s|%d|%d|%d|%d|%d|%s|%d|%d" % [
+	var gang_candidates_signature := self_gang_candidates_signature()
+	return "%s|%s|%d|%d|%d|%d|%d|%s|%d|%d|%s" % [
 		hand_render_identity_signature(hand),
 		offline_phase,
 		get_current_seat(),
@@ -629,12 +630,21 @@ func offline_action_input_signature(hand: Array) -> String:
 		pending_danger_discard_tile,
 		1 if player_ai_assist_enabled() else 0,
 		1 if offline_restart_confirming else 0,
+		gang_candidates_signature,
 	]
+
+
+func self_gang_candidates_signature() -> String:
+	if mode != "offline" or players.is_empty():
+		return ""
+	var concealed := concealed_gang_tiles(0)
+	var added := added_gang_tiles(0)
+	return "暗:%s|补:%s" % [",".join(concealed), ",".join(added)]
 
 
 func battle_action_bar_state_signature() -> String:
 	var hand := get_self_hand()
-	return "%s|%s|%s|%s|%s|%d|%s|%s|%d|%d|%d|%d" % [
+	return "%s|%s|%s|%s|%s|%d|%s|%s|%d|%d|%d|%d|%s" % [
 		mode,
 		offline_phase,
 		active_rule_variant(),
@@ -647,6 +657,7 @@ func battle_action_bar_state_signature() -> String:
 		dealer_seat,
 		offline_hand_number,
 		1 if offline_dealer_repeat else 0,
+		self_gang_candidates_signature(),
 	]
 
 func battle_action_bar_identity_signature() -> String:
@@ -1261,6 +1272,7 @@ func release_retained_battle_views() -> void:
 				archive_button.get_parent().remove_child(archive_button)
 			archive_button.queue_free()
 	retained_battle_discard_archive_buttons.clear()
+	retained_battle_discard_archive_focus_seat = -1
 
 
 func battle_table_surface_identity_signature(current_seat: int = -1) -> String:
@@ -1619,6 +1631,13 @@ func retain_battle_discard_archive_buttons_for_render() -> void:
 		return
 	if root_layer == null or not is_instance_valid(root_layer):
 		return
+	retained_battle_discard_archive_focus_seat = -1
+	var focused := get_viewport().gui_get_focus_owner()
+	if focused != null and is_instance_valid(focused):
+		for seat in range(4):
+			if focused.name == "DiscardRiverArchiveButton_%d" % seat:
+				retained_battle_discard_archive_focus_seat = seat
+				break
 	for seat in range(4):
 		var archive_button := root_layer.find_child("DiscardRiverArchiveButton_%d" % seat, true, false) as Button
 		if archive_button == null or not is_instance_valid(archive_button) or archive_button.is_queued_for_deletion():

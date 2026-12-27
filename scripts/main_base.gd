@@ -1533,6 +1533,7 @@ var discard_river_foreground_layer: Control = null
 var retained_battle_discard_river_art: Dictionary = {}
 var retained_battle_discard_owner_overlays: Dictionary = {}
 var retained_battle_discard_archive_buttons: Dictionary = {}
+var retained_battle_discard_archive_focus_seat := -1
 var retained_battle_discard_grids: Dictionary = {}
 var discard_river_history_summary_cache: Dictionary = {}
 var discard_river_history_summary_lru: Dictionary = {}

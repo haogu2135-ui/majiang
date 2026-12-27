@@ -2103,23 +2103,33 @@ func draw_actions(parent: Control) -> void:
 				human_self_win()
 			))
 		if action_can_self_discard:
-			var concealed := concealed_gang_tiles(0)
-			var added := added_gang_tiles(0)
-			var multiple := concealed.size() + added.size() > 1
-			for kind in ["暗杠", "补杠"]:
-				var tiles := concealed if kind == "暗杠" else added
-				for tile in tiles:
-					var primary := tile == (concealed[0] if not concealed.is_empty() else added[0])
-					var label := str(kind) + (tile_label(tile) if tiles.size() > 1 else "")
-					var callback := human_concealed_gang if kind == "暗杠" else human_added_gang
-					var button := make_action_button(label, Color(0.62, 0.54, 0.88), callback.bind(tile), {}, primary)
-					button.tooltip_text = str(kind) + tile_label(tile) + (" · 快捷键 G" if primary else " · 点击或聚焦后按 Enter")
-					set_ui_full_text(button, button.tooltip_text, str(kind) + tile_label(tile))
-					if multiple:
-						button.name = "SelfGang_%s_%s" % ["concealed" if kind == "暗杠" else "added", tile]
-					action_bar.add_child(button)
-			if multiple:
-				action_bar.set_meta("multi_gang_default_focus", str(action_bar.get_child(0).name))
+			var gang_candidates := self_gang_candidates(0)
+			var multiple := gang_candidates.size() > 1
+			var first_gang_button_name := ""
+			for candidate_index in range(gang_candidates.size()):
+				var candidate: Dictionary = gang_candidates[candidate_index]
+				var kind_key := str(candidate.get("kind", "concealed"))
+				var kind_label := "暗杠" if kind_key == "concealed" else "补杠"
+				var tile := str(candidate.get("tile", ""))
+				var primary := candidate_index == 0
+				# A lone option keeps the compact historical label. Every multi-option
+				# row names the exact tile so mixed 暗杠/补杠 choices are unambiguous.
+				var label := kind_label + (tile_label(tile) if multiple else "")
+				var callback := human_concealed_gang if kind_key == "concealed" else human_added_gang
+				var button := make_action_button(label, Color(0.62, 0.54, 0.88), callback.bind(tile), {}, primary)
+				button.tooltip_text = kind_label + tile_label(tile) + (" · 快捷键 G" if primary else " · 点击或聚焦后按 Enter")
+				set_ui_full_text(button, button.tooltip_text, kind_label + tile_label(tile))
+				button.set_meta("self_gang_kind", kind_key)
+				button.set_meta("self_gang_tile", tile)
+				button.set_meta("self_gang_candidate_index", candidate_index)
+				button.set_meta("keyboard_visual_order", candidate_index)
+				if multiple:
+					button.name = "SelfGang_%s_%s" % [kind_key, tile]
+				if primary:
+					first_gang_button_name = str(button.name)
+				action_bar.add_child(button)
+			if multiple and first_gang_button_name != "":
+				action_bar.set_meta("multi_gang_default_focus", first_gang_button_name)
 		if action_ai_assist_enabled and action_can_self_discard and not pending_danger_discard_snapshot:
 			var report_snapshot := ai_discard_reports_for_render()
 			var recommended_report = recommended_discard_report(report_snapshot)
@@ -12711,6 +12721,13 @@ func cycle_discard_archive_window_from_button(button_id: int) -> void:
 	if seat >= 0:
 		cycle_discard_archive_window(seat, visible_capacity)
 
+func restore_discard_archive_focus(button_id: int) -> void:
+	var archive_button := node_from_instance_id(button_id) as Button
+	if archive_button == null or not is_instance_valid(archive_button) or archive_button.is_queued_for_deletion():
+		return
+	if archive_button.visible and not archive_button.disabled and archive_button.focus_mode != Control.FOCUS_NONE:
+		archive_button.grab_focus()
+
 
 func discard_archive_button_focus_visual_by_id(button_id: int, focused: bool) -> void:
 	var archive_button := node_from_instance_id(button_id) as Button
@@ -13063,6 +13080,9 @@ func draw_discard_river_owner_overlay(parent: Control, seat: int, zone_rect: Rec
 			archive_button.focus_entered.connect(Callable(self, "discard_archive_button_focus_visual_by_id").bind(archive_button_id, true))
 			archive_button.focus_exited.connect(Callable(self, "discard_archive_button_focus_visual_by_id").bind(archive_button_id, false))
 			archive_button.set_meta("archive_focus_visual_bound", true)
+		if retained_battle_discard_archive_focus_seat == seat:
+			retained_battle_discard_archive_focus_seat = -1
+			call_deferred("restore_discard_archive_focus", archive_button.get_instance_id())
 		discard_archive_button_focus_visual_by_id(archive_button.get_instance_id(), archive_button.has_focus())
 	return overlay
 
@@ -22865,6 +22885,10 @@ func draw_table_log_archive_panel(parent: Control) -> void:
 			history_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			configure_wrapped_label(history_row, archive_usable_w, history_row_h, 5.0)
 			history_row.tooltip_text = history_text
+	# The archive is a modal reading surface. Keep Tab and directional focus
+	# inside its close/scroll pair so a live claim redraw cannot expose the table
+	# action bar behind it.
+	configure_ordered_focus_navigation(panel, [close_button, scroll], "TableLogArchiveCloseButton")
 	call_deferred("scroll_table_log_archive_to_end", scroll.get_instance_id())
 
 

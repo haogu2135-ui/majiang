@@ -8872,6 +8872,9 @@ func show_chat_panel() -> void:
 	var chat_focus_controls: Array[Control] = [close_button]
 	if table_log_button != null:
 		chat_focus_controls.append(table_log_button)
+	# Keep the readable message history in the native Tab route so a keyboard
+	# user can enter the scroll lane without a scripted grab_focus call.
+	chat_focus_controls.append(chat_scroll)
 	for quick_child in quick_row.get_children():
 		var quick_control := quick_child as Control
 		if quick_control != null:
