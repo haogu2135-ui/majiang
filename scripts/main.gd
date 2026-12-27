@@ -30802,7 +30802,7 @@ func online_lobby_roster_reading_layout(parent_size: Vector2) -> Dictionary:
 	var title_height := 0.0 if compact_large else ceilf(ui_cjk_font().get_height(accessibility_font_size(13))) + 4.0
 	var row_height := ceilf(ui_cjk_font().get_height(accessibility_font_size(16))) + 1.0
 	if use_jiangnan_secondary_composition():
-		row_height = maxf(44.0, row_height)
+		row_height = maxf(52.0 if large_text_enabled else 44.0, row_height)
 	var roster_top := parent_size.y * 0.255 + 4.0
 	var roster_height := title_height + 4.0 * row_height + 3.0 * 2.0 + 2.0
 	return {"top": roster_top, "height": roster_height, "title_height": title_height, "row_height": row_height, "log_top": maxf(parent_size.y * 0.632, roster_top + roster_height + 4.0), "compact_large": compact_large}
@@ -30866,7 +30866,7 @@ func draw_online_lobby_roster_panel(parent: Control) -> Control:
 		apply_rect(seal_label, rect_full(0.0, 0.0, 1.0, 1.0))
 		var name = make_label(row, online_lobby_slot_name(entry), 16, Color(0.95, 0.96, 0.84, 0.98 if active else 0.78), true)
 		name.name = "OnlineLobbyRosterName_%d" % i
-		apply_rect(name, rect_full(0.118, 0.0, 0.500, 1.0))
+		apply_rect(name, rect_full(0.118, 0.08, 0.500, 0.92))
 		name.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		name.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.82))
 		name.add_theme_constant_override("outline_size", 1)
@@ -30884,7 +30884,7 @@ func draw_online_lobby_roster_panel(parent: Control) -> Control:
 			state_icon.set_meta("column_rect", rect_full(0.525, 0.205, 0.585, 0.795))
 		var state = make_label(row, online_lobby_slot_state(entry, i), 16, Color(0.82, 0.94, 0.74, 0.96 if active else 0.74), false)
 		state.name = "OnlineLobbyRosterState_%d" % i
-		apply_rect(state, rect_full(0.610, 0.0, 0.940, 1.0))
+		apply_rect(state, rect_full(0.610, 0.08, 0.940, 0.92))
 		state.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		state.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.82))
 		state.add_theme_constant_override("outline_size", 1)
@@ -31329,6 +31329,10 @@ func draw_pending_claim_timer_art(parent: Control, root_slot: bool = false) -> C
 		var desired_timer_h: float = maxf(50.0 if compact_timer_lt_top else 66.0, est_countdown_h + est_warning_h + (16.0 if compact_timer_lt_top else 34.0))
 		var timer_bottom := minf(timer_top + desired_timer_h / content_size.y, seat_rect.position.y - seat_gap_px / content_size.y)
 		timer_rect = rect_full(seat_rect.position.x, timer_top, seat_rect.size.x, timer_bottom)
+		if pending_claim_remaining_seconds() < 0:
+			var waiting_text_width := ui_heading_font().get_string_size(pending_claim_timer_text(), HORIZONTAL_ALIGNMENT_LEFT, -1.0, accessibility_font_size(13)).x
+			var required_width := (waiting_text_width + 28.0) / maxf(1.0, content_size.x)
+			timer_rect.size.x = maxf(timer_rect.size.x, minf(0.360, timer_rect.position.x + required_width))
 	var timer := make_gpt_center_crop_plate_rect(timer_rect, Color.WHITE, "menu_card_readable_gpt", 1.0)
 	timer.self_modulate = Color.WHITE
 	timer.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
@@ -36540,7 +36544,7 @@ func draw_top_hud_hand_progress(parent: Control) -> Control:
 	# Keep the match-progress lane below the widened offline title/status band.
 	# The previous 0.505 top overlapped the title's measured 0.535 bottom at
 	# 960/1280/1920, which made the three native facts compete for one lane.
-	var progress_rect := Rect2(Vector2(progress_left, 0.545), Vector2(progress_right, 0.965 if compact_lt_progress else 0.875))
+	var progress_rect := Rect2(Vector2(progress_left, 0.620), Vector2(progress_right, 0.975 if compact_lt_progress else 0.950))
 	var progress := make_layout_host(progress_rect)
 	progress.name = "TopHudHandProgress"
 	parent.add_child(progress)
@@ -51656,14 +51660,14 @@ func show_daily_login_panel(login_result: Dictionary) -> void:
 		reward_text += "铜钱 +100"
 
 	var large_checkin_layout := large_text_enabled or daily_login_viewport_size.y <= 560.0
-	var reward_top := 0.456
-	var reward_bottom := 0.560
-	var progress_top := 0.566
-	var progress_bottom := 0.650
-	var claim_top := 0.678
-	var claim_bottom := 0.776
-	var forecast_top := 0.828
-	var forecast_bottom := 0.928
+	var reward_top := 0.442
+	var reward_bottom := 0.585
+	var progress_top := 0.592
+	var progress_bottom := 0.675
+	var claim_top := 0.700
+	var claim_bottom := 0.790
+	var forecast_top := 0.812
+	var forecast_bottom := 0.948
 	var daily_reward_altar_tex := guofeng_overall_daily_reward_altar_texture() if not high_contrast_enabled else null
 	if daily_reward_altar_tex != null:
 		var reward_altar := TextureRect.new()
@@ -51949,7 +51953,7 @@ func show_daily_login_panel(login_result: Dictionary) -> void:
 	forecast_title.name = "DailyLoginForecastTitle"
 	forecast_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	forecast_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	apply_rect(forecast_title, rect_full(0.048, 0.12, 0.620, 0.48))
+	apply_rect(forecast_title, rect_full(0.048, 0.12, 0.620, 0.43))
 	configure_clipped_label(forecast_title)
 	var forecast_badge = make_label(forecast_panel, forecast_badge_text, commercial_ui_font_size(14, 3), Color(0.50, 0.10, 0.08) if not claimed_today else Color(0.12, 0.28, 0.18), true)
 	forecast_badge.name = "DailyLoginForecastBadge"
@@ -51962,7 +51966,7 @@ func show_daily_login_panel(login_result: Dictionary) -> void:
 	set_ui_full_text(forecast_badge, forecast_badge_text, "七日奖励预告状态")
 	var forecast_body = make_label(forecast_panel, forecast_body_text, commercial_ui_font_size(13 if large_checkin_layout else 14, 3), Color(0.14, 0.24, 0.19), true)
 	forecast_body.name = "DailyLoginForecastBody"
-	apply_rect(forecast_body, rect_full(0.048, 0.50, 0.650, 0.90))
+	apply_rect(forecast_body, rect_full(0.048, 0.56, 0.650, 0.90))
 	forecast_body.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	forecast_body.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	configure_clipped_label(forecast_body)
@@ -59385,7 +59389,13 @@ func handle_game_keyboard_input(event: InputEvent) -> bool:
 	var key := keyboard_event_key(key_event)
 	if offline_restart_confirming and mode == "offline":
 		return false
-	if (key in [KEY_ENTER, KEY_KP_ENTER] or (key == KEY_SPACE and not has_pending_claim_window())) and game_keyboard_focus_is_action_button():
+	if key in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE] and game_keyboard_focus_is_action_button():
+		if has_pending_claim_window() and key == KEY_SPACE:
+			var focused_action := get_viewport().gui_get_focus_owner() as Button
+			if focused_action != null and not focused_action.disabled:
+				focused_action.pressed.emit()
+				return true
+			return false
 		return false
 	var hand_navigation_key := key in [KEY_LEFT, KEY_RIGHT] or key_event.is_action_pressed("ui_left") or key_event.is_action_pressed("ui_right")
 	if hand_navigation_key and game_keyboard_focus_is_action_button():
@@ -62618,6 +62628,14 @@ func action_dock_rect_for_count(count: int, viewport_snapshot: Vector2 = Vector2
 		var solver_total: float = float(count) * width + float(maxi(0, count - 1) * separation) + solver_hpad
 		dock_pixels = maxf(solver_total, measured_total)
 	var min_left = maxf(dock_rect.position.x, bar_rect.position.x - 12.0 / content_width) if danger_confirm_mode else dock_rect.position.x
+	# The live bottom wall is a physical bitmap lane. Keep the action dock to its
+	# right edge whenever the measured button stack would otherwise cross the last
+	# wall back at compact and capacity fixtures.
+	if not danger_confirm_mode and not ended_action_mode and not disconnected_online:
+		var bottom_wall := battle_table_anchor_root_rect(Rect2(WALL_LAYOUTS[1][0], WALL_LAYOUTS[1][1]), resolved_viewport)
+		var wall_right_clear := bottom_wall.size.x + (WALL_BACK_TILE_SIZE.x + 4.0) / content_width
+		if wall_right_clear < dock_rect.size.x:
+			min_left = maxf(min_left, wall_right_clear)
 	var left = max(min_left, bar_rect.size.x - dock_pixels / content_width)
 	return Rect2(Vector2(left, dock_rect.position.y), Vector2(dock_right_edge, dock_rect.size.y))
 
@@ -63978,7 +63996,7 @@ func ensure_update_dialog() -> void:
 	update_status_label.set_meta("error_is_self_describing", true)
 	# Reserve a second compact line for network/error states while reclaiming
 	# dead void above the progress rail so release notes fit >=5 unclipped lines.
-	apply_rect(update_status_label, rect_full(0.07, 0.158, 0.93, 0.284 if large_text_enabled else 0.248))
+	apply_rect(update_status_label, rect_full(0.07, 0.158, 0.93, 0.245 if large_text_enabled else 0.220))
 	update_status_label.vertical_alignment = VERTICAL_ALIGNMENT_TOP if large_text_enabled else VERTICAL_ALIGNMENT_CENTER
 	update_status_label.tooltip_text = update_message
 	configure_wrapped_label(update_status_label, paper_width * 0.86, 0.0, 4.0)

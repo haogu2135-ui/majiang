@@ -17458,7 +17458,7 @@ func online_lobby_roster_reading_layout(parent_size: Vector2) -> Dictionary:
 	var title_height := 0.0 if compact_large else ceilf(ui_cjk_font().get_height(accessibility_font_size(13))) + 4.0
 	var row_height := ceilf(ui_cjk_font().get_height(accessibility_font_size(16))) + 1.0
 	if use_jiangnan_secondary_composition():
-		row_height = maxf(44.0, row_height)
+		row_height = maxf(52.0 if large_text_enabled else 44.0, row_height)
 	var roster_top := parent_size.y * 0.255 + 4.0
 	var roster_height := title_height + 4.0 * row_height + 3.0 * 2.0 + 2.0
 	return {"top": roster_top, "height": roster_height, "title_height": title_height, "row_height": row_height, "log_top": maxf(parent_size.y * 0.632, roster_top + roster_height + 4.0), "compact_large": compact_large}
@@ -17522,7 +17522,7 @@ func draw_online_lobby_roster_panel(parent: Control) -> Control:
 		apply_rect(seal_label, rect_full(0.0, 0.0, 1.0, 1.0))
 		var name = make_label(row, online_lobby_slot_name(entry), 16, Color(0.95, 0.96, 0.84, 0.98 if active else 0.78), true)
 		name.name = "OnlineLobbyRosterName_%d" % i
-		apply_rect(name, rect_full(0.118, 0.0, 0.500, 1.0))
+		apply_rect(name, rect_full(0.118, 0.08, 0.500, 0.92))
 		name.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		name.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.82))
 		name.add_theme_constant_override("outline_size", 1)
@@ -17540,7 +17540,7 @@ func draw_online_lobby_roster_panel(parent: Control) -> Control:
 			state_icon.set_meta("column_rect", rect_full(0.525, 0.205, 0.585, 0.795))
 		var state = make_label(row, online_lobby_slot_state(entry, i), 16, Color(0.82, 0.94, 0.74, 0.96 if active else 0.74), false)
 		state.name = "OnlineLobbyRosterState_%d" % i
-		apply_rect(state, rect_full(0.610, 0.0, 0.940, 1.0))
+		apply_rect(state, rect_full(0.610, 0.08, 0.940, 0.92))
 		state.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		state.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.82))
 		state.add_theme_constant_override("outline_size", 1)
@@ -17985,6 +17985,10 @@ func draw_pending_claim_timer_art(parent: Control, root_slot: bool = false) -> C
 		var desired_timer_h: float = maxf(50.0 if compact_timer_lt_top else 66.0, est_countdown_h + est_warning_h + (16.0 if compact_timer_lt_top else 34.0))
 		var timer_bottom := minf(timer_top + desired_timer_h / content_size.y, seat_rect.position.y - seat_gap_px / content_size.y)
 		timer_rect = rect_full(seat_rect.position.x, timer_top, seat_rect.size.x, timer_bottom)
+		if pending_claim_remaining_seconds() < 0:
+			var waiting_text_width := ui_heading_font().get_string_size(pending_claim_timer_text(), HORIZONTAL_ALIGNMENT_LEFT, -1.0, accessibility_font_size(13)).x
+			var required_width := (waiting_text_width + 28.0) / maxf(1.0, content_size.x)
+			timer_rect.size.x = maxf(timer_rect.size.x, minf(0.360, timer_rect.position.x + required_width))
 	var timer := make_gpt_center_crop_plate_rect(timer_rect, Color.WHITE, "menu_card_readable_gpt", 1.0)
 	timer.self_modulate = Color.WHITE
 	timer.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
@@ -23196,7 +23200,7 @@ func draw_top_hud_hand_progress(parent: Control) -> Control:
 	# Keep the match-progress lane below the widened offline title/status band.
 	# The previous 0.505 top overlapped the title's measured 0.535 bottom at
 	# 960/1280/1920, which made the three native facts compete for one lane.
-	var progress_rect := Rect2(Vector2(progress_left, 0.545), Vector2(progress_right, 0.965 if compact_lt_progress else 0.875))
+	var progress_rect := Rect2(Vector2(progress_left, 0.620), Vector2(progress_right, 0.975 if compact_lt_progress else 0.950))
 	var progress := make_layout_host(progress_rect)
 	progress.name = "TopHudHandProgress"
 	parent.add_child(progress)

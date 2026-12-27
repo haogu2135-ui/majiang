@@ -9211,14 +9211,14 @@ func show_daily_login_panel(login_result: Dictionary) -> void:
 		reward_text += "铜钱 +100"
 
 	var large_checkin_layout := large_text_enabled or daily_login_viewport_size.y <= 560.0
-	var reward_top := 0.456
-	var reward_bottom := 0.560
-	var progress_top := 0.566
-	var progress_bottom := 0.650
-	var claim_top := 0.678
-	var claim_bottom := 0.776
-	var forecast_top := 0.828
-	var forecast_bottom := 0.928
+	var reward_top := 0.442
+	var reward_bottom := 0.585
+	var progress_top := 0.592
+	var progress_bottom := 0.675
+	var claim_top := 0.700
+	var claim_bottom := 0.790
+	var forecast_top := 0.812
+	var forecast_bottom := 0.948
 	var daily_reward_altar_tex := guofeng_overall_daily_reward_altar_texture() if not high_contrast_enabled else null
 	if daily_reward_altar_tex != null:
 		var reward_altar := TextureRect.new()
@@ -9504,7 +9504,7 @@ func show_daily_login_panel(login_result: Dictionary) -> void:
 	forecast_title.name = "DailyLoginForecastTitle"
 	forecast_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	forecast_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	apply_rect(forecast_title, rect_full(0.048, 0.12, 0.620, 0.48))
+	apply_rect(forecast_title, rect_full(0.048, 0.12, 0.620, 0.43))
 	configure_clipped_label(forecast_title)
 	var forecast_badge = make_label(forecast_panel, forecast_badge_text, commercial_ui_font_size(14, 3), Color(0.50, 0.10, 0.08) if not claimed_today else Color(0.12, 0.28, 0.18), true)
 	forecast_badge.name = "DailyLoginForecastBadge"
@@ -9517,7 +9517,7 @@ func show_daily_login_panel(login_result: Dictionary) -> void:
 	set_ui_full_text(forecast_badge, forecast_badge_text, "七日奖励预告状态")
 	var forecast_body = make_label(forecast_panel, forecast_body_text, commercial_ui_font_size(13 if large_checkin_layout else 14, 3), Color(0.14, 0.24, 0.19), true)
 	forecast_body.name = "DailyLoginForecastBody"
-	apply_rect(forecast_body, rect_full(0.048, 0.50, 0.650, 0.90))
+	apply_rect(forecast_body, rect_full(0.048, 0.56, 0.650, 0.90))
 	forecast_body.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	forecast_body.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	configure_clipped_label(forecast_body)

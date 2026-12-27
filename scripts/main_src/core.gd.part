@@ -1312,7 +1312,13 @@ func handle_game_keyboard_input(event: InputEvent) -> bool:
 	var key := keyboard_event_key(key_event)
 	if offline_restart_confirming and mode == "offline":
 		return false
-	if (key in [KEY_ENTER, KEY_KP_ENTER] or (key == KEY_SPACE and not has_pending_claim_window())) and game_keyboard_focus_is_action_button():
+	if key in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE] and game_keyboard_focus_is_action_button():
+		if has_pending_claim_window() and key == KEY_SPACE:
+			var focused_action := get_viewport().gui_get_focus_owner() as Button
+			if focused_action != null and not focused_action.disabled:
+				focused_action.pressed.emit()
+				return true
+			return false
 		return false
 	var hand_navigation_key := key in [KEY_LEFT, KEY_RIGHT] or key_event.is_action_pressed("ui_left") or key_event.is_action_pressed("ui_right")
 	if hand_navigation_key and game_keyboard_focus_is_action_button():
@@ -4545,6 +4551,14 @@ func action_dock_rect_for_count(count: int, viewport_snapshot: Vector2 = Vector2
 		var solver_total: float = float(count) * width + float(maxi(0, count - 1) * separation) + solver_hpad
 		dock_pixels = maxf(solver_total, measured_total)
 	var min_left = maxf(dock_rect.position.x, bar_rect.position.x - 12.0 / content_width) if danger_confirm_mode else dock_rect.position.x
+	# The live bottom wall is a physical bitmap lane. Keep the action dock to its
+	# right edge whenever the measured button stack would otherwise cross the last
+	# wall back at compact and capacity fixtures.
+	if not danger_confirm_mode and not ended_action_mode and not disconnected_online:
+		var bottom_wall := battle_table_anchor_root_rect(Rect2(WALL_LAYOUTS[1][0], WALL_LAYOUTS[1][1]), resolved_viewport)
+		var wall_right_clear := bottom_wall.size.x + (WALL_BACK_TILE_SIZE.x + 4.0) / content_width
+		if wall_right_clear < dock_rect.size.x:
+			min_left = maxf(min_left, wall_right_clear)
 	var left = max(min_left, bar_rect.size.x - dock_pixels / content_width)
 	return Rect2(Vector2(left, dock_rect.position.y), Vector2(dock_right_edge, dock_rect.size.y))
 
@@ -5905,7 +5919,7 @@ func ensure_update_dialog() -> void:
 	update_status_label.set_meta("error_is_self_describing", true)
 	# Reserve a second compact line for network/error states while reclaiming
 	# dead void above the progress rail so release notes fit >=5 unclipped lines.
-	apply_rect(update_status_label, rect_full(0.07, 0.158, 0.93, 0.284 if large_text_enabled else 0.248))
+	apply_rect(update_status_label, rect_full(0.07, 0.158, 0.93, 0.245 if large_text_enabled else 0.220))
 	update_status_label.vertical_alignment = VERTICAL_ALIGNMENT_TOP if large_text_enabled else VERTICAL_ALIGNMENT_CENTER
 	update_status_label.tooltip_text = update_message
 	configure_wrapped_label(update_status_label, paper_width * 0.86, 0.0, 4.0)
