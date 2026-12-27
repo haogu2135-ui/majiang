@@ -39817,12 +39817,14 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 				old_glow_tween = button.get_meta("tile_hover_tween") as Tween
 			if old_glow_tween != null and is_instance_valid(old_glow_tween):
 				old_glow_tween.kill()
-			var g_tw := button.create_tween()
-			button.set_meta("tile_hover_tween", g_tw)
-			g_tw.set_parallel(true)
-			if glow_rect != null:
+			var g_tw: Tween = null
+			if glow_rect != null or (ui_motion_enabled() and button.has_meta("tile_base_offset_top")):
+				g_tw = button.create_tween()
+				button.set_meta("tile_hover_tween", g_tw)
+				g_tw.set_parallel(true)
+			if g_tw != null and glow_rect != null:
 				g_tw.tween_property(glow_rect, "modulate:a", 0.88 if hover_aura_tex != null else 0.14, 0.12).from(0.0).set_ease(Tween.EASE_OUT)
-			if ui_motion_enabled() and button.has_meta("tile_base_offset_top"):
+			if g_tw != null and ui_motion_enabled() and button.has_meta("tile_base_offset_top"):
 				var base_t := float(button.get_meta("tile_base_offset_top"))
 				var base_b := float(button.get_meta("tile_base_offset_bottom"))
 				var hover_lift: float = 3.0 if highlighted else 6.0
@@ -39863,10 +39865,12 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 				old_glow_tween = button.get_meta("tile_hover_tween") as Tween
 			if old_glow_tween != null and is_instance_valid(old_glow_tween):
 				old_glow_tween.kill()
-			var g_tw := button.create_tween()
-			button.set_meta("tile_hover_tween", g_tw)
-			g_tw.set_parallel(true)
+			var g_tw: Tween = null
 			if ui_motion_enabled() and button.has_meta("tile_base_offset_top"):
+				g_tw = button.create_tween()
+				button.set_meta("tile_hover_tween", g_tw)
+				g_tw.set_parallel(true)
+			if g_tw != null and ui_motion_enabled() and button.has_meta("tile_base_offset_top"):
 				var base_t := float(button.get_meta("tile_base_offset_top"))
 				var base_b := float(button.get_meta("tile_base_offset_bottom"))
 				g_tw.tween_property(button, "offset_top", base_t, 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
@@ -39884,7 +39888,7 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 							var aux_b := float(aux_node.get_meta("tile_base_offset_bottom"))
 							g_tw.tween_property(aux_node, "offset_top", aux_t, 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 							g_tw.tween_property(aux_node, "offset_bottom", aux_b, 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-			if glow_rect != null and is_instance_valid(glow_rect):
+			if g_tw != null and glow_rect != null and is_instance_valid(glow_rect):
 				g_tw.tween_property(glow_rect, "modulate:a", 0.0, 0.12).from(glow_rect.modulate.a).set_ease(Tween.EASE_IN)
 				g_tw.chain().tween_callback(Callable(self, "queue_free_node_by_id").bind(glow_rect.get_instance_id()))
 		)
@@ -59194,7 +59198,13 @@ func handle_hand_pointer_left(index: int, tile: String, callback: Callable) -> v
 		return
 	hand_keyboard_selection = index
 	hand_hovered_selection = index
-	set_status("已选%s · 再点或按Enter出牌 · 同牌可见%d张" % [tile_label(tile), same_tile_visible_count(tile)])
+	# Native pointer activation is a complete action. Keyboard navigation keeps
+	# its explicit select-then-Enter path, while mouse/touch release must not
+	# leave a legal tile stranded in a visual-only selected state.
+	if callback.is_valid():
+		callback.call()
+		return
+	set_status("已选%s · 按Enter出牌 · 同牌可见%d张" % [tile_label(tile), same_tile_visible_count(tile)])
 	refresh_same_tile_link_highlights(tile)
 	request_game_render()
 

@@ -1130,7 +1130,13 @@ func handle_hand_pointer_left(index: int, tile: String, callback: Callable) -> v
 		return
 	hand_keyboard_selection = index
 	hand_hovered_selection = index
-	set_status("已选%s · 再点或按Enter出牌 · 同牌可见%d张" % [tile_label(tile), same_tile_visible_count(tile)])
+	# Native pointer activation is a complete action. Keyboard navigation keeps
+	# its explicit select-then-Enter path, while mouse/touch release must not
+	# leave a legal tile stranded in a visual-only selected state.
+	if callback.is_valid():
+		callback.call()
+		return
+	set_status("已选%s · 按Enter出牌 · 同牌可见%d张" % [tile_label(tile), same_tile_visible_count(tile)])
 	refresh_same_tile_link_highlights(tile)
 	request_game_render()
 
