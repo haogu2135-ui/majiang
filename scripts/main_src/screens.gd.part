@@ -4241,7 +4241,12 @@ func _show_rules_screen_impl() -> void:
 	mark_ui_optimization(rules_scroll_hit_target, "F-536")
 	# Keep the transparent touch surface inside the scrollbar lane. The content
 	# viewport ends before this lane, so the last text column remains clickable.
-	apply_rect(rules_scroll_hit_target, rect_full(0.948 if wide_rules else (0.928 if compact_rules_header else 0.938), rules_content_top, 0.988 if wide_rules else (0.980 if compact_rules_header else 0.986), rules_content_bottom))
+	# Keep the transparent input lane visibly outside the text viewport after
+	# fractional anchor rounding, and preserve a real 44px touch target on the
+	# compact 960px layout.
+	var rules_hit_left := 0.952 if wide_rules else (0.932 if compact_rules_header else 0.942)
+	var rules_hit_right := 0.992 if wide_rules else (0.992 if compact_rules_header else 0.992)
+	apply_rect(rules_scroll_hit_target, rect_full(rules_hit_left, rules_content_top, rules_hit_right, rules_content_bottom))
 	panel.add_child(rules_scroll_hit_target)
 	content_scroll.set_meta("compact_first_section_boundary", "first_complete_section_then_scroll")
 	content_scroll.set_meta("content_bottom_anchor", rules_content_bottom)
