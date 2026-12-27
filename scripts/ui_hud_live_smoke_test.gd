@@ -78,6 +78,10 @@ func check_live_hud(scene: Node, viewport_size: Vector2i) -> void:
 	var online_hud := scene.find_child("TopHud3DShell", true, false) as Control
 	var online_hud_id := online_hud.get_instance_id() if online_hud != null else 0
 	status = scene.find_child("TopHudStatus", true, false) as Label
+	var online_pending_timer := scene.find_child("PendingClaimTimerText", true, false) as Label
+	var online_pending_warning := scene.find_child("PendingClaimAutoPassWarning", true, false) as Label
+	check(online_pending_timer != null and online_pending_timer.text == "等待服务器计时" and online_pending_timer.get_meta("accessible_name", "") == "等待服务器提供响应倒计时" and online_pending_timer.get_meta("timeout_result", "") == "等待服务器响应，不显示本地自动过倒计时", "online pending without a deadline exposes a server-wait timer semantic")
+	check(online_pending_warning == null or not online_pending_warning.is_visible_in_tree(), "online pending without a deadline hides the local auto-pass consequence")
 	check_wall(scene, 55, "healthy online Sichuan")
 	scene.online_game["wallCount"] = 18
 	scene.refresh_battle_hud_lane()

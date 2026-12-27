@@ -31321,8 +31321,10 @@ func draw_pending_claim_timer_art(parent: Control, root_slot: bool = false) -> C
 	timer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	timer_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	timer_label.set_meta("status_hierarchy", "primary_pending_window")
-	timer_label.set_meta("timeout_result", "响应超时后自动过")
-	set_ui_full_text(timer_label, pending_claim_timer_text(), "吃碰杠胡响应倒计时；到0秒将自动过")
+	var timer_has_deadline := pending_claim_remaining_seconds() >= 0
+	var timer_accessible_name := "吃碰杠胡响应倒计时；到0秒将自动过" if timer_has_deadline else "等待服务器提供响应倒计时"
+	timer_label.set_meta("timeout_result", "响应超时后自动过" if timer_has_deadline else "等待服务器响应，不显示本地自动过倒计时")
+	set_ui_full_text(timer_label, pending_claim_timer_text(), timer_accessible_name)
 	mark_ui_optimization(timer_label, "F-065")
 	mark_ui_optimization(timer_label, "F-100")
 	var warning_copy := pending_claim_auto_pass_text()
@@ -58370,9 +58372,14 @@ func update_pending_claim_live_state() -> void:
 	var timer_label := pending_claim_timer_label
 	if timer_label != null and is_instance_valid(timer_label):
 		var timer_text := pending_claim_timer_text()
+		var timer_has_deadline := pending_claim_remaining_seconds() >= 0
+		var timer_accessible_name := "吃碰杠胡响应倒计时；到0秒将自动过" if timer_has_deadline else "等待服务器提供响应倒计时"
 		if timer_text != pending_claim_last_timer_text:
 			timer_label.text = timer_text
 			pending_claim_last_timer_text = timer_text
+		if str(timer_label.get_meta("accessible_name", "")) != timer_accessible_name or str(timer_label.get_meta("timeout_result", "")) != ("响应超时后自动过" if timer_has_deadline else "等待服务器响应，不显示本地自动过倒计时"):
+			set_ui_full_text(timer_label, timer_text, timer_accessible_name)
+			timer_label.set_meta("timeout_result", "响应超时后自动过" if timer_has_deadline else "等待服务器响应，不显示本地自动过倒计时")
 		var auto_pass_text := pending_claim_auto_pass_text()
 		if auto_pass_text == "" and (pending_claim_remaining_seconds() >= 0 or mode == "offline"):
 			auto_pass_text = "到0自动过"
