@@ -971,6 +971,11 @@ func keyboard_extended_number_index(event: InputEventKey, hand_size: int) -> int
 	if hand_size <= 10:
 		return -1
 	var key := keyboard_event_key(event)
+	match key:
+		KEY_MINUS:
+			return 10
+		KEY_EQUAL:
+			return 11
 	if event.shift_pressed:
 		match key:
 			KEY_1, KEY_KP_1:
@@ -1273,7 +1278,7 @@ func handle_game_keyboard_input(event: InputEvent) -> bool:
 	var extended_number_index := keyboard_extended_number_index(key_event, get_self_hand().size())
 	if extended_number_index >= 0:
 		number_index = extended_number_index
-	var recognized_key := number_index >= 0 or extended_number_index >= 0 or key in [KEY_LEFT, KEY_RIGHT, KEY_HOME, KEY_END, KEY_C, KEY_P, KEY_G, KEY_H, KEY_X, KEY_SPACE, KEY_ENTER, KEY_KP_ENTER, KEY_Q, KEY_W, KEY_E, KEY_R]
+	var recognized_key := number_index >= 0 or extended_number_index >= 0 or key in [KEY_LEFT, KEY_RIGHT, KEY_HOME, KEY_END, KEY_C, KEY_P, KEY_G, KEY_H, KEY_X, KEY_SPACE, KEY_ENTER, KEY_KP_ENTER, KEY_Q, KEY_W, KEY_E, KEY_R, KEY_MINUS, KEY_EQUAL]
 	if not recognized_key and not key_event.is_action_pressed("ui_left") and not key_event.is_action_pressed("ui_right"):
 		return false
 	if game_keyboard_input_throttled():
@@ -3736,11 +3741,11 @@ func hand_shortcut_hint_text() -> String:
 		return ""
 	if can_self_discard():
 		if compact_battle_view():
-			return "方向键选牌 · 1-0直选 · 回车出牌"
+			return "方向键选牌 · 1-0/-/=直选 · 回车出牌"
 		var hand := get_self_hand()
 		if hand.size() > 10:
-			return "方向键选牌 · 1-0 / QWER选第11-14张 · 回车出牌"
-		return "方向键选牌 · 1-0直选 · 回车出牌"
+			return "方向键选牌 · 1-0/-/=直选 · 回车出牌"
+		return "方向键选牌 · 1-0/-/=直选 · 回车出牌"
 	return ""
 
 

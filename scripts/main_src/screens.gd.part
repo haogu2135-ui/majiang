@@ -4372,7 +4372,7 @@ func _show_rules_screen_impl() -> void:
 			_attach_compact_rules_special_hands_showcase(ch4)
 
 	add_rule_section(content, "游戏操作", [
-		"出牌：点击手牌打出；←/→ 或 1-0/QWER 选牌，回车/空格出牌",
+		"出牌：单击手牌选中，再点或按回车/空格出牌；←/→、Home/End 或 1-0/-/= 选牌",
 		"响应快捷键：H胡、G杠、P碰、C吃、X过；Esc 关闭弹窗或返回",
 		"续局与重开：退出自动保存进度；牌桌「更多」菜单可重开新局",
 		"当前玩法：%s（可在设置中随时切换）" % rule_variant_label(),

@@ -26777,6 +26777,7 @@ func draw_discards(parent: Control, render_context: Dictionary = {}) -> void:
 		disconnected = mode == "online_game" and online_game_disconnected()
 	var total_discards := 0
 	var active_seats: Array[int] = []
+	var linked_tile := hand_link_tile()
 	var discard_snapshot: Array = render_context.get("discards", [])
 	var foreground_layer := discard_river_foreground_layer
 	discard_river_foreground_layer = null
@@ -26831,7 +26832,7 @@ func draw_discards(parent: Control, render_context: Dictionary = {}) -> void:
 			Vector2(zone_rect.position.x + grid_inset_px / maxf(1.0, size_basis.x), zone_rect.position.y + grid_top_shift_px / maxf(1.0, size_basis.y)),
 			Vector2(zone_rect.size.x, zone_rect.size.y - top_compact_lift_px / maxf(1.0, size_basis.y))
 		)
-		var grid_signature := discard_grid_render_signature(seat, discards, visible_start, visible_count, visible_capacity, tile_size, int(visible_rows), columns, latest_discard_seat, disconnected, latest_page_state, size_basis) + "|%d|%d|%d" % [int(roundf(grid_inset_px)), int(roundf(top_compact_lift_px)), int(roundf(side_top_inset_px))]
+		var grid_signature := discard_grid_render_signature(seat, discards, visible_start, visible_count, visible_capacity, tile_size, int(visible_rows), columns, latest_discard_seat, disconnected, latest_page_state, size_basis) + "|%d|%d|%d|link:%s" % [int(roundf(grid_inset_px)), int(roundf(top_compact_lift_px)), int(roundf(side_top_inset_px)), linked_tile]
 		var retained_grid := retained_battle_discard_grids.get(seat, null) as GridContainer
 		var reuse_grid := retained_grid != null and is_instance_valid(retained_grid) and not retained_grid.is_queued_for_deletion() and str(retained_grid.get_meta("discard_grid_render_signature", "")) == grid_signature
 		var grid: GridContainer
@@ -26884,7 +26885,8 @@ func draw_discards(parent: Control, render_context: Dictionary = {}) -> void:
 				# The single river focus marker owns the latest-discard frame; keep the
 				# authored face clean instead of stacking a second per-tile frame.
 				tile_view_felt_cast_shadow = true
-				var tile_node = make_tile_view(tile_code, tile_size, false, Callable(), false)
+				var linked_same_tile := linked_tile != "" and normalize_tile_code(tile_code) == normalize_tile_code(linked_tile) and not highlighted
+				var tile_node = make_tile_view(tile_code, tile_size, false, Callable(), linked_same_tile)
 				tile_view_felt_cast_shadow = false
 				# Keep each river face at the measured authored size. The grid may add
 				# empty gutter, but must not stretch one face differently from its peers.
@@ -27980,6 +27982,9 @@ func draw_hand(parent: Control) -> void:
 	var hand_identity_signature := hand_render_snapshot_signature if hand_render_snapshot_valid else hand_render_identity_signature(hand)
 	var hand_state_signature := hand_render_snapshot_state_signature if hand_render_snapshot_valid else hand_visual_state_signature(hand)
 	var hand_identity_changed := hand_identity_signature != last_hand_render_signature
+	if hand_identity_changed:
+		hand_keyboard_selection = -1
+		hand_hovered_selection = -1
 	last_hand_render_signature = hand_identity_signature
 	var retained_tray := retained_battle_hand_tray
 	retained_battle_hand_tray = null
@@ -28483,7 +28488,7 @@ func draw_hand(parent: Control) -> void:
 		# Pass 7.2 (B2): suppress guide/keyboard/suggested lifts whenever a danger confirmation target is active
 		# so strictly the single flagged tile lifts cleanly in hand_meld_danger.
 		var highlighted: bool = (should_highlight or guide_highlight or (keyboard_selected and pending_index < 0)) and not disconnected_hand_state
-		var report: Dictionary = pending_danger_discard_report if i == pending_index else (hand_reports.get(i, {}) if (pending_index < 0 and i == suggested_index) else {})
+		var report: Dictionary = pending_danger_discard_report if i == pending_index else (hand_reports.get(i, {}) if pending_index < 0 else {})
 		var risk = hand_tile_report_risk_text(report) if assist_enabled and clickable else ""
 		var is_drawn_tile_marker := i == stable_drawn_index
 		var is_drawn_tile := should_animate_drawn_tile and stable_drawn_index >= 0 and i == stable_drawn_index
@@ -28673,6 +28678,52 @@ func draw_hand_tutorial_hint_art(parent: Control, hint_width: float, edge_pad_px
 	if icon != null:
 		icon.name = "HandTrayTutorialHelpIcon"
 	return art
+
+
+func refresh_same_tile_link_highlights(active_tile: String) -> void:
+	if root_layer == null or not is_instance_valid(root_layer):
+		return
+	var normalized := normalize_tile_code(active_tile)
+	var aura_tex := guofeng_tile_select_gold_aura_texture()
+	for raw_node in root_layer.find_children("*", "Control", true, false):
+		var node := raw_node as Control
+		if node == null or not is_instance_valid(node):
+			continue
+		var hand_owner: Node = node
+		var inside_hand := false
+		while hand_owner != null and hand_owner != root_layer:
+			if hand_owner.has_meta("hand_source_index"):
+				inside_hand = true
+				break
+			hand_owner = hand_owner.get_parent()
+		if inside_hand:
+			continue
+		var old_marker := node.get_node_or_null("SameTileLinkMarker")
+		if old_marker != null and is_instance_valid(old_marker):
+			node.remove_child(old_marker)
+			old_marker.queue_free()
+		if normalized == "" or aura_tex == null:
+			continue
+		if bool(node.get_meta("latest_discard_visual_owner", false)) or node.name.begins_with("RecentDiscardTile_"):
+			continue
+		var node_tile := normalize_tile_code(str(node.get_meta("normalized_tile_code", node.get_meta("discard_tile_code", ""))))
+		if node_tile != normalized:
+			continue
+		var marker := TextureRect.new()
+		marker.name = "SameTileLinkMarker"
+		marker.texture = aura_tex
+		marker.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		marker.stretch_mode = TextureRect.STRETCH_SCALE
+		marker.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		marker.z_index = 20
+		marker.self_modulate = Color(0.98, 0.88, 0.52, 0.68)
+		apply_rect(marker, rect_full(-0.10, -0.09, 1.10, 1.08))
+		node.add_child(marker)
+
+
+func same_tile_link_highlighted(tile: String, latest: bool = false) -> bool:
+	return not latest and tile != "" and normalize_tile_code(tile) == normalize_tile_code(hand_link_tile())
 
 
 
@@ -29368,6 +29419,7 @@ func draw_melds(parent: Control, render_context: Dictionary = {}) -> void:
 	parent.set_meta("meld_viewport_snapshot", meld_viewport_snapshot)
 	parent.set_meta("meld_viewport_snapshot_policy", "one_viewport_snapshot_per_draw")
 	var meld_snapshot: Array = render_context.get("melds", [])
+	var linked_tile := hand_link_tile()
 	for layout in MELD_LAYOUTS:
 		var seat = int(layout[0])
 		var meld_list: Array = []
@@ -29392,7 +29444,7 @@ func draw_melds(parent: Control, render_context: Dictionary = {}) -> void:
 		var has_pager := page_count > 1
 		var pager_reserved_extent_px := meld_lane_pager_reserved_extent_px(seat, meld_rect, meld_content_size) if has_pager else 0.0
 		var content_rect := meld_lane_content_rect(seat, meld_rect, has_pager, meld_content_size)
-		var meld_render_signature := meld_lane_render_signature(seat, meld_list, meld_rect, content_rect, full_capacity, lane_capacity, window_start, page_count, has_pager, compact_melds, danger_compact_melds, meld_content_size, meld_viewport_snapshot)
+		var meld_render_signature := meld_lane_render_signature(seat, meld_list, meld_rect, content_rect, full_capacity, lane_capacity, window_start, page_count, has_pager, compact_melds, danger_compact_melds, meld_content_size, meld_viewport_snapshot) + "|link:%s" % linked_tile
 		var retained_entry = retained_battle_meld_lanes.get(seat, {})
 		if typeof(retained_entry) == TYPE_DICTIONARY and not (retained_entry as Dictionary).is_empty() and str((retained_entry as Dictionary).get("signature", "")) == meld_render_signature:
 			var retained_lane_art := (retained_entry as Dictionary).get("lane_art", null) as Control
@@ -29579,7 +29631,7 @@ func draw_melds(parent: Control, render_context: Dictionary = {}) -> void:
 				var meld_tiles := meld as Array
 				var meld_kind := meld_kind_label(meld_tiles)
 				# Chi/peng/gang share one lane orientation per seat — no kind-specific layout.
-				var meld_group := make_meld_group_view(meld_tiles, seat, false, proxy_order, meld_tile_size)
+				var meld_group := make_meld_group_view(meld_tiles, seat, false, proxy_order, meld_tile_size, linked_tile)
 				meld_group.name = "MeldGroup_%d_%s" % [window_start + meld_index, meld_kind]
 				meld_group.set_meta("seat", seat)
 				meld_group.set_meta("orientation", "vertical" if vertical else "horizontal")
@@ -38384,7 +38436,7 @@ func make_lobby_action_button(text: String, color: Color, callback: Callable, in
 	)
 	return button
 
-func make_meld_group_view(meld: Array, seat: int, use_3d_proxy: bool = false, proxy_order_base: int = 0, tile_size_override: Vector2 = Vector2.ZERO) -> Control:
+func make_meld_group_view(meld: Array, seat: int, use_3d_proxy: bool = false, proxy_order_base: int = 0, tile_size_override: Vector2 = Vector2.ZERO, linked_tile: String = "") -> Control:
 	# Unified chi/peng/gang presentation: same tile strip per seat orientation.
 	# Melds sit in front of each player; tile faces all point toward table center.
 	# Vertical seats (1/3) stack tiles; horizontal seats (0/2) run tiles in a row.
@@ -38460,7 +38512,8 @@ func make_meld_group_view(meld: Array, seat: int, use_3d_proxy: bool = false, pr
 		holder.clip_contents = false
 		tile_view_felt_cast_shadow = true
 		tile_view_external_body_shadow = use_unrotated_meld_depth
-		var tile_view = make_tile_view(tile_code, tile_size, false, Callable())
+		var linked_same_tile := linked_tile != "" and normalize_tile_code(tile_code) == normalize_tile_code(linked_tile)
+		var tile_view = make_tile_view(tile_code, tile_size, false, Callable(), linked_same_tile)
 		tile_view_external_body_shadow = false
 		tile_view_felt_cast_shadow = false
 		tile_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -39547,8 +39600,8 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		tile_body = panel
 	var highlight_lift := 0.0
-	if highlighted and clickable:
-		highlight_lift = 8.0 if hint_badge == "确认" else (6.0 if hint_badge == "荐" else (4.0 if interactive_guide_active else 6.0))
+	if highlighted:
+		highlight_lift = (8.0 if hint_badge == "确认" else (6.0 if hint_badge == "荐" else (4.0 if interactive_guide_active else 6.0))) if clickable else 0.0
 	if frame != null:
 		frame.add_child(tile_body)
 		apply_centered_rect(tile_body, Vector2(0.5, 0.5), size)
@@ -39564,10 +39617,31 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 		set_ui_full_text(button, tile_detail, "牌面：" + tile_display_label)
 		button.set_meta("tile_code", normalize_tile_code(tile))
 		button.set_meta("tile_click_role", "play_tile" if clickable else "tile_preview")
+		button.gui_input.connect(func(event: InputEvent) -> void:
+			if not is_instance_valid(button) or not clickable or not event is InputEventMouseButton:
+				return
+			var mouse_event := event as InputEventMouseButton
+			if not mouse_event.pressed:
+				return
+			var source_index := hand_source_index_for_control(button)
+			if source_index < 0:
+				return
+			if mouse_event.button_index == MOUSE_BUTTON_RIGHT:
+				handle_hand_pointer_right(source_index)
+				button.accept_event()
+			elif mouse_event.button_index == MOUSE_BUTTON_LEFT:
+				var was_selected := hand_keyboard_selection == source_index
+				handle_hand_pointer_left(source_index, normalize_tile_code(tile), callback)
+				button.set_meta("pointer_selection_consumed", not was_selected)
+				button.accept_event()
+			)
 	if button != null and callback.is_valid():
 		# Bind the hit action before loading the authored face. A valid tile hit
 		# target must remain actionable even while its texture is loading or absent.
 		var tile_callback := func() -> void:
+			if button.has_meta("pointer_selection_consumed") and bool(button.get_meta("pointer_selection_consumed", false)):
+				button.set_meta("pointer_selection_consumed", false)
+				return
 			play_clickable_tile_commit_feedback(button, tile, frame)
 			callback.call()
 		connect_immediate_button_action(button, tile_callback)
@@ -39602,6 +39676,9 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 			if not is_instance_valid(button):
 				return
 			button.set_meta("tile_hovered", true)
+			var source_index := hand_source_index_for_control(button)
+			if source_index >= 0:
+				set_hand_hovered_selection(source_index)
 			# Attach TileHoverGlow directly to button only when not already framed by TileRecentDiscardMarker,
 			# preventing split double-halo ghosting on highlighted/selected tiles.
 			var previous_glow = button.get_node_or_null("TileHoverGlow")
@@ -39681,6 +39758,9 @@ func make_tile_view(tile: String, size: Vector2, clickable: bool, callback: Call
 			if not is_instance_valid(button):
 				return
 			button.set_meta("tile_hovered", false)
+			var source_index := hand_source_index_for_control(button)
+			if source_index >= 0:
+				set_hand_hovered_selection(-1)
 			var glow_rect = button.get_node_or_null("TileHoverGlow")
 			var old_glow_tween: Tween = null
 			if button.has_meta("tile_hover_tween"):
@@ -46637,7 +46717,7 @@ func _show_rules_screen_impl() -> void:
 			_attach_compact_rules_special_hands_showcase(ch4)
 
 	add_rule_section(content, "游戏操作", [
-		"出牌：点击手牌打出；←/→ 或 1-0/QWER 选牌，回车/空格出牌",
+		"出牌：单击手牌选中，再点或按回车/空格出牌；←/→、Home/End 或 1-0/-/= 选牌",
 		"响应快捷键：H胡、G杠、P碰、C吃、X过；Esc 关闭弹窗或返回",
 		"续局与重开：退出自动保存进度；牌桌「更多」菜单可重开新局",
 		"当前玩法：%s（可在设置中随时切换）" % rule_variant_label(),
@@ -58856,6 +58936,11 @@ func keyboard_extended_number_index(event: InputEventKey, hand_size: int) -> int
 	if hand_size <= 10:
 		return -1
 	var key := keyboard_event_key(event)
+	match key:
+		KEY_MINUS:
+			return 10
+		KEY_EQUAL:
+			return 11
 	if event.shift_pressed:
 		match key:
 			KEY_1, KEY_KP_1:
@@ -58894,6 +58979,7 @@ func hand_keyboard_tile_selectable(index: int, hand: Array = []) -> bool:
 func normalized_hand_keyboard_selection(hand: Array) -> int:
 	if not can_self_discard() or hand.is_empty():
 		hand_keyboard_selection = -1
+		hand_hovered_selection = -1
 		return -1
 	if hand_keyboard_selection < 0:
 		return -1
@@ -58907,6 +58993,89 @@ func normalized_hand_keyboard_selection(hand: Array) -> int:
 			return index
 	hand_keyboard_selection = -1
 	return -1
+
+
+func hand_source_index_for_control(control: Control) -> int:
+	var current: Node = control
+	while current != null:
+		if current.has_meta("hand_source_index"):
+			return int(current.get_meta("hand_source_index", -1))
+		current = current.get_parent()
+	return -1
+
+
+func hand_link_tile() -> String:
+	var hand := get_self_hand()
+	var hovered := hand_hovered_selection
+	if hovered >= 0 and hovered < hand.size() and hand_keyboard_tile_selectable(hovered, hand):
+		return str(hand[hovered])
+	var selected := normalized_hand_keyboard_selection(hand)
+	if selected >= 0 and selected < hand.size():
+		return str(hand[selected])
+	return ""
+
+
+func same_tile_visible_count(tile: String) -> int:
+	var normalized := normalize_tile_code(tile)
+	if normalized == "":
+		return 0
+	var total := 0
+	if not players.is_empty() and typeof(players[0]) == TYPE_DICTIONARY:
+		total += count_tile(players[0].get("hand", []), normalized)
+	for player in players:
+		if typeof(player) != TYPE_DICTIONARY:
+			continue
+		total += count_tile(player.get("discards", []), normalized)
+		for meld in player.get("melds", []):
+			if typeof(meld) == TYPE_ARRAY:
+				total += count_tile(meld, normalized)
+	return total
+
+
+func set_hand_hovered_selection(index: int) -> void:
+	var hand := get_self_hand()
+	var next := index if index >= 0 and index < hand.size() and hand_keyboard_tile_selectable(index, hand) else -1
+	if hand_hovered_selection == next:
+		return
+	hand_hovered_selection = next
+	refresh_same_tile_link_highlights(hand_link_tile())
+
+
+func handle_hand_pointer_left(index: int, tile: String, callback: Callable) -> void:
+	var hand := get_self_hand()
+	if index < 0 or index >= hand.size() or str(hand[index]) != tile or not hand_keyboard_tile_selectable(index, hand):
+		return
+	if mode == "offline" and has_pending_danger_discard():
+		if index != pending_danger_discard_index:
+			clear_pending_danger_discard()
+			hand_keyboard_selection = -1
+		else:
+			if callback.is_valid():
+				callback.call()
+			return
+	if hand_keyboard_selection == index:
+		hand_hovered_selection = index
+		if callback.is_valid():
+			callback.call()
+		return
+	hand_keyboard_selection = index
+	hand_hovered_selection = index
+	set_status("已选%s · 再点或按Enter出牌 · 同牌可见%d张" % [tile_label(tile), same_tile_visible_count(tile)])
+	refresh_same_tile_link_highlights(tile)
+	request_game_render()
+
+
+func handle_hand_pointer_right(index: int = -1) -> bool:
+	var changed := has_pending_danger_discard() or hand_keyboard_selection >= 0 or hand_hovered_selection >= 0
+	if has_pending_danger_discard():
+		clear_pending_danger_discard()
+	hand_keyboard_selection = -1
+	hand_hovered_selection = -1
+	if changed:
+		set_status(current_status_text())
+		refresh_same_tile_link_highlights("")
+		request_game_render()
+	return changed
 
 
 func set_hand_keyboard_selection(index: int, announce: bool = true) -> bool:
@@ -58927,7 +59096,7 @@ func set_hand_keyboard_selection(index: int, announce: bool = true) -> bool:
 			return false
 	hand_keyboard_selection = next_index
 	if announce and next_index >= 0:
-		set_status("已选%s · Enter确认出牌" % tile_label(str(hand[next_index])))
+		set_status("已选%s · 再点或Enter出牌 · 同牌可见%d张" % [tile_label(str(hand[next_index])), same_tile_visible_count(str(hand[next_index]))])
 	request_game_render()
 	call_deferred("focus_hand_keyboard_control")
 	return true
@@ -59074,7 +59243,7 @@ func handle_game_keyboard_input(event: InputEvent) -> bool:
 	var extended_number_index := keyboard_extended_number_index(key_event, get_self_hand().size())
 	if extended_number_index >= 0:
 		number_index = extended_number_index
-	var recognized_key := number_index >= 0 or extended_number_index >= 0 or key in [KEY_LEFT, KEY_RIGHT, KEY_HOME, KEY_END, KEY_C, KEY_P, KEY_G, KEY_H, KEY_X, KEY_SPACE, KEY_ENTER, KEY_KP_ENTER, KEY_Q, KEY_W, KEY_E, KEY_R]
+	var recognized_key := number_index >= 0 or extended_number_index >= 0 or key in [KEY_LEFT, KEY_RIGHT, KEY_HOME, KEY_END, KEY_C, KEY_P, KEY_G, KEY_H, KEY_X, KEY_SPACE, KEY_ENTER, KEY_KP_ENTER, KEY_Q, KEY_W, KEY_E, KEY_R, KEY_MINUS, KEY_EQUAL]
 	if not recognized_key and not key_event.is_action_pressed("ui_left") and not key_event.is_action_pressed("ui_right"):
 		return false
 	if game_keyboard_input_throttled():
@@ -61404,6 +61573,21 @@ func hand_tile_interaction_tooltip(tile: String, report: Dictionary = {}, hint_b
 	var reason := str(report.get("feed_text", report.get("reason_label", ""))).strip_edges()
 	if reason != "":
 		parts.append(reason)
+	if not report.is_empty():
+		var shanten := int(report.get("shanten", 8))
+		var preview := effective_tile_text(report, 4)
+		var remaining := int(report.get("wait_total_remaining", report.get("ukeire", 0))) if shanten <= 0 else int(report.get("ukeire", 0))
+		if preview != "":
+			parts.append("打出后%s · 剩余%d张" % [preview, remaining])
+		elif shanten <= 0:
+			parts.append("打出后听牌 · 剩余%d张" % remaining)
+		elif remaining <= 0:
+			parts.append("打出后无有效进张")
+		if bool(report.get("wait_discard_furiten", false)):
+			parts.append("振听，仅可自摸")
+		var visible_same_count := same_tile_visible_count(tile)
+		if visible_same_count > 0:
+			parts.append("同牌可见%d张" % visible_same_count)
 	return " · ".join(parts)
 
 func should_insert_hand_group_gap(hand: Array, index: int) -> bool:
@@ -61522,11 +61706,11 @@ func hand_shortcut_hint_text() -> String:
 		return ""
 	if can_self_discard():
 		if compact_battle_view():
-			return "方向键选牌 · 1-0直选 · 回车出牌"
+			return "方向键选牌 · 1-0/-/=直选 · 回车出牌"
 		var hand := get_self_hand()
 		if hand.size() > 10:
-			return "方向键选牌 · 1-0 / QWER选第11-14张 · 回车出牌"
-		return "方向键选牌 · 1-0直选 · 回车出牌"
+			return "方向键选牌 · 1-0/-/=直选 · 回车出牌"
+		return "方向键选牌 · 1-0/-/=直选 · 回车出牌"
 	return ""
 
 
