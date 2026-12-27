@@ -373,7 +373,9 @@ func update_pending_claim_live_state() -> void:
 		if timer_text != pending_claim_last_timer_text:
 			timer_label.text = timer_text
 			pending_claim_last_timer_text = timer_text
-		var auto_pass_text := pending_claim_auto_pass_text() if pending_claim_auto_pass_text() != "" else "到0自动过"
+		var auto_pass_text := pending_claim_auto_pass_text()
+		if auto_pass_text == "" and (pending_claim_remaining_seconds() >= 0 or mode == "offline"):
+			auto_pass_text = "到0自动过"
 		if auto_pass_text != pending_claim_last_warning_text:
 			for warning_label in pending_claim_warning_labels:
 				if warning_label == null or not is_instance_valid(warning_label):
@@ -4189,7 +4191,7 @@ func pending_claim_remaining_ratio() -> float:
 
 func pending_claim_timer_text() -> String:
 	var remaining := pending_claim_remaining_seconds()
-	return "剩余 %d秒" % remaining if remaining >= 0 else "服务器计时"
+	return "剩余 %d秒" % remaining if remaining >= 0 else "等待服务器计时"
 
 
 func pending_claim_auto_pass_text() -> String:

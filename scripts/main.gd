@@ -27497,8 +27497,11 @@ func draw_game_top_hud(parent: Control) -> void:
 	var wall_rect := TOP_HUD_WALL_RECT
 	var score_strip_rect := TOP_HUD_SCORE_STRIP_RECT
 	if mode == "offline":
-		title_rect = Rect2(Vector2(0.128, 0.020), Vector2(0.264, 0.480)) if compact_offline_lt else Rect2(Vector2(0.106, 0.075), Vector2(0.260, 0.490))
-		status_rect = Rect2(Vector2(0.274, 0.155), Vector2(0.584, 0.845))
+		# Keep the offline title and phase lanes in the measured compact band.
+		# Large-text mode uses the same authored anchors so the title, status, and
+		# wall remain three independent readable columns at 960/1280/1920.
+		title_rect = Rect2(Vector2(0.106, 0.090), Vector2(0.260, 0.535))
+		status_rect = Rect2(Vector2(0.274, 0.090), Vector2(0.584, 0.515))
 		wall_rect = Rect2(Vector2(0.596, 0.080), Vector2(0.766, 0.920))
 	else:
 		# Keep room code + copy on left, center status near mid-axis, compact score strip, and full wall count on right.
@@ -31308,18 +31311,22 @@ func draw_pending_claim_timer_art(parent: Control, root_slot: bool = false) -> C
 	set_ui_full_text(timer_label, pending_claim_timer_text(), "吃碰杠胡响应倒计时；到0秒将自动过")
 	mark_ui_optimization(timer_label, "F-065")
 	mark_ui_optimization(timer_label, "F-100")
-	var warning := make_label(timer, "到0自动过", 12, Color(0.90, 0.90, 0.80, 1.0) if using_dark_timer else Color.WHITE, false)
+	var warning_copy := pending_claim_auto_pass_text()
+	if warning_copy == "" and (pending_claim_remaining_seconds() >= 0 or mode == "offline"):
+		warning_copy = "到0自动过"
+	var warning := make_label(timer, warning_copy, 12, Color(0.90, 0.90, 0.80, 1.0) if using_dark_timer else Color.WHITE, false)
 	warning.name = "PendingClaimAutoPassWarning"
+	warning.visible = warning_copy != ""
 	style_guofeng_label(warning, using_dark_timer)
 	if using_dark_timer:
 		warning.add_theme_color_override("font_color", Color(0.90, 0.90, 0.80, 1.0))
 	apply_rect(warning, rect_full(0.460 if using_dark_timer else 0.480, 0.12 if using_dark_timer else 0.0, 0.955 if using_dark_timer else 0.965, 0.88 if using_dark_timer else 1.0))
 	warning.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	warning.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	warning.set_meta("timeout_result", "到0秒自动过")
+	warning.set_meta("timeout_result", "到0秒自动过" if warning_copy != "" else "服务器未提供超时策略")
 	warning.set_meta("live_state_owner", "pending_claim_auto_pass_warning")
 	warning.set_meta("omit_duplicate_seconds", root_slot)
-	set_ui_full_text(warning, "到0秒将自动选择过；可用吃碰杠胡按钮响应", "不响应的默认后果")
+	set_ui_full_text(warning, "到0秒将自动选择过；可用吃碰杠胡按钮响应" if warning_copy != "" else "服务器未提供倒计时；等待服务器响应窗口", "响应超时策略")
 	mark_ui_optimization(warning, "F-065")
 	if root_slot:
 		# The serif countdown and the body text have different font heights,
@@ -50247,7 +50254,7 @@ func refresh_update_dialog_stage_map() -> void:
 				check_icon.visible = show_check_only
 				if show_check_only:
 					apply_rect(check_icon, rect_full(float(i) * 0.25 + 0.074, 0.09, float(i) * 0.25 + 0.106, 0.33))
-			label.text = ("▸  " if is_active else "") + full_label
+			label.text = ("▸ " if is_active else "") + full_label
 			label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			if show_check_only and check_icon != null:
 				label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -58349,7 +58356,9 @@ func update_pending_claim_live_state() -> void:
 		if timer_text != pending_claim_last_timer_text:
 			timer_label.text = timer_text
 			pending_claim_last_timer_text = timer_text
-		var auto_pass_text := pending_claim_auto_pass_text() if pending_claim_auto_pass_text() != "" else "到0自动过"
+		var auto_pass_text := pending_claim_auto_pass_text()
+		if auto_pass_text == "" and (pending_claim_remaining_seconds() >= 0 or mode == "offline"):
+			auto_pass_text = "到0自动过"
 		if auto_pass_text != pending_claim_last_warning_text:
 			for warning_label in pending_claim_warning_labels:
 				if warning_label == null or not is_instance_valid(warning_label):
@@ -62165,7 +62174,7 @@ func pending_claim_remaining_ratio() -> float:
 
 func pending_claim_timer_text() -> String:
 	var remaining := pending_claim_remaining_seconds()
-	return "剩余 %d秒" % remaining if remaining >= 0 else "服务器计时"
+	return "剩余 %d秒" % remaining if remaining >= 0 else "等待服务器计时"
 
 
 func pending_claim_auto_pass_text() -> String:

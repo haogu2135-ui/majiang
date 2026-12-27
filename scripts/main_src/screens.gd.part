@@ -7891,7 +7891,7 @@ func refresh_update_dialog_stage_map() -> void:
 				check_icon.visible = show_check_only
 				if show_check_only:
 					apply_rect(check_icon, rect_full(float(i) * 0.25 + 0.074, 0.09, float(i) * 0.25 + 0.106, 0.33))
-			label.text = ("▸  " if is_active else "") + full_label
+			label.text = ("▸ " if is_active else "") + full_label
 			label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			if show_check_only and check_icon != null:
 				label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
