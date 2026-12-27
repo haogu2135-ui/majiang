@@ -17986,9 +17986,11 @@ func draw_pending_claim_timer_art(parent: Control, root_slot: bool = false) -> C
 		var timer_bottom := minf(timer_top + desired_timer_h / content_size.y, seat_rect.position.y - seat_gap_px / content_size.y)
 		timer_rect = rect_full(seat_rect.position.x, timer_top, seat_rect.size.x, timer_bottom)
 		if pending_claim_remaining_seconds() < 0:
-			var waiting_text_width := ui_heading_font().get_string_size(pending_claim_timer_text(), HORIZONTAL_ALIGNMENT_LEFT, -1.0, accessibility_font_size(13)).x
-			var required_width := (waiting_text_width + 28.0) / maxf(1.0, content_size.x)
-			timer_rect.size.x = maxf(timer_rect.size.x, minf(0.360, timer_rect.position.x + required_width))
+			# The no-deadline copy belongs in the clear center lane. Keep its paper
+			# left of the right meld column, then give the native label the full
+			# available line so the complete server-waiting phrase remains readable.
+			timer_rect.position.x = 0.640
+			timer_rect.size.x = minf(timer_rect.size.x, 0.810)
 	var timer := make_gpt_center_crop_plate_rect(timer_rect, Color.WHITE, "menu_card_readable_gpt", 1.0)
 	timer.self_modulate = Color.WHITE
 	timer.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
@@ -18032,7 +18034,8 @@ func draw_pending_claim_timer_art(parent: Control, root_slot: bool = false) -> C
 	if using_dark_timer:
 		timer_label.add_theme_color_override("font_shadow_color", Color(0.01, 0.03, 0.02, 0.90))
 		timer_label.add_theme_constant_override("shadow_offset_y", 1)
-	apply_rect(timer_label, rect_full(0.050 if using_dark_timer else 0.035, 0.12 if using_dark_timer else 0.0, 0.455 if using_dark_timer else 0.450, 0.88 if using_dark_timer else 1.0))
+	var timer_label_right := 0.455 if using_dark_timer else (0.900 if pending_claim_remaining_seconds() < 0 else 0.450)
+	apply_rect(timer_label, rect_full(0.050 if using_dark_timer else 0.035, 0.12 if using_dark_timer else 0.0, timer_label_right, 0.88 if using_dark_timer else 1.0))
 	timer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	timer_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	timer_label.set_meta("status_hierarchy", "primary_pending_window")
