@@ -61371,7 +61371,10 @@ func hand_identity_fingerprint(hand: Array) -> String:
 func hand_visual_state_signature(hand: Array) -> String:
 	# State changes that alter a tile callback or visible badge invalidate the
 	# retained tray; unrelated HUD changes can keep the native hand controls.
-	return "%s|%s|%s|%s|%s|%d|%d|%d|%d|%d|%d|%d|%d|%d|%d|%s" % [
+	# The viewport is part of the signature because tile geometry is derived from
+	# the current tray pixel budget. Reusing a 1080p tray after a live 960x540
+	# resize leaves oversized hit targets and clips the hand row.
+	return "%s|%s|%s|%s|%s|%d|%d|%d|%d|%d|%d|%d|%d|%d|%d|%s|%s" % [
 		mode,
 		hand_tray_visible_text(),
 		hand_tray_state_text(),
@@ -61388,6 +61391,7 @@ func hand_visual_state_signature(hand: Array) -> String:
 		int(has_pending_claim_window()),
 		int(has_pending_danger_discard()),
 		str(pending_danger_discard_tile),
+		str(effective_viewport_size()),
 	]
 
 func hand_layout_metrics(hand: Array, drawn_index: int = -2) -> Dictionary:
