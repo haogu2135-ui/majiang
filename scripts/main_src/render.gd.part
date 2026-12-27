@@ -17858,9 +17858,9 @@ func draw_pending_claim_illustration(parent: Control) -> void:
 	var text_left := 0.175 if (narrow_context and compact_large_context) else (0.195 if narrow_context else 0.240)
 	var panel_px_width := maxf(180.0, safe_content_pixel_size().x * maxf(0.10, context_rect.size.x - context_rect.position.x))
 	var tall_dark_claim := using_dark_claim and not compact_large_context and panel_px_height >= 50.0
-	var top_lane_top := 0.040 if compact_large_context else (0.105 if tall_dark_claim else 0.045)
-	var top_lane_bottom := 0.505 if compact_large_context else (0.475 if tall_dark_claim else 0.510)
-	var bottom_lane_top := 0.530 if compact_large_context else (0.515 if tall_dark_claim else 0.535)
+	var top_lane_top := 0.030 if compact_large_context else (0.105 if tall_dark_claim else 0.045)
+	var top_lane_bottom := 0.430 if compact_large_context else (0.475 if tall_dark_claim else 0.510)
+	var bottom_lane_top := 0.570 if compact_large_context else (0.515 if tall_dark_claim else 0.535)
 	var bottom_lane_bottom := 0.960 if compact_large_context else (0.865 if tall_dark_claim else 0.945)
 	var claim_right_edge := 0.905 if tall_dark_claim else 0.930
 	if not high_contrast_enabled and not compact_large_context:

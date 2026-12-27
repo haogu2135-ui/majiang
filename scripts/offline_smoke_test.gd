@@ -1829,6 +1829,9 @@ func run() -> void:
 	check(scroll_chat_send != null and chat_input_row != null and scroll_chat_send.get_parent() == chat_input_row and scroll_chat_send.custom_minimum_size.y >= 44.0 and chat_input_field != null and chat_input_field.custom_minimum_size.y >= 44.0, "chat composing controls preserve full touch targets inside their native layout row")
 	check(scene.find_child("ChatPanel", true, false) != null and scene.find_child("ChatPanelArt", true, false) != null and scene.find_child("ChatPanelHeader", true, false) != null and scene.find_child("ChatPanelCountBadge", true, false) != null and chat_input_shield != null and chat_input_shield.mouse_filter == Control.MOUSE_FILTER_STOP and bool(chat_input_shield.get_meta("modal_input_shield", false)), "chat panel renders illustrated header and count badge with a modal background input shield")
 	check(scene.find_child("ChatPanelCloseButton", true, false) != null and scene.find_child("ChatPanelMessageText", true, false) != null and scene.find_child("ChatPanelMessageRangeLabel", true, false) != null and scene.find_child("ChatPanelQuickMessages", true, false) != null and scene.find_child("ChatPanelQuickMessagesLabel", true, false) != null and scene.find_child("ChatPanelCustomMessageLabel", true, false) != null, "chat panel exposes close message range quick-message and custom-message controls")
+	var chat_close_button := scene.find_child("ChatPanelCloseButton", true, false) as Button
+	var chat_message_scroll := scene.find_child("ChatPanelMessageScroll", true, false) as ScrollContainer
+	check(chat_close_button != null and chat_message_scroll != null and chat_close_button.focus_next == chat_message_scroll.get_path(), "chat drawer Tab route enters the native message history scroll lane")
 	check(scene.find_child("ChatPanelHeaderBridge", true, false) != null and scene.find_child("ChatPanelHeaderBridgeFill", true, false) != null and scene.find_child("ChatPanelHeaderBridgeGate", true, false) != null and count_nodes_with_name_prefix(scene, "ChatPanelHeaderBridgeTick_") == 2, "chat panel renders header-to-feed bridge route")
 	check(scene.find_child("ChatPanelActivityRail", true, false) != null and scene.find_child("ChatPanelLatestGlow", true, false) != null and count_nodes_with_name_prefix(scene, "ChatPanelMessageNode_") == 3, "chat panel renders activity rail and one visible node per recent message")
 	check(count_nodes_with_name_prefix(scene, "ChatPanelSenderChip_") == 3 and count_nodes_with_name_prefix(scene, "ChatPanelUnreadBead_") == 3, "chat panel renders sender chips and unread beads")
@@ -1844,6 +1847,7 @@ func run() -> void:
 	check(scene.find_child("ChatSendSyncConfirmRoute", true, false) != null and scene.find_child("ChatSendSyncConfirmFill", true, false) != null and scene.find_child("ChatSendSyncArchive", true, false) != null and scene.find_child("ChatSendSyncArchiveGlyph", true, false) != null and scene.find_child("ChatSendSealTexture", true, false) != null, "chat send sync bridge renders confirm route archive glyph and GPT send seal")
 	check(count_nodes_with_name_prefix(scene, "ChatSendSyncTick_") == 3 and count_nodes_with_name_prefix(scene, "ChatSendSyncPip_") == 2, "chat send sync bridge renders rhythm ticks and archive pips")
 	check(first_label_containing_text(scene, "3条") != null and first_label_containing_text(scene, "甲: 准备好了") != null, "chat panel labels message count and latest chat text")
+	check(scene.handle_ui_cancel() and not scene.chat_panel_open, "Esc closes the chat drawer without leaking into a table action")
 	scene.clear_screen()
 	scene.chat_messages.clear()
 	scene.show_chat_panel()
@@ -3318,6 +3322,40 @@ func run() -> void:
 	check(scene.players[0]["hand"].has("7B"), "added gang draws replacement tile")
 	check(str(scene.offline_last_draw.get("source", "")) == "gang", "added gang replacement marks gang source")
 	check(bool(scene.offline_last_draw.get("announce", false)) and int(scene.offline_last_draw.get("serial", -1)) == scene.fx_last_animated_draw_serial, "announced replacement draw is consumed by one hand-entry animation render")
+	# Pass 11: mixed self-gang candidates remain individually addressable and the
+	# first high-priority candidate keeps the G shortcut contract.
+	scene.start_offline(false)
+	scene.offline_phase = "await_discard"
+	scene.current_seat = 0
+	scene.offline_turn_needs_draw = false
+	scene.players[0]["melds"] = [["E", "E", "E"]]
+	scene.players[0]["hand"] = ["1W", "1W", "1W", "1W", "2W", "2W", "2W", "2W", "E", "1T", "3T", "5T", "P"]
+	scene.wall = ["9B", "9B", "9B"]
+	var mixed_gang_candidates: Array = scene.self_gang_candidates(0)
+	check(mixed_gang_candidates.size() == 3 and str(mixed_gang_candidates[0].get("kind", "")) == "concealed" and str(mixed_gang_candidates[1].get("tile", "")) == "2W" and str(mixed_gang_candidates[2].get("kind", "")) == "added", "mixed concealed and added gang candidates enumerate in stable priority order")
+	var gang_signature_before: String = scene.offline_action_input_signature(scene.get_self_hand())
+	scene.players[0]["melds"] = []
+	var gang_signature_without_added: String = scene.offline_action_input_signature(scene.get_self_hand())
+	check(gang_signature_before != gang_signature_without_added, "offline action signature changes when an added-gang candidate disappears")
+	scene.players[0]["melds"] = [["E", "E", "E"]]
+	var gang_action_parent := Control.new()
+	root.add_child(gang_action_parent)
+	scene.draw_actions(gang_action_parent)
+	var gang_action_buttons: Array[Button] = []
+	for action_button in scene.action_bar_buttons():
+		if bool(action_button.has_meta("self_gang_kind")):
+			gang_action_buttons.append(action_button)
+	var gang_action_labels: Array[String] = []
+	for gang_action_button in gang_action_buttons:
+		gang_action_labels.append(str(gang_action_button.text))
+	check(gang_action_buttons.size() == 3 and gang_action_labels.has("暗杠1万") and gang_action_labels.has("暗杠2万") and gang_action_labels.has("补杠东"), "mixed self-gang action bar names every concrete tile")
+	var first_gang_button := gang_action_buttons[0] if not gang_action_buttons.is_empty() else null
+	check(first_gang_button != null and str(first_gang_button.get_meta("action_shortcut", "")) == "G" and scene.action_bar_default_focus_name() == str(first_gang_button.name) and first_gang_button.focus_neighbor_right != NodePath(""), "first self-gang keeps G and directional focus navigation")
+	var gang_key_event := InputEventKey.new()
+	gang_key_event.pressed = true
+	gang_key_event.keycode = KEY_G
+	check(scene.handle_game_keyboard_input(gang_key_event) and scene.count_tile(scene.players[0]["hand"], "1W") == 0, "G submits the first concealed-gang candidate")
+	dispose_node(gang_action_parent)
 	scene.players[1]["melds"] = [["E", "E", "E"]]
 	scene.players[1]["hand"] = ["E", "1W", "2W", "3W", "4W", "5W", "6W", "7W", "8W", "9W", "P"]
 	check(scene.can_added_gang(1, "E"), "AI added gang is legal")

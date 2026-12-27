@@ -8797,6 +8797,7 @@ func release_retained_battle_views() -> void:
 				archive_button.get_parent().remove_child(archive_button)
 			archive_button.queue_free()
 	retained_battle_discard_archive_buttons.clear()
+	retained_battle_discard_archive_focus_seat = -1
 
 
 func battle_table_surface_identity_signature(current_seat: int = -1) -> String:
@@ -9155,6 +9156,13 @@ func retain_battle_discard_archive_buttons_for_render() -> void:
 		return
 	if root_layer == null or not is_instance_valid(root_layer):
 		return
+	retained_battle_discard_archive_focus_seat = -1
+	var focused := get_viewport().gui_get_focus_owner()
+	if focused != null and is_instance_valid(focused):
+		for seat in range(4):
+			if focused.name == "DiscardRiverArchiveButton_%d" % seat:
+				retained_battle_discard_archive_focus_seat = seat
+				break
 	for seat in range(4):
 		var archive_button := root_layer.find_child("DiscardRiverArchiveButton_%d" % seat, true, false) as Button
 		if archive_button == null or not is_instance_valid(archive_button) or archive_button.is_queued_for_deletion():
@@ -26057,6 +26065,13 @@ func cycle_discard_archive_window_from_button(button_id: int) -> void:
 	if seat >= 0:
 		cycle_discard_archive_window(seat, visible_capacity)
 
+func restore_discard_archive_focus(button_id: int) -> void:
+	var archive_button := node_from_instance_id(button_id) as Button
+	if archive_button == null or not is_instance_valid(archive_button) or archive_button.is_queued_for_deletion():
+		return
+	if archive_button.visible and not archive_button.disabled and archive_button.focus_mode != Control.FOCUS_NONE:
+		archive_button.grab_focus()
+
 
 func discard_archive_button_focus_visual_by_id(button_id: int, focused: bool) -> void:
 	var archive_button := node_from_instance_id(button_id) as Button
@@ -26409,6 +26424,9 @@ func draw_discard_river_owner_overlay(parent: Control, seat: int, zone_rect: Rec
 			archive_button.focus_entered.connect(Callable(self, "discard_archive_button_focus_visual_by_id").bind(archive_button_id, true))
 			archive_button.focus_exited.connect(Callable(self, "discard_archive_button_focus_visual_by_id").bind(archive_button_id, false))
 			archive_button.set_meta("archive_focus_visual_bound", true)
+		if retained_battle_discard_archive_focus_seat == seat:
+			retained_battle_discard_archive_focus_seat = -1
+			call_deferred("restore_discard_archive_focus", archive_button.get_instance_id())
 		discard_archive_button_focus_visual_by_id(archive_button.get_instance_id(), archive_button.has_focus())
 	return overlay
 
@@ -31184,9 +31202,9 @@ func draw_pending_claim_illustration(parent: Control) -> void:
 	var text_left := 0.175 if (narrow_context and compact_large_context) else (0.195 if narrow_context else 0.240)
 	var panel_px_width := maxf(180.0, safe_content_pixel_size().x * maxf(0.10, context_rect.size.x - context_rect.position.x))
 	var tall_dark_claim := using_dark_claim and not compact_large_context and panel_px_height >= 50.0
-	var top_lane_top := 0.040 if compact_large_context else (0.105 if tall_dark_claim else 0.045)
-	var top_lane_bottom := 0.505 if compact_large_context else (0.475 if tall_dark_claim else 0.510)
-	var bottom_lane_top := 0.530 if compact_large_context else (0.515 if tall_dark_claim else 0.535)
+	var top_lane_top := 0.030 if compact_large_context else (0.105 if tall_dark_claim else 0.045)
+	var top_lane_bottom := 0.430 if compact_large_context else (0.475 if tall_dark_claim else 0.510)
+	var bottom_lane_top := 0.570 if compact_large_context else (0.515 if tall_dark_claim else 0.535)
 	var bottom_lane_bottom := 0.960 if compact_large_context else (0.865 if tall_dark_claim else 0.945)
 	var claim_right_edge := 0.905 if tall_dark_claim else 0.930
 	if not high_contrast_enabled and not compact_large_context:
@@ -36211,6 +36229,10 @@ func draw_table_log_archive_panel(parent: Control) -> void:
 			history_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			configure_wrapped_label(history_row, archive_usable_w, history_row_h, 5.0)
 			history_row.tooltip_text = history_text
+	# The archive is a modal reading surface. Keep Tab and directional focus
+	# inside its close/scroll pair so a live claim redraw cannot expose the table
+	# action bar behind it.
+	configure_ordered_focus_navigation(panel, [close_button, scroll], "TableLogArchiveCloseButton")
 	call_deferred("scroll_table_log_archive_to_end", scroll.get_instance_id())
 
 
@@ -51283,6 +51305,9 @@ func show_chat_panel() -> void:
 	var chat_focus_controls: Array[Control] = [close_button]
 	if table_log_button != null:
 		chat_focus_controls.append(table_log_button)
+	# Keep the readable message history in the native Tab route so a keyboard
+	# user can enter the scroll lane without a scripted grab_focus call.
+	chat_focus_controls.append(chat_scroll)
 	for quick_child in quick_row.get_children():
 		var quick_control := quick_child as Control
 		if quick_control != null:
@@ -58735,6 +58760,21 @@ func handle_ui_cancel() -> bool:
 	if telemetry_sheet_open and ui_overlay_is_visible("TelemetryDataSheet"):
 		close_telemetry_data_sheet()
 		return true
+	var focused_control := get_viewport().gui_get_focus_owner()
+	if focused_control != null and is_instance_valid(focused_control):
+		var focused_name := str(focused_control.name)
+		if focused_name.begins_with("MeldLaneArchiveButton_") or focused_name.begins_with("DiscardRiverArchiveButton_"):
+			# Pager Esc is a reading-navigation escape. It must not fall through to
+			# the pending-claim pass action when a response window is also visible.
+			if has_pending_claim_window():
+				focus_named_control("PendingClaimPrimaryButton")
+			elif mode == "offline" and not get_self_hand().is_empty():
+				focus_hand_tile_control(clampi(hand_keyboard_selection if hand_keyboard_selection >= 0 else 0, 0, get_self_hand().size() - 1))
+			else:
+				var safe_focus := action_bar_default_focus_name()
+				if safe_focus != "":
+					focus_named_control(safe_focus)
+			return true
 	if settings_panel_open and ui_overlay_is_visible("SettingsPanel"):
 		if reset_progress_confirming:
 			reset_progress_confirming = false
@@ -62993,7 +63033,7 @@ func pending_claim_context_layout_rect(content_size: Vector2 = Vector2.ZERO, vie
 	if narrow_context:
 		# Use the independent left-top slot so the panel can keep readable source
 		# and tile labels without covering the right-seat meld lane or top HUD.
-		context_height_px = 54.0 if large_text_enabled else 48.0
+		context_height_px = 68.0 if large_text_enabled else 48.0
 	if not narrow_context:
 		# The wide/medium channel sits between the top river and the right-side
 		# meld lane, ending beside the action dock instead of floating at the HUD.
