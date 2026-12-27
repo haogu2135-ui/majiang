@@ -23151,7 +23151,10 @@ func draw_top_hud_hand_progress(parent: Control) -> Control:
 	var compact_lt_progress := (vp.x <= 960.0 or vp.y <= 560.0) and large_text_enabled and mode == "offline"
 	var progress_left := 0.012 if compact_lt_progress else TOP_HUD_HAND_PROGRESS_RECT.position.x
 	var progress_right := minf(TOP_HUD_HAND_PROGRESS_RECT.size.x, 0.264)
-	var progress_rect := Rect2(Vector2(progress_left, 0.545 if compact_lt_progress else 0.505), Vector2(progress_right, 0.965 if compact_lt_progress else 0.875))
+	# Keep the match-progress lane below the widened offline title/status band.
+	# The previous 0.505 top overlapped the title's measured 0.535 bottom at
+	# 960/1280/1920, which made the three native facts compete for one lane.
+	var progress_rect := Rect2(Vector2(progress_left, 0.545), Vector2(progress_right, 0.965 if compact_lt_progress else 0.875))
 	var progress := make_layout_host(progress_rect)
 	progress.name = "TopHudHandProgress"
 	parent.add_child(progress)
